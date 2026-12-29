@@ -26,6 +26,9 @@ public:
         int pendingAfter = 0;
         bool schedulerValid = false;
         bool enqueueSucceeded = false;
+        PsolaPendingGrainQueue::EnqueueError enqueueError =
+            PsolaPendingGrainQueue::EnqueueError::None;
+        int enqueueErrorIndex = -1;
     };
 
     bool configure(float* historyStorage,
