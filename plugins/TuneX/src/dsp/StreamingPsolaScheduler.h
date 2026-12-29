@@ -24,7 +24,6 @@ public:
         float pitchRatio = 1.0f;
     };
 
-    // Constant-ratio convenience API.
     Result process(const std::uint64_t* sourceMarks,
                    int sourceMarkCount,
                    float pitchRatio,
@@ -33,15 +32,14 @@ public:
                    std::uint64_t* sourceCenters = nullptr,
                    float* sourcePeriods = nullptr);
 
-    // Per-source-mark ratio API. ratios[i] controls the interval ending at
-    // sourceMarks[i]; the first mark seeds the timeline when uninitialized.
     Result processWithRatios(const std::uint64_t* sourceMarks,
                              const float* pitchRatios,
                              int sourceMarkCount,
                              std::uint64_t* synthesisMarks,
                              int synthesisCapacity,
                              std::uint64_t* sourceCenters = nullptr,
-                             float* sourcePeriods = nullptr);
+                             float* sourcePeriods = nullptr,
+                             float* synthesisRatios = nullptr);
 
     void reset();
     double phase() const { return phase_; }
@@ -56,7 +54,8 @@ private:
                            std::uint64_t* synthesisMarks,
                            int synthesisCapacity,
                            std::uint64_t* sourceCenters,
-                           float* sourcePeriods);
+                           float* sourcePeriods,
+                           float* synthesisRatios);
 
     std::uint64_t previousSourceMark_ = 0;
     double phase_ = 0.0;
