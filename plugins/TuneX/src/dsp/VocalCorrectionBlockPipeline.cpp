@@ -173,6 +173,18 @@ VocalCorrectionBlockPipeline::processBlock(
     expectedInputSample_ = firstInputSample +
                            static_cast<std::uint64_t>(sampleCount);
     result.valid = result.control.valid;
+
+    // A renderer/control failure must not leave queued grains or scheduler
+    // phase to contaminate later blocks. Keep the dry delay continuous while
+    // restarting only the wet renderer at the next absolute input sample.
+    if (!result.control.valid)
+    {
+        renderer_.reset(expectedInputSample_,
+                        static_cast<std::uint64_t>(wetLatencySamples_));
+        mixCoordinator_.reset();
+        result.rendererReady = false;
+        result.wetSamplesRead = 0;
+    }
     return result;
 }
 
