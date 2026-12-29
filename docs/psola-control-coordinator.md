@@ -1,7 +1,9 @@
 # PSOLA control coordinator
 
-`PsolaControlCoordinator` is the bridge from `PitchRatioTimeline` to `StreamingPsolaRenderer`. For each absolute source landmark it batch-queries the ratio and wet permission, then sends the per-mark ratio array to `processInputBlockWithRatios()`. The renderer preserves each event's ratio through the scheduler and pending-grain queue into the grain generator.
+`PsolaControlCoordinator` is the bridge from `PitchRatioTimeline` to `StreamingPsolaRenderer`. For each absolute source landmark it queries the ratio and wet permission, then sends the per-mark ratio array to `processInputBlockWithRatios()`. The renderer preserves each event's ratio through the scheduler and pending-grain queue into the grain generator.
 
-If any source mark lies outside the retained control timeline, the coordinator does not partially apply stale or extrapolated settings. It substitutes unity ratios for the complete mark batch and sets all corresponding wet permissions to zero. This permits the renderer to keep its source history and event timeline advancing without applying an unsupported correction. The caller must use the returned `controlsAvailable` flag and keep audio dry for that block.
+Control availability is evaluated per landmark. If a mark lies outside the retained timeline, only that mark receives a unity ratio and zero wet permission; covered neighboring marks retain their interpolated values. `controlsAvailable` is false unless every mark was covered, and `availableControlCount` reports how many were. This lets the source history and event timeline keep advancing without applying stale or extrapolated correction to uncovered material.
 
-The coordinator uses caller-owned fixed scratch arrays and performs no allocation. It does not own the renderer, dry-delay line, output buffers or mix stage. The final block-level mix and latency alignment remain separate work.
+For the final audio blend, query `PitchRatioTimeline::queryWetEnvelope()` over the output block and pass the resulting caller-owned array to `CorrectionMixStage::processWithWetEnvelope()`. That keeps consonant protection sample-accurate within the block. The caller must still ensure that the dry delay and PSOLA wet output share the same measured latency and absolute output timeline.
+
+The coordinator uses caller-owned fixed scratch arrays and performs no allocation. It does not own the renderer, dry-delay line, output buffers or mix stage. The final top-level block processor and MPC callback integration remain separate work.
