@@ -13,7 +13,16 @@ AnalysisScheduler::AnalysisScheduler(int windowSize, int hopSize)
 
 bool AnalysisScheduler::push(float sample)
 {
+    return push(sample, nullptr);
+}
+
+bool AnalysisScheduler::push(float sample, WindowTiming* timing)
+{
+    if (timing != nullptr)
+        *timing = WindowTiming{};
+
     ring_[writeIndex_] = sample;
+    ++totalSamplesPushed_;
     writeIndex_ = (writeIndex_ + 1) % windowSize_;
 
     if (filled_ < windowSize_)
@@ -22,6 +31,15 @@ bool AnalysisScheduler::push(float sample)
         if (filled_ == windowSize_)
         {
             samplesSinceWindow_ = 0;
+            if (timing != nullptr)
+            {
+                timing->endSample = totalSamplesPushed_ - 1;
+                timing->startSample = timing->endSample - static_cast<std::uint64_t>(windowSize_ - 1);
+                timing->centerSample = timing->startSample + static_cast<std::uint64_t>((windowSize_ - 1) / 2);
+                timing->sequence = windowsEmitted_;
+                timing->valid = true;
+            }
+            ++windowsEmitted_;
             return true;
         }
         return false;
@@ -31,6 +49,15 @@ bool AnalysisScheduler::push(float sample)
     if (samplesSinceWindow_ >= hopSize_)
     {
         samplesSinceWindow_ = 0;
+        if (timing != nullptr)
+        {
+            timing->endSample = totalSamplesPushed_ - 1;
+            timing->startSample = timing->endSample - static_cast<std::uint64_t>(windowSize_ - 1);
+            timing->centerSample = timing->startSample + static_cast<std::uint64_t>((windowSize_ - 1) / 2);
+            timing->sequence = windowsEmitted_;
+            timing->valid = true;
+        }
+        ++windowsEmitted_;
         return true;
     }
     return false;
@@ -53,6 +80,8 @@ void AnalysisScheduler::reset()
     writeIndex_ = 0;
     filled_ = 0;
     samplesSinceWindow_ = 0;
+    totalSamplesPushed_ = 0;
+    windowsEmitted_ = 0;
 }
 
 } // namespace tunex
