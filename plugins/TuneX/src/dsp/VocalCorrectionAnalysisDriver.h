@@ -77,6 +77,8 @@ private:
 
     std::uint64_t markScratch_[MaxOutputMarks]{};
     std::uint64_t expectedInputSample_ = 0;
+    std::uint64_t streamStartSample_ = 0;
+    float activeSampleRate_ = 0.0f;
     bool configured_ = false;
     bool initialized_ = false;
 };
