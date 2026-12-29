@@ -23,6 +23,10 @@ public:
                    int capacity);
     bool push(std::uint64_t sample, float pitchRatio, float regionWet);
     bool query(std::uint64_t sample, Control& control) const;
+    bool queryMany(const std::uint64_t* samples,
+                   int sampleCount,
+                   Control* controls,
+                   int controlCapacity) const;
     void reset();
 
     int size() const { return count_; }
@@ -31,6 +35,9 @@ public:
 
 private:
     int physicalIndex(int logicalIndex) const;
+    bool interpolate(std::uint64_t sample,
+                     int& lowerLogicalIndex,
+                     Control& control) const;
 
     std::uint64_t* samples_ = nullptr;
     float* ratios_ = nullptr;
