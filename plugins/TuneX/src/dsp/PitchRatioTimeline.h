@@ -27,6 +27,10 @@ public:
                    int sampleCount,
                    Control* controls,
                    int controlCapacity) const;
+    bool queryWetEnvelope(std::uint64_t firstSample,
+                          int sampleCount,
+                          float* wetOutput,
+                          int outputCapacity) const;
     void reset();
 
     int size() const { return count_; }
