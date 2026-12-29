@@ -152,6 +152,57 @@ bool PsolaAudioHistory::sampleCubic(double samplePosition,
     return std::isfinite(value);
 }
 
+bool PsolaAudioHistory::sampleBandlimited(double samplePosition,
+                                                   float cutoff,
+                                                   float& value) const
+{
+    if (!hasSamples_ || !std::isfinite(samplePosition) ||
+        !std::isfinite(cutoff) || cutoff <= 0.0f || cutoff > 1.0f ||
+        samplePosition < static_cast<double>(oldestSample_) ||
+        samplePosition > static_cast<double>(nextSample_ - 1))
+        return false;
+
+    const double floored = std::floor(samplePosition);
+    const std::uint64_t center = static_cast<std::uint64_t>(floored);
+    if (center < 3 ||
+        center > std::numeric_limits<std::uint64_t>::max() - 4)
+        return sampleCubic(samplePosition, value);
+
+    double weightedSum = 0.0;
+    double weightSum = 0.0;
+    for (int tap = -3; tap <= 4; ++tap)
+    {
+        const std::uint64_t absolute = tap < 0
+            ? center - static_cast<std::uint64_t>(-tap)
+            : center + static_cast<std::uint64_t>(tap);
+        float sample = 0.0f;
+        if (!sampleAt(absolute, sample) || !std::isfinite(sample))
+            return sampleCubic(samplePosition, value);
+
+        const double distance = samplePosition -
+                               static_cast<double>(absolute);
+        const double scaled = static_cast<double>(cutoff) * distance;
+        const double sinc = std::fabs(scaled) < 1.0e-12
+            ? 1.0 : std::sin(3.14159265358979323846 * scaled) /
+                         (3.14159265358979323846 * scaled);
+        const double window = std::fabs(distance) >= 4.0
+            ? 0.0
+            : 0.42 + 0.5 * std::cos(3.14159265358979323846 *
+                                   distance / 4.0) +
+              0.08 * std::cos(2.0 * 3.14159265358979323846 *
+                              distance / 4.0);
+        const double weight = static_cast<double>(cutoff) * sinc * window;
+        weightedSum += static_cast<double>(sample) * weight;
+        weightSum += weight;
+    }
+
+    if (std::fabs(weightSum) < 1.0e-9)
+        return sampleCubic(samplePosition, value);
+
+    value = static_cast<float>(weightedSum / weightSum);
+    return std::isfinite(value);
+}
+
 bool PsolaAudioHistory::copyWindow(std::uint64_t center,
                                    int leftSamples,
                                    int rightSamples,
