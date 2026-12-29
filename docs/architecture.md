@@ -30,6 +30,17 @@ The audio callback must remain real-time safe: no heap allocation, file access, 
 
 ## 2. DSP modules
 
+### Analysis scheduler
+
+A fixed-size mono ring buffer now provides analysis windows without allocation:
+- Default window: 2048 samples (about 46.4 ms at 44.1 kHz).
+- Default hop: 512 samples (about 11.6 ms at 44.1 kHz).
+- The first window is emitted only after the ring is full; later windows are emitted at each hop.
+- Window copies are chronological, even across ring wrap.
+
+This is scheduling infrastructure only. It is not yet connected to the plugin callback or YIN. The 2048-sample window is a starting point for low vocal fundamentals, not a final latency decision. Detector cost and end-to-end latency must be measured on ARM32 before callback integration.
+
+
 ### Pitch estimator
 
 Responsibilities:
