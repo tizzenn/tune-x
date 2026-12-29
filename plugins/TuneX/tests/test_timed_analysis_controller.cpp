@@ -43,20 +43,24 @@ int main()
         controller.process(pitch, timing, before, after, 10.0f, settings, output);
     check(output.regionWet > 0.95f, "stable voiced vowel opens the wet region");
 
+    controller.reset();
     pitch.voiced = false;
     ok = controller.process(pitch, timing, before, after, 10.0f, settings, output);
     check(ok && output.regionWet == 0.0f, "unvoiced pitch analysis returns to dry");
 
+    controller.reset();
     pitch.voiced = true;
     pitch.confidence = 0.2f;
     ok = controller.process(pitch, timing, before, after, 10.0f, settings, output);
     check(ok && output.regionWet == 0.0f, "low pitch confidence cannot open correction");
 
+    controller.reset();
     pitch.confidence = 0.98f;
     after.highFrequencyRatio = 0.98f;
     ok = controller.process(pitch, timing, before, after, 10.0f, settings, output);
     check(ok && output.regionWet == 0.0f, "high-frequency consonant frame is protected");
 
+    controller.reset();
     after.highFrequencyRatio = 0.1f;
     after.transientStrength = 1.0f;
     ok = controller.process(pitch, timing, before, after, 10.0f, settings, output);
