@@ -66,6 +66,32 @@ int main()
           "pitch-ratio changes preserve phase across processing blocks");
 
     scheduler.reset();
+    const std::uint64_t varyingMarks[] = {100, 200, 300, 400};
+    const float varyingRatios[] = {1.0f, 2.0f, 2.0f, 0.5f};
+    result = scheduler.processWithRatios(varyingMarks, varyingRatios, 4,
+                                         output, 64);
+    check(result.valid && result.markCount == 4 &&
+          output[0] == 150 && output[1] == 200 &&
+          output[2] == 250 && output[3] == 300 &&
+          std::fabs(result.phase - 0.5) < 1.0e-9 &&
+          result.pitchRatio == 0.5f,
+          "per-mark ratios change synthesis density without resetting phase");
+
+    const std::uint64_t varyingNext[] = {400, 500};
+    const float varyingNextRatios[] = {0.5f, 0.5f};
+    result = scheduler.processWithRatios(varyingNext, varyingNextRatios, 2,
+                                         output, 64);
+    check(result.valid && result.markCount == 1 && output[0] == 500,
+          "per-mark ratio timeline remains continuous across overlapping blocks");
+
+    scheduler.reset();
+    const float invalidRatios[] = {1.0f, 5.0f, 1.0f};
+    result = scheduler.processWithRatios(upInput, invalidRatios, 3,
+                                         output, 64);
+    check(!result.valid && !scheduler.initialized(),
+          "rejects invalid per-mark ratios before changing scheduler state");
+
+    scheduler.reset();
     const std::uint64_t badOrder[] = {10, 30, 20};
     result = scheduler.process(badOrder, 3, 1.0f, output, 64);
     check(!result.valid && !scheduler.initialized(),
