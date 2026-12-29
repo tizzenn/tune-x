@@ -1,5 +1,6 @@
 #include "PitchCorrectionController.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace tunex
