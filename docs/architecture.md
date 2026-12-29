@@ -111,6 +111,7 @@ TD-PSOLA remains the first candidate, but it is not approved for production. The
 - `PsolaAudioHistory`: fixed caller-owned circular source buffer addressed by absolute sample index, with bounded linear interpolation and grain-window reads.
 - `PsolaGrainGenerator`: extracts one cosine-windowed source grain at the requested pitch ratio, refusing to proceed until the complete source interval and right-hand lookahead are available.
 - `PsolaOverlapAddBuffer`: accumulates weighted grains, normalizes overlapping windows, and enforces a sequential output commitment boundary with dry fallback.
+- `PsolaPendingGrainQueue` and `StreamingPsolaRenderer`: hold events until source lookahead is available, coordinate grain rendering and expose a conservative safe-output boundary.
 
 These are separate building blocks, not yet a complete streaming renderer. They are not connected to the MPC callback. The next integration work must pair each synthesis event with a source epoch, queue grains until lookahead is available, commit output only when no future grain can touch it, and measure fixed latency.
 
