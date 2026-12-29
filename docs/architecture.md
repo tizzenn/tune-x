@@ -211,10 +211,16 @@ Native simulator tests are necessary but not sufficient. Final acceptance requir
 9. Bypass: compare against the unprocessed signal.
 10. Extended playback: no dropouts, hangs, or memory growth.
 
-## 10. Open engineering decisions
+## 10. Pitch-shifter evaluation
 
-- Final F0 detector.
-- Final pitch-shifting algorithm.
+TD-PSOLA is the first algorithm selected for an isolated prototype, not a production decision. It is being evaluated for monophonic vocal correction because pitch-synchronous grains may retain the vocal spectral envelope while changing excitation-period spacing. Reliable epoch detection, unvoiced/transient handling, overlap-add normalization, fixed latency and ARM32 cost are the critical risks.
+
+The prototype must remain separate from the MPC callback until it passes deterministic signal tests and vocal listening tests. See [pitch-shifter evaluation](pitch-shifter-evaluation.md) for the rationale, proposed pipeline, test matrix and hardware acceptance gates. A phase vocoder remains a fallback if PSOLA cannot meet quality requirements.
+
+## 11. Open engineering decisions
+
+- Final F0 detector and pitch-mark / epoch detector.
+- Whether TD-PSOLA meets quality, latency and ARM32 CPU requirements.
 - Formant-preservation implementation and control mapping.
 - Numerical latency and CPU acceptance limits, to be set from measurements.
 - Exact SDK parameter and state API mapping after the SDK scaffold is generated.
