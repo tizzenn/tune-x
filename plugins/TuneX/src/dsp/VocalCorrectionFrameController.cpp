@@ -1,0 +1,51 @@
+#include "VocalCorrectionFrameController.h"
+
+namespace tunex
+{
+
+bool VocalCorrectionFrameController::process(
+    const YinDetector::Result& pitch,
+    const AnalysisScheduler::WindowTiming& timing,
+    const CorrectionFeatureExtractor::Features& before,
+    const CorrectionFeatureExtractor::Features& after,
+    float frameDurationMs,
+    const CorrectionRegionDetector::Settings& regionSettings,
+    const PitchCorrectionController::Settings& pitchSettings,
+    Output& output)
+{
+    output = Output{};
+
+    TimedAnalysisController::Output analysis;
+    if (!analysisController_.process(pitch, timing, before, after,
+                                     frameDurationMs, regionSettings, analysis))
+    {
+        reset();
+        return false;
+    }
+
+    output.regionAnalysis = analysis.analysis;
+    output.regionWet = analysis.regionWet;
+    output.sample = analysis.sample;
+    output.valid = true;
+
+    if (!pitch.voiced || !std::isfinite(pitch.frequencyHz) ||
+        pitch.frequencyHz <= 0.0f || analysis.regionWet <= 0.0f)
+    {
+        pitchController_.reset();
+        output.pitchRatio = 1.0f;
+        return true;
+    }
+
+    output.pitch = pitchController_.process(pitch.frequencyHz, pitchSettings);
+    output.pitchValid = output.pitch.valid;
+    output.pitchRatio = output.pitch.valid ? output.pitch.pitchRatio : 1.0f;
+    return true;
+}
+
+void VocalCorrectionFrameController::reset()
+{
+    analysisController_.reset();
+    pitchController_.reset();
+}
+
+} // namespace tunex
