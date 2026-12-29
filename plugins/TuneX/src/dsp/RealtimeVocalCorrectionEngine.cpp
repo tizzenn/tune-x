@@ -13,7 +13,7 @@ namespace
 constexpr int kControlCapacity = 256;
 constexpr int kEventCapacity = 1024;
 constexpr int kHistoryMinimum = 16384;
-constexpr int kDryDelayCapacity = RealtimeVocalCorrectionEngine::LatencySamples;
+constexpr int kDryDelayCapacity = RealtimeVocalCorrectionEngine::LatencySamples + 1;
 }
 
 bool RealtimeVocalCorrectionEngine::Channel::configure(
@@ -166,30 +166,62 @@ bool RealtimeVocalCorrectionEngine::process(
                 selected[static_cast<std::size_t>(i)];
     }
 
-    const auto analysis = analysis_.processBlock(
+    auto analysis = analysis_.processBlock(
         monoScratch_.data(), sampleCount, nextInputSample_, sampleRate_,
         analysisSettings, marks_.data(), static_cast<int>(marks_.size()));
-    if (!analysis.valid || analysis.markOverflow)
-        return false;
+
+    if (!analysis.valid && analysis.markOverflow)
+    {
+        nextInputSample_ = analysis.nextInputSample;
+        left_.pipeline.resetPitchTracking();
+        right_.pipeline.resetPitchTracking();
+    }
+    else if (!analysis.valid)
+    {
+        // Restart at this block boundary and retry the same input block.
+        if (!analysis_.reset(nextInputSample_) ||
+            !left_.pipeline.reset(nextInputSample_) ||
+            !right_.pipeline.reset(nextInputSample_))
+            return false;
+        analysis = analysis_.processBlock(
+            monoScratch_.data(), sampleCount, nextInputSample_, sampleRate_,
+            analysisSettings, marks_.data(), static_cast<int>(marks_.size()));
+        if (!analysis.valid)
+        {
+            nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
+            return false;
+        }
+    }
 
     if (analysis.requiresRendererReset)
     {
-        if (!left_.pipeline.resetRendererAt(nextInputSample_) ||
-            !right_.pipeline.resetRendererAt(nextInputSample_))
-            return false;
+        left_.pipeline.resetPitchTracking();
+        right_.pipeline.resetPitchTracking();
     }
 
+    const int markCount = analysis.markOverflow ? 0 : analysis.markCount;
     auto leftResult = left_.pipeline.processBlock(
         analysis_.timeline(), inputLeftScratch_.data(), sampleCount,
-        nextInputSample_, marks_.data(), analysis.markCount, sampleRate_,
+        nextInputSample_, marks_.data(), markCount, sampleRate_,
         mixSettings, left_.output.data());
     auto rightResult = right_.pipeline.processBlock(
         analysis_.timeline(), inputRightScratch_.data(), sampleCount,
-        nextInputSample_, marks_.data(), analysis.markCount, sampleRate_,
+        nextInputSample_, marks_.data(), markCount, sampleRate_,
         mixSettings, right_.output.data());
 
     if (!leftResult.valid || !rightResult.valid)
-        return false;
+    {
+        for (int i = 0; i < sampleCount; ++i)
+        {
+            outputLeft[i] = left_.dryScratch[static_cast<std::size_t>(i)];
+            outputRight[i] = right_.dryScratch[static_cast<std::size_t>(i)];
+        }
+        nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
+        analysis_.reset(nextInputSample_);
+        left_.pipeline.resetRendererAt(nextInputSample_);
+        right_.pipeline.resetRendererAt(nextInputSample_);
+        return true;
+    }
 
     for (int i = 0; i < sampleCount; ++i)
     {
