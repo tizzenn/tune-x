@@ -125,12 +125,17 @@ VocalCorrectionAnalysisDriver::processBlock(
         settings.minFrequencyHz < 40.0f ||
         settings.maxFrequencyHz <= settings.minFrequencyHz ||
         settings.maxFrequencyHz > 2000.0f ||
-        firstInputSample != expectedInputSample_ ||
-        (activeSampleRate_ > 0.0f &&
-         std::fabs(activeSampleRate_ - sampleRate) > 0.01f) ||
         firstInputSample > std::numeric_limits<std::uint64_t>::max() -
                                static_cast<std::uint64_t>(sampleCount))
         return output;
+
+    if (firstInputSample != expectedInputSample_ ||
+        (activeSampleRate_ > 0.0f &&
+         std::fabs(activeSampleRate_ - sampleRate) > 0.01f))
+    {
+        output.requiresRendererReset = true;
+        return output;
+    }
 
     if (activeSampleRate_ == 0.0f)
         activeSampleRate_ = sampleRate;
