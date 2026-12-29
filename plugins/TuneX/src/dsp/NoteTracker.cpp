@@ -1,0 +1,123 @@
+#include "NoteTracker.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace tunex
+{
+
+void NoteTracker::reset()
+{
+    currentHz_ = 0.0f;
+    confidence_ = 0.0f;
+    candidateHz_ = 0.0f;
+    candidateFrames_ = 0;
+    unvoicedMs_ = 0.0f;
+}
+
+NoteTracker::Result NoteTracker::process(float frequencyHz,
+                                         float confidence,
+                                         bool voiced,
+                                         float frameDurationMs)
+{
+    Result result;
+
+    frameDurationMs = std::max(0.0f, std::min(frameDurationMs, 100.0f));
+    confidence = std::max(0.0f, std::min(confidence, 1.0f));
+
+    const bool valid = voiced &&
+                       std::isfinite(frequencyHz) &&
+                       frequencyHz > 0.0f &&
+                       confidence >= 0.45f;
+
+    if (!valid)
+    {
+        unvoicedMs_ += frameDurationMs;
+        candidateFrames_ = 0;
+        candidateHz_ = 0.0f;
+
+        // Bridge short unvoiced gaps such as consonants, but release after
+        // a bounded interval so silence cannot leave a stale note indefinitely.
+        if (currentHz_ > 0.0f && unvoicedMs_ <= 35.0f)
+        {
+            result.frequencyHz = currentHz_;
+            result.confidence = confidence_ * std::max(0.0f, 1.0f - unvoicedMs_ / 45.0f);
+            result.voiced = true;
+        }
+        else
+        {
+            if (currentHz_ > 0.0f)
+                result.changed = true;
+            reset();
+        }
+        return result;
+    }
+
+    unvoicedMs_ = 0.0f;
+
+    if (currentHz_ <= 0.0f)
+    {
+        currentHz_ = frequencyHz;
+        confidence_ = confidence;
+        result.frequencyHz = currentHz_;
+        result.confidence = confidence_;
+        result.voiced = true;
+        result.changed = true;
+        return result;
+    }
+
+    const float centsFromCurrent = 1200.0f * std::log2(frequencyHz / currentHz_);
+
+    // Vibrato and small pitch motion are smoothed in log-frequency space.
+    // Jumps larger than 120 cents are treated as a possible note transition
+    // or octave error and require three agreeing analysis frames.
+    if (std::fabs(centsFromCurrent) <= 120.0f)
+    {
+        const float alpha = 1.0f - std::exp(-frameDurationMs / 12.0f);
+        const float currentLog = std::log(currentHz_);
+        const float targetLog = std::log(frequencyHz);
+        currentHz_ = std::exp(currentLog + alpha * (targetLog - currentLog));
+        confidence_ += 0.25f * (confidence - confidence_);
+        candidateFrames_ = 0;
+        candidateHz_ = 0.0f;
+    }
+    else
+    {
+        bool agreesWithCandidate = false;
+        if (candidateHz_ > 0.0f)
+        {
+            const float candidateCents = 1200.0f * std::log2(frequencyHz / candidateHz_);
+            agreesWithCandidate = std::fabs(candidateCents) <= 60.0f;
+        }
+
+        if (agreesWithCandidate)
+        {
+            ++candidateFrames_;
+            const float alpha = 0.5f;
+            candidateHz_ = std::exp(std::log(candidateHz_) * (1.0f - alpha) +
+                                    std::log(frequencyHz) * alpha);
+        }
+        else
+        {
+            candidateHz_ = frequencyHz;
+            candidateFrames_ = 1;
+        }
+
+        if (candidateFrames_ >= 3)
+        {
+            currentHz_ = candidateHz_;
+            confidence_ = confidence;
+            candidateHz_ = 0.0f;
+            candidateFrames_ = 0;
+            result.changed = true;
+        }
+    }
+
+    confidence_ += 0.25f * (confidence - confidence_);
+    result.frequencyHz = currentHz_;
+    result.confidence = confidence_;
+    result.voiced = true;
+    return result;
+}
+
+} // namespace tunex
