@@ -47,6 +47,31 @@ int main()
     check(!output.valid && output.pitchRatio == 1.0f,
           "invalid F0 fails safely to unity ratio");
 
+    controller.reset();
+    settings.scale = tunex::ScaleType::Major;
+    settings.strengthPercent = 100.0f;
+    settings.pitchConfidence = 0.98f;
+    output = controller.process(210.0f, settings);
+    check(output.valid && output.trackedFrequencyHz > 205.0f &&
+              output.trackedFrequencyHz < 215.0f,
+          "initial voiced frame seeds the stabilized F0");
+
+    auto jumpA = controller.process(440.0f, settings);
+    auto jumpB = controller.process(440.0f, settings);
+    auto jumpC = controller.process(440.0f, settings);
+    check(jumpA.valid && jumpB.valid &&
+              jumpA.trackedFrequencyHz < 220.0f &&
+              jumpB.trackedFrequencyHz < 220.0f &&
+              jumpC.valid && jumpC.trackedFrequencyHz > 430.0f &&
+              jumpC.targetFrequencyHz > 430.0f,
+          "requires three agreeing frames before accepting a large pitch jump");
+
+    controller.reset();
+    settings.pitchConfidence = 0.2f;
+    output = controller.process(440.0f, settings);
+    check(!output.valid && output.pitchRatio == 1.0f,
+          "low YIN confidence cannot initialize the pitch tracker");
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
