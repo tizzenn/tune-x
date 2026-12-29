@@ -22,6 +22,10 @@ public:
         int scheduledEvents = 0;
         int renderedGrains = 0;
         int droppedGrains = 0;
+        int pendingBefore = 0;
+        int pendingAfter = 0;
+        bool schedulerValid = false;
+        bool enqueueSucceeded = false;
     };
 
     bool configure(float* historyStorage,
@@ -66,9 +70,6 @@ public:
                          const float* dryFallback,
                          float* output);
 
-    // Safe host-time output boundary. With no synthesis events, the input
-    // block end is safe provided the caller configured latency to cover all
-    // analysis and grain lookahead; pending grains further restrict the end.
     bool safeOutputEndExclusive(std::uint64_t& sample) const;
     std::uint64_t nextOutputSample() const { return overlapAdd_.nextOutputSample(); }
     int pendingEventCount() const { return pendingQueue_.size(); }
