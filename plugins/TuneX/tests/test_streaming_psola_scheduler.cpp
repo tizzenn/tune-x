@@ -17,6 +17,7 @@ int main()
     std::uint64_t output[64]{};
     std::uint64_t sourceCenters[64]{};
     float sourcePeriods[64]{};
+    float generatedRatios[64]{};
 
     const std::uint64_t unityInput[] = {100, 200, 300, 400};
     auto result = scheduler.process(unityInput, 4, 1.0f, output, 64);
@@ -69,10 +70,13 @@ int main()
     const std::uint64_t varyingMarks[] = {100, 200, 300, 400};
     const float varyingRatios[] = {1.0f, 2.0f, 2.0f, 0.5f};
     result = scheduler.processWithRatios(varyingMarks, varyingRatios, 4,
-                                         output, 64);
+                                         output, 64, nullptr, nullptr,
+                                         generatedRatios);
     check(result.valid && result.markCount == 4 &&
           output[0] == 150 && output[1] == 200 &&
           output[2] == 250 && output[3] == 300 &&
+          generatedRatios[0] == 2.0f && generatedRatios[1] == 2.0f &&
+          generatedRatios[2] == 2.0f && generatedRatios[3] == 2.0f &&
           std::fabs(result.phase - 0.5) < 1.0e-9 &&
           result.pitchRatio == 0.5f,
           "per-mark ratios change synthesis density without resetting phase");
