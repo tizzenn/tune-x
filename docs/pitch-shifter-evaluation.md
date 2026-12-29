@@ -123,7 +123,7 @@ The ARM32 budget is the deciding constraint. Native desktop timing is not eviden
 The following experimental pieces now exist independently of the MPC callback:
 
 - Offline TD-PSOLA-style renderer driven by supplied pitch marks.
-- Source-cycle landmark generator using a supplied F0 prior.
+- Source-cycle landmark generator using a supplied F0 prior, plus a timed wrapper that converts overlapping analysis-window marks to absolute sample positions.
 - Streaming synthesis-landmark scheduler with phase continuity across blocks.
 - Fixed absolute-index source-audio history with linear interpolation.
 - Windowed PSOLA grain extraction with explicit right-lookahead checks.
