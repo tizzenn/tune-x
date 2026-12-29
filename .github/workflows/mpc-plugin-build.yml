@@ -66,6 +66,12 @@ jobs:
           "$RUNNER_TEMP/test-pitch-mark-generator"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/PsolaAudioHistory.cpp \
+            plugins/TuneX/tests/test_psola_audio_history.cpp \
+            -o "$RUNNER_TEMP/test-psola-audio-history"
+          "$RUNNER_TEMP/test-psola-audio-history"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/StreamingPsolaScheduler.cpp \
             plugins/TuneX/tests/test_streaming_psola_scheduler.cpp \
             -o "$RUNNER_TEMP/test-streaming-psola-scheduler"
