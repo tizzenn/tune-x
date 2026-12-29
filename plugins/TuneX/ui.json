@@ -24,7 +24,7 @@
         { "param": "Vibrato", "widget": "knob" },
         { "param": "Detection", "widget": "knob" },
         { "param": "Tracking", "widget": "knob" },
-        { "param": "Vocal Range", "widget": "switch" },
+        { "param": "Vocal Range", "widget": "knob", "overlay": "menu" },
         { "param": "Reference", "widget": "knob" },
         { "param": "Fine Tune", "widget": "knob", "polarity": "bipolar" },
         { "param": "Formant Shift", "widget": "knob", "polarity": "bipolar" }
