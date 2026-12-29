@@ -1,5 +1,6 @@
 #include "PitchMarkStream.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace tunex
