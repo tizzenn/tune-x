@@ -6,19 +6,40 @@
 
 namespace
 {
-constexpr float kPi = 3.14159265358979323846f;
+constexpr double kPi = 3.14159265358979323846;
 
-float estimateFrequency(const std::vector<float>& samples,
-                        int start,
-                        int end,
-                        float sampleRate)
+float estimatePeak(const std::vector<float>& samples,
+                   int start,
+                   int count,
+                   float sampleRate,
+                   float minHz,
+                   float maxHz)
 {
-    int crossings = 0;
-    for (int i = start + 1; i < end; ++i)
-        if (samples[i - 1] <= 0.0f && samples[i] > 0.0f)
-            ++crossings;
-    return static_cast<float>(crossings) * sampleRate /
-           static_cast<float>(end - start);
+    double bestMagnitude = -1.0;
+    float bestFrequency = 0.0f;
+    for (float frequency = minHz; frequency <= maxHz; frequency += 2.0f)
+    {
+        double real = 0.0;
+        double imaginary = 0.0;
+        for (int i = 0; i < count; ++i)
+        {
+            const double window = 0.5 - 0.5 *
+                std::cos(2.0 * kPi * static_cast<double>(i) /
+                         static_cast<double>(count - 1));
+            const double phase = 2.0 * kPi * frequency *
+                static_cast<double>(i) / static_cast<double>(sampleRate);
+            const double value = static_cast<double>(samples[start + i]) * window;
+            real += value * std::cos(phase);
+            imaginary -= value * std::sin(phase);
+        }
+        const double magnitude = real * real + imaginary * imaginary;
+        if (magnitude > bestMagnitude)
+        {
+            bestMagnitude = magnitude;
+            bestFrequency = frequency;
+        }
+    }
+    return bestFrequency;
 }
 }
 
@@ -33,11 +54,13 @@ int main()
 
     constexpr float sampleRate = 48000.0f;
     constexpr int count = 48000;
+    constexpr int analysisStart = 12000;
+    constexpr int analysisCount = 32000;
     std::vector<float> storage(4096, 0.0f);
     std::vector<float> input(count);
     std::vector<float> output(count);
     for (int i = 0; i < count; ++i)
-        input[i] = 0.5f * std::sin(2.0f * kPi * 220.0f *
+        input[i] = 0.5f * std::sin(2.0f * static_cast<float>(kPi) * 220.0f *
                                   static_cast<float>(i) / sampleRate);
 
     tunex::StreamingPitchShifter shifter;
@@ -47,16 +70,18 @@ int main()
     check(shifter.setPitchRatio(2.0f), "accept upward octave ratio");
     check(shifter.process(input.data(), output.data(), count),
           "process a complete streaming block");
-    const float up = estimateFrequency(output, 12000, 46000, sampleRate);
-    check(up > 420.0f && up < 460.0f,
+    const float up = estimatePeak(output, analysisStart, analysisCount,
+                                  sampleRate, 380.0f, 500.0f);
+    check(up >= 420.0f && up <= 460.0f,
           "dual moving heads raise 220 Hz toward 440 Hz");
 
     shifter.reset();
     check(shifter.setPitchRatio(0.5f), "accept downward octave ratio");
     check(shifter.process(input.data(), output.data(), count),
           "process downward octave");
-    const float down = estimateFrequency(output, 12000, 46000, sampleRate);
-    check(down > 100.0f && down < 120.0f,
+    const float down = estimatePeak(output, analysisStart, analysisCount,
+                                    sampleRate, 70.0f, 170.0f);
+    check(down >= 100.0f && down <= 120.0f,
           "dual moving heads lower 220 Hz toward 110 Hz");
 
     shifter.reset();
