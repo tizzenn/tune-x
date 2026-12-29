@@ -175,7 +175,7 @@ int main()
             static_cast<std::uint64_t>(blockStart),
             markCount > 0 ? marks : nullptr, markCount,
             kSampleRate, mix, blockOutput);
-        std::printf("block %d: marks=%d controlValid=%d available=%d events=%d rendered=%d dropped=%d pending=%d/%d sched=%d enq=%d wet=%d coverage=%d\\n",
+        std::printf("block %d: marks=%d controlValid=%d available=%d events=%d rendered=%d dropped=%d pending=%d/%d sched=%d enq=%d err=%d@%d wet=%d coverage=%d\\n",
                     blockStart, markCount, block.control.valid ? 1 : 0,
                     block.control.availableControlCount,
                     block.control.rendererStats.scheduledEvents,
@@ -185,6 +185,8 @@ int main()
                     block.control.rendererStats.pendingAfter,
                     block.control.rendererStats.schedulerValid ? 1 : 0,
                     block.control.rendererStats.enqueueSucceeded ? 1 : 0,
+                    static_cast<int>(block.control.rendererStats.enqueueError),
+                    block.control.rendererStats.enqueueErrorIndex,
                     block.wetSamplesRead,
                     block.controlCoverageComplete ? 1 : 0);
         check(block.valid, "audio block advances without breaking the absolute timeline");
