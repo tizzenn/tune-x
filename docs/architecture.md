@@ -105,7 +105,14 @@ Humanize controls how much natural pitch movement and vibrato is retained. Its e
 
 ### Pitch shifter
 
-TD-PSOLA is the first candidate being prototyped, but is not approved for production. An isolated renderer driven by supplied pitch marks now exists; automatic epoch detection, streaming, transient handling, and formant evaluation remain unimplemented. It is not connected to the plugin callback. See [the prototype status and limitations](td-psola-prototype.md).
+TD-PSOLA remains the first candidate, but it is not approved for production. The offline prototype is still experimental and has known 2x pitch-shift test failures. Streaming foundations have now been added independently:
+
+- `StreamingPsolaScheduler`: converts absolute source-cycle landmarks into a continuous synthesis-landmark timeline, preserving fractional phase across host blocks.
+- `PsolaAudioHistory`: fixed caller-owned circular source buffer addressed by absolute sample index, with bounded linear interpolation and grain-window reads.
+- `PsolaGrainGenerator`: extracts one cosine-windowed source grain at the requested pitch ratio, refusing to proceed until the complete source interval and right-hand lookahead are available.
+- `PsolaOverlapAddBuffer`: accumulates weighted grains, normalizes overlapping windows, and enforces a sequential output commitment boundary with dry fallback.
+
+These are separate building blocks, not yet a complete streaming renderer. They are not connected to the MPC callback. The next integration work must pair each synthesis event with a source epoch, queue grains until lookahead is available, commit output only when no future grain can touch it, and measure fixed latency.
 
 A phase-vocoder approach remains a fallback if PSOLA cannot meet quality requirements.
 
