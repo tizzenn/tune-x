@@ -120,6 +120,11 @@ VocalCorrectionAnalysisDriver::processBlock(
         sampleCount < 1 || outputMarkCapacity < 0 ||
         !std::isfinite(sampleRate) || sampleRate < 8000.0f ||
         sampleRate > 192000.0f ||
+        !std::isfinite(settings.minFrequencyHz) ||
+        !std::isfinite(settings.maxFrequencyHz) ||
+        settings.minFrequencyHz < 40.0f ||
+        settings.maxFrequencyHz <= settings.minFrequencyHz ||
+        settings.maxFrequencyHz > 2000.0f ||
         firstInputSample != expectedInputSample_ ||
         firstInputSample > std::numeric_limits<std::uint64_t>::max() -
                                static_cast<std::uint64_t>(sampleCount))
@@ -154,7 +159,7 @@ VocalCorrectionAnalysisDriver::processBlock(
 
         const auto pitch = yin_.estimate(
             analysisWindow_, scheduler_.windowSize(), sampleRate,
-            minFrequencyHz_, maxFrequencyHz_);
+            settings.minFrequencyHz, settings.maxFrequencyHz);
 
         CorrectionFeatureExtractor::Features before;
         CorrectionFeatureExtractor::Features after;
