@@ -106,6 +106,12 @@ jobs:
           "$RUNNER_TEMP/test-timed-analysis-controller"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/StreamingPsolaScheduler.cpp \
+            plugins/TuneX/tests/test_streaming_psola_scheduler.cpp \
+            -o "$RUNNER_TEMP/test-streaming-psola-scheduler"
+          "$RUNNER_TEMP/test-streaming-psola-scheduler"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
             plugins/TuneX/tests/test_td_psola_prototype.cpp \
             -o "$RUNNER_TEMP/test-td-psola-prototype"
