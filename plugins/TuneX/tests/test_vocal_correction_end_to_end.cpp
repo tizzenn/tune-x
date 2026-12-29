@@ -13,7 +13,7 @@ constexpr float kInputHz = 210.0f;
 constexpr float kTargetHz = 220.0f;
 constexpr int kBlock = 512;
 constexpr int kWindow = 2048;
-constexpr int kTotal = 4096;
+constexpr int kTotal = 4608;
 
 float estimatePeak(const float* samples, int count,
                    float sampleRate, float minHz, float maxHz)
@@ -126,7 +126,6 @@ int main()
     mix.outputGain = 1.0f;
     mix.smoothingMs = 0.0f;
 
-    float windowOutput[kWindow]{};
     std::uint64_t marks[tunex::PitchMarkGenerator::MaxMarks]{};
     float blockOutput[kBlock]{};
     float correctedRegion[1024]{};
