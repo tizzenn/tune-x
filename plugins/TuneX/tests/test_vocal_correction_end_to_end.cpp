@@ -175,12 +175,16 @@ int main()
             static_cast<std::uint64_t>(blockStart),
             markCount > 0 ? marks : nullptr, markCount,
             kSampleRate, mix, blockOutput);
-        std::printf("block %d: marks=%d controlValid=%d available=%d events=%d rendered=%d dropped=%d wet=%d coverage=%d\\n",
+        std::printf("block %d: marks=%d controlValid=%d available=%d events=%d rendered=%d dropped=%d pending=%d/%d sched=%d enq=%d wet=%d coverage=%d\\n",
                     blockStart, markCount, block.control.valid ? 1 : 0,
                     block.control.availableControlCount,
                     block.control.rendererStats.scheduledEvents,
                     block.control.rendererStats.renderedGrains,
                     block.control.rendererStats.droppedGrains,
+                    block.control.rendererStats.pendingBefore,
+                    block.control.rendererStats.pendingAfter,
+                    block.control.rendererStats.schedulerValid ? 1 : 0,
+                    block.control.rendererStats.enqueueSucceeded ? 1 : 0,
                     block.wetSamplesRead,
                     block.controlCoverageComplete ? 1 : 0);
         check(block.valid, "audio block advances without breaking the absolute timeline");
