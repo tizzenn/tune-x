@@ -46,7 +46,18 @@ int main()
               std::fabs(control.pitchRatio - std::sqrt(0.75f)) < 1.0e-4f,
           "logarithmic interpolation remains correct after ring wrap");
 
-    check(!timeline.push(500, 0.0f, 0.5f),
+    const std::uint64_t querySamples[] = {200, 250, 350, 400};
+    tunex::PitchRatioTimeline::Control controls[4]{};
+    check(timeline.queryMany(querySamples, 4, controls, 4) &&
+              controls[0].pitchRatio == 2.0f &&
+              std::fabs(controls[1].pitchRatio - 1.0f) < 1.0e-5f &&
+              std::fabs(controls[2].pitchRatio - std::sqrt(0.75f)) < 1.0e-4f,
+          "batch query interpolates sorted source-mark timestamps");
+    const std::uint64_t unorderedQueries[] = {300, 250};
+    check(!timeline.queryMany(unorderedQueries, 2, controls, 4),
+          "batch query rejects unordered timestamps");
+
+    check(!timeline.push(500, 0.0f, 0.5f),    check(!timeline.push(500, 0.0f, 0.5f),
           "rejects zero pitch ratio");
     check(!timeline.push(500, 1.0f, 1.5f),
           "rejects wet amounts outside unit interval");
