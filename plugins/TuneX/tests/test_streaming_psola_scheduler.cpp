@@ -15,6 +15,8 @@ int main()
 
     tunex::StreamingPsolaScheduler scheduler;
     std::uint64_t output[64]{};
+    std::uint64_t sourceCenters[64]{};
+    float sourcePeriods[64]{};
 
     const std::uint64_t unityInput[] = {100, 200, 300, 400};
     auto result = scheduler.process(unityInput, 4, 1.0f, output, 64);
@@ -22,6 +24,13 @@ int main()
           output[0] == 100 && output[1] == 200 &&
           output[2] == 300 && output[3] == 400,
           "unity ratio preserves source landmark positions");
+
+    scheduler.reset();
+    result = scheduler.process(unityInput, 4, 1.0f, output, 64,
+                               sourceCenters, sourcePeriods);
+    check(result.valid && result.markCount == 4 &&
+          sourceCenters[1] == 200 && sourcePeriods[1] == 100.0f,
+          "optionally maps synthesis events to source grain centers and periods");
 
     scheduler.reset();
     const std::uint64_t upInput[] = {100, 200, 300};
