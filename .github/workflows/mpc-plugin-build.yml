@@ -269,6 +269,38 @@ jobs:
           "$RUNNER_TEMP/test-vocal-correction-block-pipeline"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/TimedFeatureAligner.cpp \
+            plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \
+            plugins/TuneX/src/dsp/TimedAnalysisController.cpp \
+            plugins/TuneX/src/dsp/ScaleQuantizer.cpp \
+            plugins/TuneX/src/dsp/CorrectionSmoother.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionEngine.cpp \
+            plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
+            plugins/TuneX/src/dsp/NoteTracker.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionFrameController.cpp \
+            plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
+            plugins/TuneX/src/dsp/TimedPitchMarkAnalyzer.cpp \
+            plugins/TuneX/src/dsp/PitchMarkStream.cpp \
+            plugins/TuneX/src/dsp/TimedPitchMarkPipeline.cpp \
+            plugins/TuneX/src/dsp/PitchRatioTimeline.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionAnalysisPipeline.cpp \
+            plugins/TuneX/src/dsp/PsolaAudioHistory.cpp \
+            plugins/TuneX/src/dsp/PsolaGrainGenerator.cpp \
+            plugins/TuneX/src/dsp/PsolaOverlapAddBuffer.cpp \
+            plugins/TuneX/src/dsp/PsolaPendingGrainQueue.cpp \
+            plugins/TuneX/src/dsp/StreamingPsolaScheduler.cpp \
+            plugins/TuneX/src/dsp/StreamingPsolaRenderer.cpp \
+            plugins/TuneX/src/dsp/PsolaControlCoordinator.cpp \
+            plugins/TuneX/src/dsp/DryDelayLine.cpp \
+            plugins/TuneX/src/dsp/CorrectionMixStage.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionMixCoordinator.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionBlockPipeline.cpp \
+            plugins/TuneX/tests/test_vocal_correction_end_to_end.cpp \
+            -o "$RUNNER_TEMP/test-vocal-correction-end-to-end"
+          "$RUNNER_TEMP/test-vocal-correction-end-to-end"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/PsolaAudioHistory.cpp \
             plugins/TuneX/src/dsp/PsolaGrainGenerator.cpp \
             plugins/TuneX/src/dsp/PsolaOverlapAddBuffer.cpp \
