@@ -67,6 +67,13 @@ jobs:
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/PsolaAudioHistory.cpp \
+            plugins/TuneX/src/dsp/PsolaGrainGenerator.cpp \
+            plugins/TuneX/tests/test_psola_grain_generator.cpp \
+            -o "$RUNNER_TEMP/test-psola-grain-generator"
+          "$RUNNER_TEMP/test-psola-grain-generator"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/PsolaAudioHistory.cpp \
             plugins/TuneX/tests/test_psola_audio_history.cpp \
             -o "$RUNNER_TEMP/test-psola-audio-history"
           "$RUNNER_TEMP/test-psola-audio-history"
