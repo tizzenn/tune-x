@@ -35,10 +35,8 @@ PitchMarkStream::Result PitchMarkStream::append(
     int outputCapacity)
 {
     Result result;
-    if (!absoluteMarks || !outputMarks || markCount < 1 ||
-        outputCapacity < 1 || !std::isfinite(periodSamples) ||
-        !std::isfinite(pitchConfidence) || !std::isfinite(landmarkStrength) ||
-        periodSamples < 8.0f || periodSamples > 4096.0f)
+    if (outputCapacity < 0 || !std::isfinite(pitchConfidence) ||
+        !std::isfinite(landmarkStrength))
         return result;
 
     if (!voiced || pitchConfidence < minimumConfidence_ ||
@@ -49,6 +47,11 @@ PitchMarkStream::Result PitchMarkStream::append(
         result.requiresReset = true;
         return result;
     }
+
+    if (!absoluteMarks || !outputMarks || markCount < 1 || outputCapacity < 1 ||
+        !std::isfinite(periodSamples) || periodSamples < 8.0f ||
+        periodSamples > 4096.0f)
+        return result;
 
     for (int i = 1; i < markCount; ++i)
         if (absoluteMarks[i] <= absoluteMarks[i - 1])
@@ -89,7 +92,6 @@ PitchMarkStream::Result PitchMarkStream::append(
         lastMark_ = outputMarks[newCount - 1];
         initialized_ = true;
     }
-    lastPeriodSamples_ = periodSamples;
     result.valid = true;
     result.markCount = newCount;
     result.lastMark = initialized_ ? lastMark_ : 0;
@@ -99,7 +101,6 @@ PitchMarkStream::Result PitchMarkStream::append(
 void PitchMarkStream::reset()
 {
     lastMark_ = 0;
-    lastPeriodSamples_ = 0.0f;
     initialized_ = false;
 }
 
