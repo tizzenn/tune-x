@@ -80,7 +80,7 @@ Synthetic tests cover:
 - Scheduler fill, hop timing, chronological wrap and reset.
 - Scale selection, key transposition, custom scales, reference tuning and correction direction.
 - Correction smoothing, Strength, Speed and mode response ordering.
-- Streaming PSOLA landmark scheduling, absolute-index source history, grain extraction/lookahead, and overlap-add normalization/commit boundaries.
+- Streaming PSOLA landmark scheduling, absolute-index source history, grain extraction/lookahead, pending-event queue, overlap-add normalization and a block-level renderer coordinator.
 
 **CI is not currently green.** Recent runs have exposed failures in the correction-region detector's threshold/release expectations and in the experimental offline PSOLA 2x-upshift test. The new source-history and grain-generation tests have passed in completed runs; the latest overlap-add boundary test has been corrected and is awaiting a fresh run. Do not treat this as hardware validation.
 
