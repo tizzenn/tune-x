@@ -1,0 +1,101 @@
+#include "PsolaAudioHistory.h"
+
+#include <algorithm>
+#include <limits>
+
+namespace tunex
+{
+
+bool PsolaAudioHistory::configure(float* storage, int capacity)
+{
+    if (!storage || capacity < 2)
+        return false;
+    storage_ = storage;
+    capacity_ = capacity;
+    reset();
+    return true;
+}
+
+void PsolaAudioHistory::reset()
+{
+    oldestSample_ = 0;
+    nextSample_ = 0;
+    hasSamples_ = false;
+}
+
+bool PsolaAudioHistory::write(const float* input,
+                              int sampleCount,
+                              std::uint64_t firstSample)
+{
+    if (!isConfigured() || !input || sampleCount < 1 ||
+        firstSample > std::numeric_limits<std::uint64_t>::max() -
+                          static_cast<std::uint64_t>(sampleCount))
+        return false;
+
+    if (!hasSamples_ || firstSample != nextSample_)
+    {
+        oldestSample_ = firstSample;
+        nextSample_ = firstSample;
+        hasSamples_ = true;
+    }
+
+    const std::uint64_t endSample = firstSample +
+                                    static_cast<std::uint64_t>(sampleCount);
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        const std::uint64_t absolute = firstSample +
+                                       static_cast<std::uint64_t>(i);
+        storage_[static_cast<int>(absolute %
+                                  static_cast<std::uint64_t>(capacity_))] =
+            input[i];
+    }
+
+    nextSample_ = endSample;
+    const std::uint64_t retainedStart =
+        nextSample_ > static_cast<std::uint64_t>(capacity_)
+            ? nextSample_ - static_cast<std::uint64_t>(capacity_) : 0;
+    oldestSample_ = std::max(oldestSample_, retainedStart);
+    return true;
+}
+
+bool PsolaAudioHistory::sampleAt(std::uint64_t sample, float& value) const
+{
+    if (!hasSamples_ || sample < oldestSample_ || sample >= nextSample_)
+        return false;
+    value = storage_[static_cast<int>(sample %
+                                      static_cast<std::uint64_t>(capacity_))];
+    return true;
+}
+
+bool PsolaAudioHistory::copyWindow(std::uint64_t center,
+                                   int leftSamples,
+                                   int rightSamples,
+                                   float* destination,
+                                   int destinationCapacity) const
+{
+    if (!hasSamples_ || !destination || leftSamples < 0 ||
+        rightSamples < 0 || center < static_cast<std::uint64_t>(leftSamples))
+        return false;
+
+    const std::uint64_t first = center -
+                                static_cast<std::uint64_t>(leftSamples);
+    const std::uint64_t right = static_cast<std::uint64_t>(rightSamples);
+    if (center > std::numeric_limits<std::uint64_t>::max() - right - 1)
+        return false;
+    const std::uint64_t end = center + right + 1;
+    const std::uint64_t count = end - first;
+
+    if (count > static_cast<std::uint64_t>(destinationCapacity) ||
+        first < oldestSample_ || end > nextSample_)
+        return false;
+
+    for (std::uint64_t i = 0; i < count; ++i)
+    {
+        destination[static_cast<int>(i)] =
+            storage_[static_cast<int>((first + i) %
+                                      static_cast<std::uint64_t>(capacity_))];
+    }
+    return true;
+}
+
+} // namespace tunex
