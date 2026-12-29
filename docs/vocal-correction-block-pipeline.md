@@ -11,6 +11,6 @@ For each contiguous host block it:
 5. discards late ranges that missed their host deadline rather than shifting them into a later block;
 6. queries the control timeline at source time (`output sample - wet latency`) and performs the final per-sample dry/wet mix.
 
-The caller must call `reset(firstInputSample)` before processing and keep block sample indices contiguous. On an unvoiced/weak-analysis event, call `resetRendererAt(firstInputSample)` to flush PSOLA continuity without resetting the dry delay line. The analysis pipeline and audio pipeline share the same absolute sample timeline; the caller owns coordination of their resets.
+The caller must call `reset(firstInputSample)` before processing and keep block sample indices contiguous. On an unvoiced/weak-analysis event, call `resetPitchTracking()` to clear pitch-mark phase and stale pending grains while preserving source history, overlap-add output position and the dry delay line. Reserve `resetRendererAt(firstInputSample)` for a true input-timeline discontinuity or transport jump. The analysis pipeline and audio pipeline share the same absolute sample timeline; the caller owns coordination of their resets.
 
 This is still a native DSP coordinator, not MPC callback integration. It requires end-to-end synthetic tests, realistic vocal listening, latency measurement and ARM32 profiling before it can be considered production-ready.
