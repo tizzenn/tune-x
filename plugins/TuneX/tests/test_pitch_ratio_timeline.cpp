@@ -57,7 +57,17 @@ int main()
     check(!timeline.queryMany(unorderedQueries, 2, controls, 4),
           "batch query rejects unordered timestamps");
 
-    check(!timeline.push(500, 0.0f, 0.5f),
+    float wetEnvelope[201]{};
+    check(timeline.queryWetEnvelope(200, 201, wetEnvelope, 201) &&
+              wetEnvelope[0] == 1.0f &&
+              std::fabs(wetEnvelope[100] - 0.25f) < 1.0e-5f &&
+              std::fabs(wetEnvelope[200] - 0.75f) < 1.0e-5f,
+          "queries a per-sample wet envelope across a complete host block");
+    check(!timeline.queryWetEnvelope(199, 3, wetEnvelope, 201) &&
+              !timeline.queryWetEnvelope(399, 3, wetEnvelope, 201),
+          "wet envelope rejects blocks outside retained control history");
+
+    check(!timeline.push(500, 0.0f, 0.5f),    check(!timeline.push(500, 0.0f, 0.5f),
           "rejects zero pitch ratio");
     check(!timeline.push(500, 1.0f, 1.5f),
           "rejects wet amounts outside unit interval");
