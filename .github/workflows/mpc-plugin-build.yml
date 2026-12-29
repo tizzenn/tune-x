@@ -60,12 +60,6 @@ jobs:
           "$RUNNER_TEMP/test-dry-delay-line"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
-            plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
-            plugins/TuneX/tests/test_td_psola_prototype.cpp \
-            -o "$RUNNER_TEMP/test-td-psola-prototype"
-          "$RUNNER_TEMP/test-td-psola-prototype"
-
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
             plugins/TuneX/tests/test_pitch_mark_generator.cpp \
             -o "$RUNNER_TEMP/test-pitch-mark-generator"
@@ -102,6 +96,13 @@ jobs:
             plugins/TuneX/tests/test_correction_mix_stage.cpp \
             -o "$RUNNER_TEMP/test-correction-mix-stage"
           "$RUNNER_TEMP/test-correction-mix-stage"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
+            plugins/TuneX/tests/test_td_psola_prototype.cpp \
+            -o "$RUNNER_TEMP/test-td-psola-prototype"
+          "$RUNNER_TEMP/test-td-psola-prototype"
+
 
 
       - name: Check out MPC Plugin Builder SDK
