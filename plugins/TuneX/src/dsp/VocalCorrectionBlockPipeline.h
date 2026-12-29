@@ -44,6 +44,9 @@ public:
 
     bool reset(std::uint64_t firstInputSample);
     bool resetRendererAt(std::uint64_t firstInputSample);
+    // Reset only pitch-mark phase after an unvoiced gap; preserve the dry
+    // delay, source history, pending grains and absolute output timeline.
+    bool resetPitchTracking();
 
     Result processBlock(const PitchRatioTimeline& timeline,
                         const float* input,
