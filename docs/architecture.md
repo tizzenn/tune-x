@@ -74,7 +74,7 @@ Responsibilities:
 - Reject invalid estimates and avoid interpreting strong harmonics as the fundamental.
 - Support the expected vocal range without assuming a single fixed register.
 
-A standalone YIN detector is implemented and unit-tested on synthetic signals. It selects factor-4 or factor-2 boxcar low-pass decimation when the requested pitch range leaves sufficient Nyquist margin, otherwise using the original sample rate. The chosen decimation factor and analysis sample count are exposed for diagnostics. This reduces the difference-function workload substantially for common 44.1/48 kHz vocal ranges, but it is not integrated into the plugin callback; detector suitability is not final until octave errors, latency, and CPU have been measured on representative voice and ARM32 hardware.
+A standalone YIN detector is implemented and unit-tested on synthetic signals. It selects factor-4 or factor-2 boxcar low-pass decimation only when the effective analysis rate still provides at least eight samples per cycle at the requested maximum pitch; otherwise it stays at the original sample rate. The chosen decimation factor and analysis sample count are exposed for diagnostics. This reduces the difference-function workload substantially for common 44.1/48 kHz vocal ranges, but it is not integrated into the plugin callback; detector suitability is not final until octave errors, latency, and CPU have been measured on representative voice and ARM32 hardware.
 
 ### Note tracker
 
