@@ -17,7 +17,10 @@ PitchCorrectionController::Output PitchCorrectionController::process(
         !std::isfinite(settings.frameDurationMs) ||
         detectedFrequencyHz <= 0.0f || settings.pitchConfidence < 0.0f ||
         settings.pitchConfidence > 1.0f || settings.frameDurationMs <= 0.0f)
+    {
+        reset();
         return output;
+    }
 
     const auto tracked = tracker_.process(
         detectedFrequencyHz, settings.pitchConfidence, true,
