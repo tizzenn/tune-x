@@ -76,6 +76,19 @@ jobs:
             -o "$RUNNER_TEMP/test-streaming-psola-renderer"
           "$RUNNER_TEMP/test-streaming-psola-renderer"
 
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
+            plugins/TuneX/src/dsp/PsolaAudioHistory.cpp \\
+            plugins/TuneX/src/dsp/PsolaGrainGenerator.cpp \\
+            plugins/TuneX/src/dsp/PsolaOverlapAddBuffer.cpp \\
+            plugins/TuneX/src/dsp/PsolaPendingGrainQueue.cpp \\
+            plugins/TuneX/src/dsp/StreamingPsolaScheduler.cpp \\
+            plugins/TuneX/src/dsp/StreamingPsolaRenderer.cpp \\
+            plugins/TuneX/src/dsp/PitchRatioTimeline.cpp \\
+            plugins/TuneX/src/dsp/PsolaControlCoordinator.cpp \\
+            plugins/TuneX/tests/test_psola_control_coordinator.cpp \\
+            -o "$RUNNER_TEMP/test-psola-control-coordinator"
+          "$RUNNER_TEMP/test-psola-control-coordinator"
+
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
             plugins/TuneX/src/dsp/TimedPitchMarkAnalyzer.cpp \
