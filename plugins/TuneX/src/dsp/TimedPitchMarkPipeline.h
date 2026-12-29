@@ -44,6 +44,7 @@ private:
     std::uint64_t absoluteScratch_[PitchMarkGenerator::MaxMarks]{};
     TimedPitchMarkAnalyzer analyzer_;
     PitchMarkStream stream_;
+    float minimumConfidence_ = 0.62f;
 };
 
 } // namespace tunex
