@@ -77,6 +77,13 @@ jobs:
           "$RUNNER_TEMP/test-streaming-psola-renderer"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
+            plugins/TuneX/src/dsp/TimedPitchMarkAnalyzer.cpp \
+            plugins/TuneX/tests/test_timed_pitch_mark_analyzer.cpp \
+            -o "$RUNNER_TEMP/test-timed-pitch-mark-analyzer"
+          "$RUNNER_TEMP/test-timed-pitch-mark-analyzer"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/PsolaPendingGrainQueue.cpp \
             plugins/TuneX/tests/test_psola_pending_grain_queue.cpp \
             -o "$RUNNER_TEMP/test-psola-pending-grain-queue"
