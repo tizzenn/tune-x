@@ -123,6 +123,18 @@ jobs:
           "$RUNNER_TEMP/test-scale-quantizer"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
+            plugins/TuneX/tests/test_pitch_ratio_mapper.cpp \
+            -o "$RUNNER_TEMP/test-pitch-ratio-mapper"
+          "$RUNNER_TEMP/test-pitch-ratio-mapper"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/StreamingPitchShifter.cpp \
+            plugins/TuneX/tests/test_streaming_pitch_shifter.cpp \
+            -o "$RUNNER_TEMP/test-streaming-pitch-shifter"
+          "$RUNNER_TEMP/test-streaming-pitch-shifter"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \
             plugins/TuneX/tests/test_correction_region_detector.cpp \
             -o "$RUNNER_TEMP/test-correction-region-detector"
