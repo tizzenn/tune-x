@@ -11,7 +11,7 @@ namespace
 {
 constexpr int kHistoryCapacity = 16384;
 constexpr int kOverlapCapacity = 32768;
-constexpr int kEventCapacity = 256;
+constexpr int kEventCapacity = 1024;
 constexpr int kControlCapacity = 64;
 constexpr float kMinimumVocalFrequencyHz = 60.0f;
 constexpr float kMaximumSupportedSampleRate = 96000.0f;
