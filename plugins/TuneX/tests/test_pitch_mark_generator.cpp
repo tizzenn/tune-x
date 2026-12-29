@@ -89,6 +89,28 @@ int main()
     check(inverted.valid && inverted.markCount >= 3,
           "inverted waveform polarity still produces a valid landmark track");
 
+    bool lowFundamentalAcrossPhases = true;
+    const float phases[] = {0.0f, 0.5f * kPi, kPi, 1.5f * kPi};
+    for (float phaseOffset : phases)
+    {
+        for (int i = 0; i < 4096; ++i)
+        {
+            const float phase = 2.0f * kPi * 60.0f *
+                static_cast<float>(i) / kRate + phaseOffset;
+            signal[i] = 0.65f * std::sin(phase) +
+                        0.2f * std::sin(2.0f * phase) +
+                        0.1f * std::sin(3.0f * phase);
+        }
+        const auto low = generator.generate(
+            signal.data(), 4096, kRate, 60.0f, marks,
+            tunex::PitchMarkGenerator::MaxMarks);
+        lowFundamentalAcrossPhases = lowFundamentalAcrossPhases &&
+            low.valid && low.markCount >= 3 &&
+            std::fabs(low.periodSamples - kRate / 60.0f) < 0.01f;
+    }
+    check(lowFundamentalAcrossPhases,
+          "tracks low 60 Hz fundamentals across different starting phases");
+
     std::fill(signal.begin(), signal.end(), 0.0f);
     const auto silence = generator.generate(signal.data(), kFrames, kRate,
                                             220.0f, marks, 64);
