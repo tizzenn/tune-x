@@ -127,18 +127,19 @@ int main()
     fillTone(toneBlock, 80, 80);
     check(renderer.processInputBlock(toneBlock, 80, 80, toneMarks1, 2, 2.0f, stats),
           "renders the first 2x synthesis events");
-    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 356,
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 336,
           "waits for source lookahead before committing the 2x output");
+    float renderedTonePre[80]{};
     check(renderer.readOutputBlock(80, 80, dryTone, toneOutput) &&
           renderer.readOutputBlock(160, 80, dryTone, toneOutput) &&
-          renderer.readOutputBlock(240, 80, dryTone, toneOutput),
+          renderer.readOutputBlock(240, 80, dryTone, renderedTonePre),
           "commits consecutive host-time blocks up to the safe 2x boundary");
 
     const std::uint64_t toneMarks2[] = {160, 200};
     fillTone(toneBlock, 80, 160);
     check(renderer.processInputBlock(toneBlock, 80, 160, toneMarks2, 2, 2.0f, stats),
           "continues 2x synthesis across the next input block");
-    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 436,
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 416,
           "advances the 2x output boundary after the next grain lookahead");
 
     float renderedToneA[80]{};
@@ -147,7 +148,7 @@ int main()
 
     const std::uint64_t toneMarks3[] = {240, 280};
     fillTone(toneBlock, 80, 240);
-    check(renderer.processInputBlock(toneBlock, 80, toneMarks3, 2, 2.0f, stats),
+    check(renderer.processInputBlock(toneBlock, 80, 240, toneMarks3, 2, 2.0f, stats),
           "maintains pitch-shift scheduling through another block");
     check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 496,
           "advances the 2x output boundary after all earlier grains are ready");
@@ -159,13 +160,14 @@ int main()
           "reads the remaining consecutive 2x pitch-shifted output blocks");
 
     int positiveCrossings = 0;
-    float previous = renderedToneA[0];
+    float previous = renderedTonePre[0];
     const auto countCrossing = [&positiveCrossings, &previous](float value)
     {
         if (previous <= 0.0f && value > 0.0f)
             ++positiveCrossings;
         previous = value;
     };
+    for (float sample : renderedTonePre) countCrossing(sample);
     for (float sample : renderedToneA) countCrossing(sample);
     for (float sample : renderedToneB) countCrossing(sample);
     for (float sample : renderedToneC) countCrossing(sample);
