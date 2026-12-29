@@ -26,7 +26,10 @@ PitchCorrectionController::Output PitchCorrectionController::process(
         detectedFrequencyHz, settings.pitchConfidence, true,
         settings.frameDurationMs);
     if (!tracked.voiced || tracked.frequencyHz <= 0.0f)
+    {
+        reset();
         return output;
+    }
 
     const auto correction = engine_.process(
         tracked.frequencyHz,
@@ -41,12 +44,18 @@ PitchCorrectionController::Output PitchCorrectionController::process(
         settings.customMask);
 
     if (!correction.valid)
+    {
+        reset();
         return output;
+    }
 
     const auto ratio = ratioMapper_.fromCorrectionCents(
         correction.correctionCents);
     if (!ratio.valid)
+    {
+        reset();
         return output;
+    }
 
     output.trackedFrequencyHz = tracked.frequencyHz;
     output.targetFrequencyHz = correction.targetFrequencyHz;
