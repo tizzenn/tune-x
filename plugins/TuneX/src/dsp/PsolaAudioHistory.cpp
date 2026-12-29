@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <limits>
+#include <cmath>
 
 namespace tunex
 {
@@ -64,6 +65,37 @@ bool PsolaAudioHistory::sampleAt(std::uint64_t sample, float& value) const
         return false;
     value = storage_[static_cast<int>(sample %
                                       static_cast<std::uint64_t>(capacity_))];
+    return true;
+}
+
+bool PsolaAudioHistory::sampleLinear(double samplePosition, float& value) const
+{
+    if (!hasSamples_ || !std::isfinite(samplePosition) ||
+        samplePosition < static_cast<double>(oldestSample_) ||
+        samplePosition > static_cast<double>(nextSample_ - 1))
+        return false;
+
+    const double floored = std::floor(samplePosition);
+    const std::uint64_t left = static_cast<std::uint64_t>(floored);
+    float leftValue = 0.0f;
+    if (!sampleAt(left, leftValue))
+        return false;
+
+    const double fraction = samplePosition - floored;
+    if (fraction <= 0.0)
+    {
+        value = leftValue;
+        return true;
+    }
+
+    if (left == std::numeric_limits<std::uint64_t>::max())
+        return false;
+    float rightValue = 0.0f;
+    if (!sampleAt(left + 1, rightValue))
+        return false;
+
+    value = leftValue + (rightValue - leftValue) *
+            static_cast<float>(fraction);
     return true;
 }
 
