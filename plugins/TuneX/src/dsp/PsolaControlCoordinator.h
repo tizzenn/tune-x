@@ -7,8 +7,8 @@ namespace tunex
 {
 
 // Applies the absolute control timeline to each source landmark before
-// scheduling. Missing control history degrades safely to unity-ratio events;
-// the caller must keep the corresponding wet permission at zero.
+// scheduling. Missing control at an individual mark degrades only that mark
+// to unity ratio and zero wet permission; valid neighboring marks are kept.
 class PsolaControlCoordinator
 {
 public:
@@ -16,6 +16,7 @@ public:
     {
         bool valid = false;
         bool controlsAvailable = false;
+        int availableControlCount = 0;
         int markCount = 0;
         StreamingPsolaRenderer::Stats rendererStats{};
     };
