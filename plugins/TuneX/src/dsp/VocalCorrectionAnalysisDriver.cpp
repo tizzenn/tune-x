@@ -24,8 +24,6 @@ bool VocalCorrectionAnalysisDriver::configure(
                              controlCapacity))
         return false;
 
-    minFrequencyHz_ = settings.minFrequencyHz;
-    maxFrequencyHz_ = settings.maxFrequencyHz;
     featureExtractor_.reset();
     scheduler_.reset();
     featureHopFill_ = 0;
