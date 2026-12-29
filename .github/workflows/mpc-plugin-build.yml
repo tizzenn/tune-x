@@ -134,11 +134,6 @@ jobs:
             -o "$RUNNER_TEMP/test-streaming-pitch-shifter"
           "$RUNNER_TEMP/test-streaming-pitch-shifter"
 
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
-            plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \
-            plugins/TuneX/tests/test_correction_region_detector.cpp \
-            -o "$RUNNER_TEMP/test-correction-region-detector"
-          "$RUNNER_TEMP/test-correction-region-detector"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/CorrectionFeatureExtractor.cpp \
@@ -158,6 +153,18 @@ jobs:
             -o "$RUNNER_TEMP/test-timed-feature-aligner"
           "$RUNNER_TEMP/test-timed-feature-aligner"
 
+
+
+
+
+
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \
+            plugins/TuneX/tests/test_correction_region_detector.cpp \
+            -o "$RUNNER_TEMP/test-correction-region-detector"
+          "$RUNNER_TEMP/test-correction-region-detector"
+
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TimedFeatureAligner.cpp \
             plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \
@@ -165,7 +172,6 @@ jobs:
             plugins/TuneX/tests/test_timed_analysis_controller.cpp \
             -o "$RUNNER_TEMP/test-timed-analysis-controller"
           "$RUNNER_TEMP/test-timed-analysis-controller"
-
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
@@ -180,7 +186,6 @@ jobs:
             plugins/TuneX/tests/test_offline_psola_pipeline.cpp \
             -o "$RUNNER_TEMP/test-offline-psola-pipeline"
           "$RUNNER_TEMP/test-offline-psola-pipeline"
-
 
 
       - name: Check out MPC Plugin Builder SDK
