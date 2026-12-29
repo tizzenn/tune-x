@@ -1,6 +1,6 @@
 # Pitch-shifter evaluation: TD-PSOLA candidate
 
-**Status:** selected as the first prototype to evaluate, not approved for production. No audio pitch shifting is implemented by this document.
+**Status:** experimental offline prototype exists; not approved for production and not connected to the MPC audio callback.
 
 ## Decision
 
