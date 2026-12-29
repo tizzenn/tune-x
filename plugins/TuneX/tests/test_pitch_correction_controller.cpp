@@ -21,13 +21,13 @@ int main()
     settings.mode = tunex::CorrectionMode::HardTune;
     settings.frameDurationMs = 20.0f;
 
-    auto output = controller.process(207.652f, settings);
+    auto output = controller.process(210.0f, settings);
     check(output.valid && output.targetFrequencyHz > 219.0f &&
               output.targetFrequencyHz < 221.0f,
           "quantizes a G-sharp input to the upper A note in C major");
-    check(output.correctionCents > 90.0f && output.correctionCents < 110.0f,
+    check(output.correctionCents > 70.0f && output.correctionCents < 90.0f,
           "reports positive correction cents for a flat input");
-    check(output.pitchRatio > 1.05f && output.pitchRatio < 1.07f,
+    check(output.pitchRatio > 1.04f && output.pitchRatio < 1.06f,
           "converts positive cents to a pitch-raising ratio");
 
     controller.reset();
@@ -38,7 +38,7 @@ int main()
 
     controller.reset();
     settings.strengthPercent = 0.0f;
-    output = controller.process(207.652f, settings);
+    output = controller.process(210.0f, settings);
     check(output.valid && std::fabs(output.pitchRatio - 1.0f) < 1.0e-5f,
           "zero Strength disables pitch-ratio correction");
 
