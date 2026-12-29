@@ -1,5 +1,6 @@
 #include "../src/dsp/OfflinePsolaPipeline.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <vector>
