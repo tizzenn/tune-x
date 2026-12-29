@@ -125,6 +125,12 @@ bool PitchRatioTimeline::queryMany(const std::uint64_t* samples,
             return false;
 
     int lower = 0;
+    Control scratch;
+    for (int i = 0; i < sampleCount; ++i)
+        if (!interpolate(samples[i], lower, scratch))
+            return false;
+
+    lower = 0;
     for (int i = 0; i < sampleCount; ++i)
         if (!interpolate(samples[i], lower, controls[i]))
             return false;
@@ -144,6 +150,12 @@ bool PitchRatioTimeline::queryWetEnvelope(std::uint64_t firstSample,
 
     int lower = 0;
     Control control;
+    for (int i = 0; i < sampleCount; ++i)
+        if (!interpolate(firstSample + static_cast<std::uint64_t>(i),
+                         lower, control))
+            return false;
+
+    lower = 0;
     for (int i = 0; i < sampleCount; ++i)
     {
         if (!interpolate(firstSample + static_cast<std::uint64_t>(i),
