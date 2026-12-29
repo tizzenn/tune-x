@@ -1,0 +1,56 @@
+#include "../src/dsp/CorrectionMixStage.h"
+
+#include <cmath>
+#include <cstdio>
+#include <vector>
+
+int main()
+{
+    tunex::CorrectionMixStage stage;
+    tunex::CorrectionMixStage::Settings settings;
+    constexpr float sampleRate = 48000.0f;
+    int failures = 0;
+    const auto check = [&failures](bool ok, const char* name)
+    {
+        std::printf("%s %s\n", ok ? "PASS" : "FAIL", name);
+        if (!ok) ++failures;
+    };
+
+    std::vector<float> dry(512, 0.25f), wet(512, 0.75f), out(512, 0.0f);
+    settings.userMix = 0.0f;
+    settings.smoothingMs = 0.0f;
+    stage.process(dry.data(), wet.data(), out.data(), 512, sampleRate, 1.0f, settings);
+    bool dryExact = true;
+    for (float sample : out) dryExact = dryExact && std::fabs(sample - 0.25f) < 1.0e-6f;
+    check(dryExact, "Mix zero is transparent dry");
+
+    settings.userMix = 1.0f;
+    stage.process(dry.data(), wet.data(), out.data(), 512, sampleRate, 1.0f, settings);
+    bool wetExact = true;
+    for (float sample : out) wetExact = wetExact && std::fabs(sample - 0.75f) < 1.0e-6f;
+    check(wetExact, "full Mix and full region amount select corrected signal");
+
+    settings.bypass = true;
+    stage.process(dry.data(), wet.data(), out.data(), 512, sampleRate, 1.0f, settings);
+    dryExact = true;
+    for (float sample : out) dryExact = dryExact && std::fabs(sample - 0.25f) < 1.0e-6f;
+    check(dryExact, "bypass selects dry signal");
+
+    settings.bypass = false;
+    settings.userMix = 1.0f;
+    settings.outputGain = 1.0f;
+    settings.smoothingMs = 5.0f;
+    stage.reset(0.0f);
+    stage.process(dry.data(), wet.data(), out.data(), 1, sampleRate, 1.0f, settings);
+    const float first = out[0];
+    stage.process(dry.data(), wet.data(), out.data(), 1, sampleRate, 1.0f, settings);
+    check(out[0] >= first && out[0] <= 0.75f, "wet transition is monotonic across block boundaries");
+
+    settings.outputGain = 0.5f;
+    settings.smoothingMs = 0.0f;
+    stage.process(dry.data(), wet.data(), out.data(), 512, sampleRate, 1.0f, settings);
+    check(std::fabs(out.back() - 0.375f) < 1.0e-6f, "output gain is independent of Mix");
+
+    std::printf("\n%d failure(s)\n", failures);
+    return failures == 0 ? 0 : 1;
+}
