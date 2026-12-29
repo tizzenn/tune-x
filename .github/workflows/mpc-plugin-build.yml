@@ -325,6 +325,18 @@ jobs:
           "$RUNNER_TEMP/test-psola-control-coordinator"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/ScaleQuantizer.cpp \
+            plugins/TuneX/src/dsp/CorrectionSmoother.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionEngine.cpp \
+            plugins/TuneX/src/dsp/NoteTracker.cpp \
+            plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/src/dsp/CorrectionPresetBank.cpp \
+            plugins/TuneX/tests/test_correction_preset_bank.cpp \
+            -o "$RUNNER_TEMP/test-correction-preset-bank"
+          "$RUNNER_TEMP/test-correction-preset-bank"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
             plugins/TuneX/tests/test_td_psola_prototype.cpp \
             -o "$RUNNER_TEMP/test-td-psola-prototype"
