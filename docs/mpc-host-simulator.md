@@ -19,7 +19,7 @@ Replace `/path/to/tune-x` with the local checkout path. The SDK build produces t
 To run the simulator manually after a successful native build:
 
 ```sh
-../.sdk-tools/host_sim plugins/TuneX/build/native/tune-x.so test --seconds 4 --sr 44100 --block 128 --wav /tmp/tune-x-host-test.wav
+.sdk-tools/host_sim plugins/TuneX/build/native/tune-x.so test --seconds 4 --sr 44100 --block 128 --wav /tmp/tune-x-host-test.wav
 ```
 
 The default native library name is `tune-x.so` from the `TUNE-X` manifest slug. Run the command from the SDK checkout root. The WAV can be opened in any audio editor for listening tests.
