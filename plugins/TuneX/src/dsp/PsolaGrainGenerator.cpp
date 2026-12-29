@@ -56,7 +56,9 @@ PsolaGrainGenerator::Result PsolaGrainGenerator::generate(
         const double sourcePosition = static_cast<double>(sourceCenter) +
             static_cast<double>(offset) * static_cast<double>(pitchRatio);
         float sample = 0.0f;
-        if (!history.sampleCubic(sourcePosition, sample))
+        const float antiAliasCutoff = pitchRatio > 1.0f
+            ? 1.0f / pitchRatio : 1.0f;
+        if (!history.sampleBandlimited(sourcePosition, antiAliasCutoff, sample))
             return Result{};
 
         const float normalizedOffset =
