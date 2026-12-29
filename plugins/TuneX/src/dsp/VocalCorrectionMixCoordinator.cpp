@@ -24,7 +24,8 @@ bool VocalCorrectionMixCoordinator::process(
     float* output,
     int sampleCount,
     float sampleRate,
-    const CorrectionMixStage::Settings& settings)
+    const CorrectionMixStage::Settings& settings,
+    std::uint64_t controlLatencySamples)
 {
     if (!wetScratch_ || capacity_ < 1 || !dry || !corrected ||
         !output || sampleCount < 1 || sampleCount > capacity_)
@@ -37,9 +38,19 @@ bool VocalCorrectionMixCoordinator::process(
             UINT64_MAX - firstOutputSample)
             return false;
 
+        const std::uint64_t outputSample =
+            firstOutputSample + static_cast<std::uint64_t>(i);
+        if (outputSample < controlLatencySamples)
+        {
+            wetScratch_[i] = 0.0f;
+            completeCoverage = false;
+            continue;
+        }
+
         PitchRatioTimeline::Control control;
-        if (timeline.query(firstOutputSample + static_cast<std::uint64_t>(i),
-                           control))
+        const std::uint64_t sourceSample =
+            outputSample - controlLatencySamples;
+        if (timeline.query(sourceSample, control))
             wetScratch_[i] = control.regionWet;
         else
         {
