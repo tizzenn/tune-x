@@ -22,6 +22,7 @@ int main()
     std::uint64_t synthesisMarks[64]{};
     std::uint64_t sourceCenters[64]{};
     float sourcePeriods[64]{};
+    float eventPitchRatios[64]{};
     float grainSamples[257]{};
     float grainWeights[257]{};
 
@@ -29,7 +30,8 @@ int main()
     check(renderer.configure(historyStorage, 512,
                              overlapSamples, overlapWeights, overlapTags, 256,
                              queueStorage, 32, eventScratch,
-                             synthesisMarks, sourceCenters, sourcePeriods, 64,
+                             synthesisMarks, sourceCenters, sourcePeriods,
+                             eventPitchRatios, 64,
                              grainSamples, grainWeights, 257),
           "configures the complete streaming PSOLA block chain");
     check(renderer.reset(0, 128),
@@ -157,6 +159,21 @@ int main()
     for (float sample : renderedToneC) countCrossing(sample);
     check(positiveCrossings >= 6 && positiveCrossings <= 10,
           "2x output contains approximately twice the source cycle rate");
+
+    // Exercise renderer wiring for per-event ratios with a fresh timeline.
+    check(renderer.reset(0, 128),
+          "resets renderer for per-event ratio scheduling");
+    float varyingInput[128]{};
+    for (int i = 0; i < 128; ++i)
+        varyingInput[i] = std::sin(2.0f * 3.14159265358979323846f *
+                                   static_cast<float>(i) / 40.0f);
+    const std::uint64_t varyingSourceMarks[] = {40, 80, 120};
+    const float varyingPitchRatios[] = {1.0f, 2.0f, 0.5f};
+    check(renderer.processInputBlockWithRatios(
+              varyingInput, 128, 0, varyingSourceMarks,
+              varyingPitchRatios, 3, stats) &&
+          stats.scheduledEvents > 0,
+          "passes per-mark pitch ratios through the renderer event queue");
 
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
