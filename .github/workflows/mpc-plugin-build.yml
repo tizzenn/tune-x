@@ -66,6 +66,14 @@ jobs:
           "$RUNNER_TEMP/test-pitch-mark-generator"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
+            plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
+            plugins/TuneX/src/dsp/OfflinePsolaPipeline.cpp \
+            plugins/TuneX/tests/test_offline_psola_pipeline.cpp \
+            -o "$RUNNER_TEMP/test-offline-psola-pipeline"
+          "$RUNNER_TEMP/test-offline-psola-pipeline"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/ScaleQuantizer.cpp \
             plugins/TuneX/tests/test_scale_quantizer.cpp \
             -o "$RUNNER_TEMP/test-scale-quantizer"
