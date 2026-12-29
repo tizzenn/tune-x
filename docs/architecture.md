@@ -115,11 +115,11 @@ TD-PSOLA remains the first candidate, but it is not approved for production. The
 
 The streaming block coordinator is now implemented and has a passing dedicated synthetic block-chain test for scheduling, right-hand lookahead, queued-grain draining, safe output commitment and a 2x cycle-rate sanity check. `PitchCorrectionController` also joins scale quantization, Strength/Speed smoothing and cents-to-ratio conversion, producing the exact ratio consumed by `StreamingPsolaScheduler`.
 
-The analysis side now has `TimedAnalysisController`, which aligns hop features to the YIN window center and derives the consonant/transient protection amount. The control route is therefore represented by independent tested stages:
+The analysis side now has `TimedAnalysisController`, which aligns hop features to the YIN window center and derives the consonant/transient protection amount. `TimedPitchMarkPipeline` joins timed YIN output to F0-guided local landmark generation and an absolute `PitchMarkStream`, removing duplicates from overlapping windows and flushing on weak/unvoiced analysis. `VocalCorrectionFrameController` joins the timed protection result and the quantized/smoothed pitch ratio into one control frame tagged with the same absolute sample center. The control route is therefore represented by these independent stages:
 
 `YIN + absolute window timing → timed feature alignment → correction-region protection`
 
-`YIN F0 → note/scale correction + Strength/Speed → cents-to-ratio → streaming PSOLA scheduler`
+`YIN F0 → note/scale correction + Strength/Speed → cents-to-ratio → streaming PSOLA scheduler`\n\n`YIN + window samples + absolute timing → timed landmark analysis → overlap-deduplicated PitchMarkStream → PSOLA source marks`
 
 The audio route still needs a top-level coordinator that feeds contiguous input blocks and absolute pitch marks to `StreamingPsolaRenderer`, delays the dry path by the measured wet latency, and combines both through `CorrectionMixStage`. The current renderer test demonstrates the blocks in isolation; it does not yet prove end-to-end voice correction, pitch-mark quality, or callback suitability. None of these stages is connected to the MPC callback.
 
