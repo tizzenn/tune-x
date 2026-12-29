@@ -37,8 +37,9 @@ A fixed-size mono ring buffer now provides analysis windows without allocation:
 - Default hop: 512 samples (about 11.6 ms at 44.1 kHz).
 - The first window is emitted only after the ring is full; later windows are emitted at each hop.
 - Window copies are chronological, even across ring wrap.
+- Each emitted window can report zero-based absolute start, center and end sample indices plus a monotonically increasing sequence number. The center timestamp is the temporal reference for the F0 estimate; the end timestamp identifies when the complete analysis window became available.
 
-This is scheduling infrastructure only. It is not yet connected to the plugin callback or YIN. The 2048-sample window is a starting point for low vocal fundamentals, not a final latency decision. Detector cost and end-to-end latency must be measured on ARM32 before callback integration.
+This is scheduling infrastructure only. It is not yet connected to the plugin callback or YIN. Do not treat the analysis completion time as the pitch timestamp: YIN estimates describe the full window and are timestamped at its center. At 2048 samples / 512 hop, each new result describes a window whose center advances by 512 samples while its right edge is 1536 samples ahead of the center. The 2048-sample window is a starting point for low vocal fundamentals, not a final latency decision. Detector cost and end-to-end latency must be measured on ARM32 before callback integration.
 
 
 ### Scale quantizer and correction smoothing
