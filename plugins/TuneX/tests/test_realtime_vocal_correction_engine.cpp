@@ -90,7 +90,7 @@ int main()
         }
     }
 
-    tunex::RealtimeVocalCorrectionEngine engine;    tunex::RealtimeVocalCorrectionEngine engine;
+    tunex::RealtimeVocalCorrectionEngine engine;
     check(engine.prepare(kRate, blockSize),
           "allocates and configures the stereo-linked real-time engine");
     check(engine.latencySamples() ==
