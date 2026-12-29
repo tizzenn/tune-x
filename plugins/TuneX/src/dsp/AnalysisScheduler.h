@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 namespace tunex
 {
 
@@ -10,6 +12,15 @@ namespace tunex
 class AnalysisScheduler
 {
 public:
+    struct WindowTiming
+    {
+        std::uint64_t startSample = 0;
+        std::uint64_t centerSample = 0;
+        std::uint64_t endSample = 0;
+        std::uint64_t sequence = 0;
+        bool valid = false;
+    };
+
     static constexpr int kMaxWindowSize = 4096;
     static constexpr int kDefaultWindowSize = 2048;
     static constexpr int kDefaultHopSize = 512;
@@ -18,6 +29,9 @@ public:
                                int hopSize = kDefaultHopSize);
 
     bool push(float sample);
+    // On each emitted window, reports its absolute sample interval and center.
+    // Sample indices are zero-based and monotonic until reset().
+    bool push(float sample, WindowTiming* timing);
     bool copyWindow(float* destination, int capacity) const;
     void reset();
 
@@ -32,6 +46,8 @@ private:
     int writeIndex_ = 0;
     int filled_ = 0;
     int samplesSinceWindow_ = 0;
+    std::uint64_t totalSamplesPushed_ = 0;
+    std::uint64_t windowsEmitted_ = 0;
 };
 
 } // namespace tunex
