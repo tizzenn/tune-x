@@ -28,32 +28,40 @@ YinDetector::Result YinDetector::estimate(const float* samples,
         return result;
 
     int decimation = 1;
-    if (sampleCount / 4 >= 32 && sampleRate / 4.0f > maxFrequency * 1.25f)
+    if (sampleCount >= 8 && sampleCount / 4 >= 32 &&
+        sampleRate / 8.0f > maxFrequency * 1.25f)
         decimation = 4;
-    else if (sampleCount / 2 >= 32 &&
-             sampleRate / 2.0f > maxFrequency * 1.25f)
+    else if (sampleCount >= 4 && sampleCount / 2 >= 32 &&
+             sampleRate / 4.0f > maxFrequency * 1.25f)
         decimation = 2;
 
     const float analysisRate = sampleRate / static_cast<float>(decimation);
-    const int analysisCount = sampleCount / decimation;
+    int analysisCount = sampleCount;
     const float* analysisSamples = samples;
 
     if (decimation == 4)
     {
+        analysisCount = (sampleCount - 8) / 4 + 1;
         for (int i = 0; i < analysisCount; ++i)
         {
             const int source = i * 4;
-            decimated_[i] = 0.25f * (samples[source] + samples[source + 1] +
-                                     samples[source + 2] + samples[source + 3]);
+            double sum = 0.0;
+            for (int tap = 0; tap < 8; ++tap)
+                sum += samples[source + tap];
+            decimated_[i] = static_cast<float>(sum / 8.0);
         }
         analysisSamples = decimated_;
     }
     else if (decimation == 2)
     {
+        analysisCount = (sampleCount - 4) / 2 + 1;
         for (int i = 0; i < analysisCount; ++i)
         {
             const int source = i * 2;
-            decimated_[i] = 0.5f * (samples[source] + samples[source + 1]);
+            double sum = 0.0;
+            for (int tap = 0; tap < 4; ++tap)
+                sum += samples[source + tap];
+            decimated_[i] = static_cast<float>(sum / 4.0);
         }
         analysisSamples = decimated_;
     }
