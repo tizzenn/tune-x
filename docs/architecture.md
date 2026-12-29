@@ -113,9 +113,17 @@ TD-PSOLA remains the first candidate, but it is not approved for production. The
 - `PsolaOverlapAddBuffer`: accumulates weighted grains, normalizes overlapping windows, and enforces a sequential output commitment boundary with dry fallback.
 - `PsolaPendingGrainQueue` and `StreamingPsolaRenderer`: hold events until source lookahead is available, coordinate grain rendering and expose a conservative safe-output boundary.
 
-These are separate building blocks, not yet a complete streaming renderer. They are not connected to the MPC callback. The next integration work must pair each synthesis event with a source epoch, queue grains until lookahead is available, commit output only when no future grain can touch it, and measure fixed latency.
+The streaming block coordinator is now implemented and has a passing dedicated synthetic block-chain test for scheduling, right-hand lookahead, queued-grain draining, safe output commitment and a 2x cycle-rate sanity check. `PitchCorrectionController` also joins scale quantization, Strength/Speed smoothing and cents-to-ratio conversion, producing the exact ratio consumed by `StreamingPsolaScheduler`.
 
-A phase-vocoder approach remains a fallback if PSOLA cannot meet quality requirements.
+The analysis side now has `TimedAnalysisController`, which aligns hop features to the YIN window center and derives the consonant/transient protection amount. The control route is therefore represented by independent tested stages:
+
+`YIN + absolute window timing → timed feature alignment → correction-region protection`
+
+`YIN F0 → note/scale correction + Strength/Speed → cents-to-ratio → streaming PSOLA scheduler`
+
+The audio route still needs a top-level coordinator that feeds contiguous input blocks and absolute pitch marks to `StreamingPsolaRenderer`, delays the dry path by the measured wet latency, and combines both through `CorrectionMixStage`. The current renderer test demonstrates the blocks in isolation; it does not yet prove end-to-end voice correction, pitch-mark quality, or callback suitability. None of these stages is connected to the MPC callback.
+
+A separate `StreamingPitchShifter` dual-delay prototype now provides a simple streaming reference and unity-transparent baseline. It is not the preferred quality path: moving delay heads introduce modulation and transient smearing. TD-PSOLA remains the primary vocal candidate, subject to pitch-mark accuracy, aliasing, transient quality, listening tests and ARM32 measurements. A phase-vocoder approach remains a fallback if PSOLA cannot meet quality requirements.
 
 Evaluate:
 - Audible artifacts on sustained vowels.
