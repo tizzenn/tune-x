@@ -66,6 +66,9 @@ public:
                          const float* dryFallback,
                          float* output);
 
+    // Safe host-time output boundary. With no synthesis events, the input
+    // block end is safe provided the caller configured latency to cover all
+    // analysis and grain lookahead; pending grains further restrict the end.
     bool safeOutputEndExclusive(std::uint64_t& sample) const;
     std::uint64_t nextOutputSample() const { return overlapAdd_.nextOutputSample(); }
     int pendingEventCount() const { return pendingQueue_.size(); }
