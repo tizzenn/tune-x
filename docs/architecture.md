@@ -101,7 +101,7 @@ Speed controls the response time of the correction, independently from Strength:
 - Higher values: faster movement.
 - Hard Tune mode may enforce a very fast response, while still allowing the user to adjust it within safe bounds.
 
-Humanize controls how much natural pitch movement and vibrato is retained. Its exact mapping will be tuned through listening tests; it must not destabilize note tracking.
+Humanize now controls how much fast pitch movement around the stabilized F0 is retained: 0% corrects that residual as well as the note-center offset, while 100% preserves it rather than chasing vibrato. Its range and feel still require listening tests; it must not destabilize note tracking. Strength remains authoritative, so 0% Strength always produces unity pitch ratio.
 
 ### Pitch shifter
 
