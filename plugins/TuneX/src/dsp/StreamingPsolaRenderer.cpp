@@ -16,6 +16,7 @@ bool StreamingPsolaRenderer::configure(
     int overlapCapacity,
     PsolaPendingGrainQueue::Event* eventQueueStorage,
     int eventQueueCapacity,
+    PsolaPendingGrainQueue::Event* eventScratchStorage,
     std::uint64_t* synthesisMarks,
     std::uint64_t* sourceCenters,
     float* sourcePeriods,
@@ -39,7 +40,7 @@ bool StreamingPsolaRenderer::configure(
     sourceCenters_ = sourceCenters;
     sourcePeriods_ = sourcePeriods;
     eventScratchCapacity_ = eventScratchCapacity;
-    eventScratch_ = eventQueueStorage;
+    eventScratch_ = eventScratchStorage;
     grainWeightedSamples_ = grainWeightedSamples;
     grainWindowWeights_ = grainWindowWeights;
     grainCapacity_ = grainCapacity;
@@ -69,7 +70,7 @@ bool StreamingPsolaRenderer::processInputBlock(
     const float* input,
     int sampleCount,
     std::uint64_t firstInputSample,
-    const int* sourceMarks,
+    const std::uint64_t* sourceMarks,
     int sourceMarkCount,
     float pitchRatio,
     Stats& stats)
@@ -97,25 +98,34 @@ bool StreamingPsolaRenderer::processInputBlock(
             return false;
 
         const auto scheduled = scheduler_.process(
-            reinterpret_cast<const std::uint64_t*>(nullptr), 0, pitchRatio,
+            sourceMarks, sourceMarkCount, pitchRatio,
             synthesisMarks_, outputCapacity, sourceCenters_, sourcePeriods_);
-        (void)scheduled;
-        // The pitch-mark generator currently returns int offsets. Convert
-        // them to absolute positions into the caller-owned source-center array.
-        // A temporary source array is not needed: process each mark directly.
-        for (int i = 0; i < sourceMarkCount; ++i)
+        if (!scheduled.valid)
+            return false;
+
+        stats.scheduledEvents = scheduled.markCount;
+        for (int i = 0; i < scheduled.markCount; ++i)
         {
-            if (sourceMarks[i] < 0)
+            if (synthesisMarks_[i] >
+                std::numeric_limits<std::uint64_t>::max() -
+                    outputLatencySamples_)
                 return false;
-            const std::uint64_t absolute = firstInputSample +
-                static_cast<std::uint64_t>(sourceMarks[i]);
-            sourceCenters_[i] = absolute;
+
+            eventScratch_[i].synthesisSample =
+                synthesisMarks_[i] + outputLatencySamples_;
+            eventScratch_[i].sourceCenter = sourceCenters_[i];
+            eventScratch_[i].sourcePeriodSamples = sourcePeriods_[i];
+            eventScratch_[i].pitchRatio = pitchRatio;
         }
 
-        // sourceCenters_ now contains absolute source marks. The scheduler
-        // needs a separate input array, so it is only safe when source marks
-        // are supplied in an absolute uint64 array by the caller.
-        return false;
+        if (scheduled.markCount > 0)
+        {
+            if (!pendingQueue_.enqueue(eventScratch_, scheduled.markCount))
+                return false;
+            lastSynthesisSample_ =
+                eventScratch_[scheduled.markCount - 1].synthesisSample;
+            hasSynthesisEvent_ = true;
+        }
     }
 
     return renderReadyGrains(history_.nextSample() - 1, stats);
