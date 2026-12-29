@@ -59,7 +59,7 @@ int main()
         float wet[64]{};
         tunex::VocalCorrectionAnalysisDriver driver;
         tunex::VocalCorrectionAnalysisDriver::Settings settings;
-        settings.pitch.keyRoot = 9;
+        settings.pitch.keyRoot = 0;
         settings.pitch.scale = tunex::ScaleType::Major;
         settings.pitch.strengthPercent = 100.0f;
         settings.pitch.speedPercent = 100.0f;
@@ -100,7 +100,7 @@ int main()
     tunex::VocalCorrectionAnalysisDriver::Settings analysis;
     analysis.minFrequencyHz = 60.0f;
     analysis.maxFrequencyHz = 1200.0f;
-    analysis.pitch.keyRoot = 9; // A
+    analysis.pitch.keyRoot = 0; // C major, A is the nearest permitted note
     analysis.pitch.scale = tunex::ScaleType::Major;
     analysis.pitch.strengthPercent = 100.0f;
     analysis.pitch.speedPercent = 100.0f;
