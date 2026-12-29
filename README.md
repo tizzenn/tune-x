@@ -2,7 +2,7 @@
 
 Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starting with the MPC Live II.
 
-> **Project status:** MPC effect scaffold plus independent pitch-analysis, correction-control and experimental streaming PSOLA DSP. The plugin itself remains a transparent pass-through; none of the new pitch-shifting path is connected to the MPC audio callback.
+> **Project status:** the stereo-linked analysis and streaming-PSOLA engine is now connected to the MPC audio callback. The first integration is under automated validation; pitch shifting remains experimental and has not been profiled or tested on an MPC Live II.
 
 ## Goals
 
@@ -82,7 +82,7 @@ Synthetic tests cover:
 - Correction smoothing, Strength, Speed and mode response ordering.
 - Timed absolute pitch-mark analysis plus streaming PSOLA scheduling, source history, grain extraction/lookahead, pending-event queue, overlap-add normalization and a block-level renderer coordinator.
 
-The gating workflow runs the DSP unit tests, the synthetic analysis-to-audio correction test, the official SDK native/ARM32/ARM64 builds and the MPC host-simulator check. The older offline PSOLA prototype tests are no longer gating; their unresolved limitations are recorded in [docs/experimental-psola.md](docs/experimental-psola.md). A synthetic end-to-end test now exercises the timed analysis front end, pitch correction controls, streaming PSOLA, latency-aligned dry/wet mixing and shifts a 210 Hz input toward 220 Hz. This is not real-vocal or hardware validation.
+The gating workflow runs the DSP unit tests, the synthetic analysis-to-audio correction test, the stereo-linked real-time engine test, the official SDK native/ARM32/ARM64 builds and the MPC host-simulator check. The older offline PSOLA prototype test is retained as a non-blocking diagnostic because it still has known pitch-accuracy failures. The new real-time wrapper shares pitch/region analysis across stereo channels, renders each channel independently, and declares 2048 samples of latency. Synthetic tests are not real-vocal or hardware validation.
 
 ## Development principles
 
@@ -107,17 +107,17 @@ Committed:
 - Initial project and DSP architecture documentation.
 - MPC VST2 effect manifest and initial UI.
 - C++ effect entry point and parameter definitions.
-- Transparent pass-through with bypass and output gain.
+- Stereo-linked real-time vocal correction engine connected to the MPC callback, with separate L/R PSOLA rendering and a 2048-sample declared latency.
 - Independent YIN detector with range-aware decimation, note tracker, sample-driven analysis driver, timed feature alignment, correction-region protection, scale quantizer, correction smoother and Strength/Speed/Humanize correction-control stage.
 - Experimental streaming PSOLA scheduler, history, grain generator, pending queue, overlap-add buffer, latency-aligned block pipeline and synthetic end-to-end analysis-to-audio path.
 - Independent Mode/Preset selectors and 15 factory preset combinations.
-- Synthetic unit tests and GitHub Actions for DSP tests plus native/ARM builds.
+- Synthetic unit tests and GitHub Actions for DSP tests, real-time wrapper, native/ARM builds and MPC Host Simulator.
 
 Not yet done:
-- Integration of analysis and correction modules into the MPC audio callback.
-- Production-quality pitch shifting and formant processing; the current streaming PSOLA renderer is experimental and not integrated.
-- Functional mode-specific audio behaviours, preset editing and persistent user preset storage.
-- ARM32 runtime profiling, end-to-end latency measurement and real-vocal listening tests.
+- Production-quality pitch shifting and formant processing; streaming PSOLA is now connected but remains experimental.
+- Full audible differentiation of modes, formant preservation/shift, vibrato handling, and mapping of every Advanced control.
+- Preset editing and persistent user preset storage.
+- ARM32 runtime profiling, worst-case callback timing, measured end-to-end latency and real-vocal listening tests.
 - Installation and testing on an actual MPC Live II.
 
-The scaffold must not be treated as a usable vocal tuner yet.
+The current integration is a development build, not yet a validated or usable production vocal tuner.
