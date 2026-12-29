@@ -38,9 +38,9 @@ jobs:
             -o "$RUNNER_TEMP/test-note-tracker"
           "$RUNNER_TEMP/test-note-tracker"
 
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
-            plugins/TuneX/src/dsp/AnalysisScheduler.cpp \\
-            plugins/TuneX/tests/test_analysis_scheduler.cpp \\
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/AnalysisScheduler.cpp \
+            plugins/TuneX/tests/test_analysis_scheduler.cpp \
             -o "$RUNNER_TEMP/test-analysis-scheduler"
           "$RUNNER_TEMP/test-analysis-scheduler"
 
