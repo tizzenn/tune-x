@@ -4,4 +4,4 @@
 
 The timeline deliberately rejects extrapolation. A source landmark earlier than the oldest retained frame or later than the newest frame must wait for more control history; it must not receive a stale ratio. The fixed-capacity ring overwrites its oldest frame when full, so callers must size it to retain enough history for the analysis-window and pitch-mark lookahead.
 
-This stage is not yet wired into `StreamingPsolaRenderer`. The next integration step is to query one control per source landmark and pass the resulting per-interval ratios through the scheduler and grain event queue.
+`StreamingPsolaScheduler` now has a `processWithRatios()` API that accepts one ratio per source landmark. The ratio at `sourceMarks[i]` controls the interval ending at that mark; phase is carried across ratio changes and block boundaries. The constant-ratio API remains available for existing callers. The renderer and pending-grain event queue still need the corresponding per-event ratio wiring before the timeline can drive rendered audio.
