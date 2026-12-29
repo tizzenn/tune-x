@@ -41,6 +41,18 @@ A fixed-size mono ring buffer now provides analysis windows without allocation:
 This is scheduling infrastructure only. It is not yet connected to the plugin callback or YIN. The 2048-sample window is a starting point for low vocal fundamentals, not a final latency decision. Detector cost and end-to-end latency must be measured on ARM32 before callback integration.
 
 
+### Scale quantizer and correction smoothing
+
+The first independent scale quantizer is implemented and unit-tested:
+- Chromatic, major, natural minor, harmonic minor, melodic minor and custom 12-bit pitch-class masks.
+- Key transposition, A4 reference tuning and global fine-tune offset.
+- Returns the target frequency and correction distance in cents.
+- Invalid frequencies, keys and empty custom scales are rejected.
+
+A separate cents-domain one-pole smoother now controls how quickly the correction offset approaches its target. Its time constant is supplied in milliseconds, so the eventual Speed control can map to response time without coupling the quantizer to the pitch shifter.
+
+Neither module is connected to the audio callback yet. Humanize, mode-specific timing curves and Strength mapping remain part of the correction-engine design; do not infer them from the current prototypes.
+
 ### Pitch estimator
 
 Responsibilities:
