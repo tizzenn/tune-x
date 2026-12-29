@@ -46,6 +46,8 @@ bool VocalCorrectionAnalysisDriver::reset(std::uint64_t firstInputSample)
     featureHistoryStart_ = 0;
     featureHistoryCount_ = 0;
     expectedInputSample_ = firstInputSample;
+    streamStartSample_ = firstInputSample;
+    activeSampleRate_ = 0.0f;
     initialized_ = true;
     return true;
 }
@@ -124,9 +126,14 @@ VocalCorrectionAnalysisDriver::processBlock(
         settings.maxFrequencyHz <= settings.minFrequencyHz ||
         settings.maxFrequencyHz > 2000.0f ||
         firstInputSample != expectedInputSample_ ||
+        (activeSampleRate_ > 0.0f &&
+         std::fabs(activeSampleRate_ - sampleRate) > 0.01f) ||
         firstInputSample > std::numeric_limits<std::uint64_t>::max() -
                                static_cast<std::uint64_t>(sampleCount))
         return output;
+
+    if (activeSampleRate_ == 0.0f)
+        activeSampleRate_ = sampleRate;
 
     int emittedMarks = 0;
     for (int i = 0; i < sampleCount; ++i)
@@ -154,6 +161,10 @@ VocalCorrectionAnalysisDriver::processBlock(
         if (!scheduler_.copyWindow(analysisWindow_,
                                    AnalysisScheduler::kMaxWindowSize))
             continue;
+
+        timing.startSample += streamStartSample_;
+        timing.centerSample += streamStartSample_;
+        timing.endSample += streamStartSample_;
 
         const auto pitch = yin_.estimate(
             analysisWindow_, scheduler_.windowSize(), sampleRate,
