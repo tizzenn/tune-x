@@ -72,6 +72,31 @@ int main()
     check(!output.valid && output.pitchRatio == 1.0f,
           "low YIN confidence cannot initialize the pitch tracker");
 
+    controller.reset();
+    settings.pitchConfidence = 0.98f;
+    settings.strengthPercent = 100.0f;
+    settings.humanizePercent = 0.0f;
+    controller.process(210.0f, settings);
+    const auto fullyCorrected = controller.process(212.0f, settings);
+
+    controller.reset();
+    settings.humanizePercent = 100.0f;
+    controller.process(210.0f, settings);
+    const auto naturalMovement = controller.process(212.0f, settings);
+    check(fullyCorrected.valid && naturalMovement.valid &&
+              naturalMovement.residualPitchCents > 1.0f &&
+              naturalMovement.correctionCents >
+                  fullyCorrected.correctionCents + 1.0f,
+          "Humanize retains fast pitch movement instead of correcting all vibrato");
+
+    controller.reset();
+    settings.humanizePercent = 0.0f;
+    settings.strengthPercent = 0.0f;
+    controller.process(210.0f, settings);
+    output = controller.process(212.0f, settings);
+    check(output.valid && std::fabs(output.pitchRatio - 1.0f) < 1.0e-5f,
+          "Humanize cannot override zero Strength");
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
