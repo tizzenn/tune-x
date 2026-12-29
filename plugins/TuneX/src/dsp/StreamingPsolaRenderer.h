@@ -36,6 +36,7 @@ public:
                    std::uint64_t* synthesisMarks,
                    std::uint64_t* sourceCenters,
                    float* sourcePeriods,
+                   float* eventPitchRatios,
                    int eventScratchCapacity,
                    float* grainWeightedSamples,
                    float* grainWindowWeights,
@@ -44,8 +45,6 @@ public:
     bool reset(std::uint64_t firstInputSample,
                std::uint64_t outputLatencySamples);
 
-    // sourceMarks are absolute sample positions from the external pitch-mark
-    // stage. Pass zero marks when only more source audio is arriving.
     bool processInputBlock(const float* input,
                            int sampleCount,
                            std::uint64_t firstInputSample,
@@ -54,8 +53,14 @@ public:
                            float pitchRatio,
                            Stats& stats);
 
-    // Output may only be read up to safeOutputEndExclusive(). dryFallback must
-    // already be aligned to the output timeline (normally via DryDelayLine).
+    bool processInputBlockWithRatios(const float* input,
+                                     int sampleCount,
+                                     std::uint64_t firstInputSample,
+                                     const std::uint64_t* sourceMarks,
+                                     const float* pitchRatios,
+                                     int sourceMarkCount,
+                                     Stats& stats);
+
     bool readOutputBlock(std::uint64_t firstOutputSample,
                          int sampleCount,
                          const float* dryFallback,
@@ -66,6 +71,14 @@ public:
     int pendingEventCount() const { return pendingQueue_.size(); }
 
 private:
+    bool processInputBlockInternal(const float* input,
+                                   int sampleCount,
+                                   std::uint64_t firstInputSample,
+                                   const std::uint64_t* sourceMarks,
+                                   const float* pitchRatios,
+                                   float constantPitchRatio,
+                                   int sourceMarkCount,
+                                   Stats& stats);
     bool renderReadyGrains(std::uint64_t latestInputSample, Stats& stats);
 
     PsolaAudioHistory history_;
@@ -77,6 +90,7 @@ private:
     std::uint64_t* synthesisMarks_ = nullptr;
     std::uint64_t* sourceCenters_ = nullptr;
     float* sourcePeriods_ = nullptr;
+    float* eventPitchRatios_ = nullptr;
     int eventScratchCapacity_ = 0;
     PsolaPendingGrainQueue::Event* eventScratch_ = nullptr;
 
