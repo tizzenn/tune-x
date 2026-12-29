@@ -12,7 +12,7 @@ ln -s /path/to/tune-x/plugins/TuneX plugins/TuneX
 python3 tools/build.py plugins/TuneX --verbose
 ```
 
-Replace `/path/to/tune-x` with the local checkout path. The SDK builds the native Linux library, ARM32 and ARM64 libraries, runs its validator and prepares the host simulator. It compiles only top-level `src/*.cpp` files, so TUNE-X includes small `DSP_*.cpp` translation units that bring the corresponding implementation from `src/dsp/*.cpp` into every SDK target.
+Replace `/path/to/tune-x` with the local checkout path. The SDK builds the native Linux library, ARM32 and ARM64 libraries, runs its validator and prepares the host simulator. It compiles only top-level `src/*.cpp` files, so TUNE-X includes small `Dsp*.cpp` translation units that bring the corresponding implementation from `src/dsp/*.cpp` into every SDK target.
 
 The MPC Live II uses the ARM32 library. Keep ARM32 as the performance constraint even when developing on x86-64 Linux.
 
