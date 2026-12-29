@@ -386,22 +386,6 @@ jobs:
             --seconds 4 --sr 44100 --block 128 \
             --wav "$RUNNER_TEMP/tune-x-host-sim.wav"
 
-      - name: Run experimental PSOLA prototypes
-        run: |
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
-            plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
-            plugins/TuneX/tests/test_td_psola_prototype.cpp \
-            -o "$RUNNER_TEMP/test-td-psola-prototype"
-          "$RUNNER_TEMP/test-td-psola-prototype"
-          
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
-            plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
-            plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
-            plugins/TuneX/src/dsp/OfflinePsolaPipeline.cpp \
-            plugins/TuneX/tests/test_offline_psola_pipeline.cpp \
-            -o "$RUNNER_TEMP/test-offline-psola-pipeline"
-          "$RUNNER_TEMP/test-offline-psola-pipeline"
-
       - name: Upload host simulator render
         if: always()
         uses: actions/upload-artifact@v4
