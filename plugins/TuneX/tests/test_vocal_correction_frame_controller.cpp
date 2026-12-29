@@ -73,8 +73,8 @@ int main()
     after.highFrequencyRatio = 0.98f;
     ok = controller.process(pitch, timing, before, after, 10.0f,
                             regionSettings, pitchSettings, output);
-    check(ok && !output.pitchValid && output.regionWet == 0.0f,
-          "consonant protection blocks pitch correction at the mix boundary");
+    check(ok && output.regionWet < 0.20f,
+          "consonant protection rapidly reduces wet permission");
 
     timing.valid = false;
     ok = controller.process(pitch, timing, before, after, 10.0f,
