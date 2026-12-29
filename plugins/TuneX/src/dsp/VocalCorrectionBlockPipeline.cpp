@@ -83,6 +83,15 @@ bool VocalCorrectionBlockPipeline::resetRendererAt(
     return true;
 }
 
+bool VocalCorrectionBlockPipeline::resetPitchTracking()
+{
+    if (!configured_)
+        return false;
+    renderer_.resetPitchTracking();
+    mixCoordinator_.reset();
+    return true;
+}
+
 VocalCorrectionBlockPipeline::Result
 VocalCorrectionBlockPipeline::processBlock(
     const PitchRatioTimeline& timeline,
