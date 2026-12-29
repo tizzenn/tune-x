@@ -90,6 +90,20 @@ int main()
 
     const bool resetOk = driver.reset(9000);
     check(resetOk, "resets analysis after an absolute timeline discontinuity");
+    int restartedFrames = 0;
+    for (int blockIndex = 0; blockIndex < 10; ++blockIndex)
+    {
+        const std::uint64_t first = 9000u +
+            static_cast<std::uint64_t>(blockIndex * 256);
+        fill(block, 256, first, true);
+        const auto result = driver.processBlock(
+            block, 256, first, kRate, settings, marks, 256);
+        check(result.valid, "continues analysis from a non-zero absolute origin");
+        restartedFrames += result.analysisFrames;
+    }
+    check(restartedFrames >= 2 && driver.timeline().size() >= 2 &&
+              driver.timeline().query(10023, control),
+          "offsets window and feature timestamps after a non-zero stream reset");
 
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
