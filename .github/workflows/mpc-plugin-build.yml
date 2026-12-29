@@ -1,0 +1,33 @@
+name: MPC plugin build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out TUNE-X
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check out MPC Plugin Builder SDK
+        run: |
+          git clone --depth 1 https://github.com/inmusic-software/mpc-plugin-builder-sdk.git "$RUNNER_TEMP/mpc-plugin-builder-sdk"
+          mkdir -p "$RUNNER_TEMP/mpc-plugin-builder-sdk/plugins"
+          ln -s "$GITHUB_WORKSPACE/plugins/TuneX" "$RUNNER_TEMP/mpc-plugin-builder-sdk/plugins/TuneX"
+
+      - name: Build and validate native, ARM32, and ARM64 targets
+        working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
+        run: python3 tools/build.py plugins/TuneX --verbose
