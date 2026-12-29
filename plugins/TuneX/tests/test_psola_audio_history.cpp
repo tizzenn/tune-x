@@ -51,6 +51,31 @@ int main()
               std::isfinite(cubicValue),
           "linear fallback handles interpolation at the history edge");
 
+    float highFrequencyStorage[512]{};
+    tunex::PsolaAudioHistory highFrequencyHistory;
+    highFrequencyHistory.configure(highFrequencyStorage, 512);
+    float highFrequency[512]{};
+    for (int i = 0; i < 512; ++i)
+        highFrequency[i] = std::sin(2.0f * 3.14159265358979323846f *
+                                    18000.0f * static_cast<float>(i) / 48000.0f);
+    highFrequencyHistory.write(highFrequency, 512, 0);
+    double unfilteredEnergy = 0.0;
+    double filteredEnergy = 0.0;
+    bool filterValid = true;
+    for (int i = 0; i < 100; ++i)
+    {
+        float unfiltered = 0.0f;
+        float filtered = 0.0f;
+        const double position = 100.25 + static_cast<double>(i);
+        filterValid = filterValid &&
+            highFrequencyHistory.sampleCubic(position, unfiltered) &&
+            highFrequencyHistory.sampleBandlimited(position, 0.5f, filtered);
+        unfilteredEnergy += static_cast<double>(unfiltered) * unfiltered;
+        filteredEnergy += static_cast<double>(filtered) * filtered;
+    }
+    check(filterValid && filteredEnergy < unfilteredEnergy * 0.08,
+          "band-limited interpolation attenuates content above the shifted Nyquist");
+
     check(!history.sampleAt(101, value),
           "rejects samples that have been overwritten");
     check(!history.copyWindow(109, 1, 1, window, 5),
