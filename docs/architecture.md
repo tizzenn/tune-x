@@ -1,0 +1,185 @@
+# TUNE-X — Initial architecture
+
+**Status:** design baseline; implementation details remain subject to measurement and listening tests.
+
+## 1. Runtime architecture
+
+Keep the DSP independent from the MPC SDK wrapper:
+
+```text
+MPC host / VST2 wrapper
+        |
+Parameter state + audio callback
+        |
+Input conditioning
+        |
+Pitch estimator ---- confidence / voiced state
+        |
+Note tracker ------ note transitions / octave checks
+        |
+Scale quantizer --- target note / correction in cents
+        |
+Correction smoother
+        |
+Pitch shifter ------ optional formant processing
+        |
+Dry/wet mix + output
+```
+
+The audio callback must remain real-time safe: no heap allocation, file access, blocking mutexes, logging, or unbounded loops. Parameter changes should be transferred to the DSP using lock-free or callback-safe state handling.
+
+## 2. DSP modules
+
+### Pitch estimator
+
+Responsibilities:
+- Estimate fundamental frequency (F0) from monophonic vocal input.
+- Return a confidence measure and voiced/unvoiced state.
+- Reject invalid estimates and avoid interpreting strong harmonics as the fundamental.
+- Support the expected vocal range without assuming a single fixed register.
+
+YIN is the first candidate to prototype. Compare it with alternatives using recorded and synthetic test material. Detector choice is not final until octave errors, latency, and CPU have been measured.
+
+### Note tracker
+
+Responsibilities:
+- Stabilize F0 estimates across analysis frames.
+- Detect note attacks and transitions.
+- Prevent rapid toggling between adjacent target notes.
+- Detect likely octave mistakes using temporal and harmonic evidence.
+- Release tracking cleanly during silence and unvoiced consonants.
+
+The tracker must not hold an old target indefinitely when a genuine new note begins.
+
+### Scale quantizer and correction engine
+
+Convert the tracked F0 to cents relative to the nearest permitted scale note. Compute the correction target from Key and Scale.
+
+Strength controls the amount of correction:
+- 0%: no pitch correction.
+- 100%: full correction to the selected target.
+- Intermediate values: partial correction.
+
+Speed controls the response time of the correction, independently from Strength:
+- Lower values: slower movement toward the target.
+- Higher values: faster movement.
+- Hard Tune mode may enforce a very fast response, while still allowing the user to adjust it within safe bounds.
+
+Humanize controls how much natural pitch movement and vibrato is retained. Its exact mapping will be tuned through listening tests; it must not destabilize note tracking.
+
+### Pitch shifter
+
+The pitch shifter changes the vocal pitch by the correction amount. Candidate methods include PSOLA and a phase-vocoder approach. Neither is selected yet.
+
+Evaluate:
+- Audible artifacts on sustained vowels.
+- Transients and consonant handling.
+- Large correction intervals.
+- Vibrato behaviour.
+- Latency and CPU on ARM32.
+
+### Formant processing
+
+Pitch and formant control must be treated separately. The neutral setting should preserve the original vocal timbre. The UI's Formant control will have a clearly marked neutral position; the mapping and range will be finalized after the chosen pitch-shifter is evaluated.
+
+## 3. Modes
+
+Modes define processing behaviour, not just preset names.
+
+### Musical
+- Prioritize smooth note transitions.
+- Retain more natural pitch movement.
+- Avoid abrupt target changes unless the user chooses aggressive settings.
+
+### Melodic
+- More assertive pitch stabilization.
+- More audible correction.
+- Controlled transitions with a distinctly electronic result.
+
+### Hard Tune
+- Strong note quantization.
+- Very fast correction response.
+- Minimal pitch deviation around the target.
+
+All modes must still support substantial correction. The modes should remain audibly distinct at comparable preset intensity.
+
+## 4. Presets
+
+Each mode contains the same five preset names:
+- Natural
+- Tight
+- Strong
+- Extreme
+- Robot
+
+A preset is a parameter snapshot within the currently selected mode. Loading a preset must not silently switch modes. Factory presets are read-only. User edits mark the current preset as modified; user-created presets are stored separately when supported by the host state model.
+
+Preset values are provisional until listening tests are complete.
+
+## 5. Main controls
+
+| Parameter | Proposed range | Meaning |
+|---|---:|---|
+| Strength | 0–100% | Amount of pitch correction |
+| Speed | 0–100% | Response speed |
+| Humanize | 0–100% | Retention of natural pitch movement |
+| Formant | 0–100% | Formant processing amount, with a defined neutral point |
+| Mix | 0–100% | Dry/wet balance |
+| Output | -24 to +12 dB | Output gain |
+
+Key and Scale are selection parameters, not percentage knobs.
+
+## 6. Advanced controls
+
+- Transition: note-change behaviour and smoothing.
+- Vibrato: amount of vibrato retained.
+- Detection: detector sensitivity / confidence threshold.
+- Tracking: temporal stability.
+- Vocal Range: expected low/high F0 bounds.
+- Reference: tuning reference in Hz (default candidate: 440 Hz).
+- Fine Tune: global offset in cents.
+- Formant Shift: manual formant offset, if supported by the selected shifter.
+
+Avoid exposing multiple controls that do the same thing. Advanced parameters should have documented interactions with the main controls.
+
+## 7. Input and output
+
+- Accept mono and stereo input.
+- For stereo input, preserve stereo image while using a consistent pitch estimate where the channels represent the same vocal source.
+- Avoid false pitch estimates during silence and unvoiced consonants.
+- Do not add automatic input gain in the first version.
+- Provide global bypass, input/output metering, detected note, target note, cents deviation, and detector confidence where the SDK UI permits.
+
+## 8. Performance and validation
+
+The MPC Live II is in the SDK's 32-bit ARM device group and sets the conservative performance target.
+
+Measure:
+- CPU load at the SDK's supported audio block sizes.
+- End-to-end algorithmic latency.
+- Memory use and callback worst-case time.
+- Long-session stability.
+- Audio quality over small and large correction intervals.
+
+Native simulator tests are necessary but not sufficient. Final acceptance requires installation and testing on an actual MPC Live II.
+
+## 9. Initial test matrix
+
+1. In-tune sustained vowel: avoid unnecessary modulation.
+2. Slightly flat and sharp notes: correct toward the selected scale.
+3. Large pitch deviation: select the intended note without octave mistakes.
+4. Glide between notes: detect the new note without sticking to the previous target.
+5. Vibrato: avoid unstable target switching.
+6. Unvoiced consonants and breaths: avoid false pitch output.
+7. Silence and low-level input: avoid spurious notes.
+8. Mono and stereo: preserve expected routing and image.
+9. Bypass: compare against the unprocessed signal.
+10. Extended playback: no dropouts, hangs, or memory growth.
+
+## 10. Open engineering decisions
+
+- Final F0 detector.
+- Final pitch-shifting algorithm.
+- Formant-preservation implementation and control mapping.
+- Numerical latency and CPU acceptance limits, to be set from measurements.
+- Exact SDK parameter and state API mapping after the SDK scaffold is generated.
