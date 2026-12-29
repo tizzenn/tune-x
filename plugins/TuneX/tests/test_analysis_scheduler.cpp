@@ -1,10 +1,11 @@
 #include "../src/dsp/AnalysisScheduler.h"
 
 #include <cstdio>
-#include <vector>
 
 int main()
 {
+    constexpr int kWindow = 32;
+    constexpr int kHop = 8;
     int failures = 0;
     auto check = [&failures](bool ok, const char* label)
     {
@@ -12,42 +13,40 @@ int main()
         if (!ok) ++failures;
     };
 
-    tunex::AnalysisScheduler scheduler(8, 4);
-    float window[8] = {};
+    tunex::AnalysisScheduler scheduler(kWindow, kHop);
+    float window[kWindow] = {};
 
-    int triggers = 0;
-    for (int i = 0; i < 7; ++i)
-        if (scheduler.push(static_cast<float>(i)))
-            ++triggers;
-    check(triggers == 0 && !scheduler.ready(),
-          "does not report an incomplete analysis window");
+    for (int i = 0; i < kWindow - 1; ++i)
+        check(!scheduler.push(static_cast<float>(i)),
+              "does not report an incomplete analysis window");
 
-    check(scheduler.push(7.0f) && scheduler.ready(),
+    check(scheduler.push(static_cast<float>(kWindow - 1)) && scheduler.ready(),
           "reports the first complete window");
-    check(scheduler.copyWindow(window, 8),
+    check(scheduler.copyWindow(window, kWindow),
           "copies a complete window");
     bool ordered = true;
-    for (int i = 0; i < 8; ++i)
+    for (int i = 0; i < kWindow; ++i)
         ordered = ordered && window[i] == static_cast<float>(i);
     check(ordered, "first window is chronological");
 
-    for (int i = 8; i < 11; ++i)
-        check(!scheduler.push(static_cast<float>(i)),
+    for (int i = 0; i < kHop - 1; ++i)
+        check(!scheduler.push(static_cast<float>(kWindow + i)),
               "waits for the configured hop");
-    check(scheduler.push(11.0f), "reports the next window at the hop boundary");
+    check(scheduler.push(static_cast<float>(kWindow + kHop - 1)),
+          "reports the next window at the hop boundary");
 
-    check(scheduler.copyWindow(window, 8),
+    check(scheduler.copyWindow(window, kWindow),
           "copies the wrapped ring window");
     ordered = true;
-    for (int i = 0; i < 8; ++i)
-        ordered = ordered && window[i] == static_cast<float>(i + 4);
+    for (int i = 0; i < kWindow; ++i)
+        ordered = ordered && window[i] == static_cast<float>(i + kHop);
     check(ordered, "wrapped window remains chronological");
 
-    check(!scheduler.copyWindow(window, 7),
+    check(!scheduler.copyWindow(window, kWindow - 1),
           "rejects a destination smaller than the window");
 
     scheduler.reset();
-    check(!scheduler.ready() && !scheduler.copyWindow(window, 8),
+    check(!scheduler.ready() && !scheduler.copyWindow(window, kWindow),
           "reset clears the scheduler state");
 
     std::printf("\n%d failure(s)\n", failures);
