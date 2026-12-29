@@ -35,6 +35,13 @@ int main()
     check(result.valid && result.markCount == 0,
           "fully repeated overlap batch emits no duplicate marks");
 
+    const std::uint64_t nearDuplicate[] = {1102, 1200, 1300, 1500};
+    result = stream.append(nearDuplicate, 4, 200.0f, 0.98f, 0.9f, true,
+                           output, 8);
+    check(result.valid && result.markCount == 2 &&
+              output[0] == 1300 && output[1] == 1500,
+          "suppresses near-duplicate and half-period landmarks from overlapping windows");
+
     result = stream.append(overlap, 4, 200.0f, 0.2f, 0.9f, true,
                            output, 8);
     check(result.valid && result.requiresReset && !stream.initialized(),
