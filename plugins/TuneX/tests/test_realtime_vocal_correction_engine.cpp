@@ -53,7 +53,45 @@ int main()
 
     constexpr int blockSize = 256;
     constexpr int totalSamples = 16384;
-    tunex::RealtimeVocalCorrectionEngine engine;
+    {
+        std::uint64_t samples[64]{};
+        float ratios[64]{};
+        float wet[64]{};
+        tunex::VocalCorrectionAnalysisDriver driver;
+        tunex::VocalCorrectionAnalysisDriver::Settings settings;
+        settings.pitch.keyRoot = 9;
+        settings.pitch.scale = tunex::ScaleType::Major;
+        settings.pitch.strengthPercent = 100.0f;
+        settings.pitch.speedPercent = 100.0f;
+        settings.pitch.humanizePercent = 0.0f;
+        settings.pitch.mode = tunex::CorrectionMode::HardTune;
+        driver.configure(samples, ratios, wet, 64, settings);
+        driver.reset(0);
+        float mono[blockSize]{};
+        std::uint64_t marks[256]{};
+        for (int first = 0; first < 8192; first += blockSize)
+        {
+            for (int i = 0; i < blockSize; ++i)
+                mono[i] = 0.5f * std::sin(2.0f * kPi * kInputHz *
+                    static_cast<float>(first + i) / kRate);
+            const auto frame = driver.processBlock(
+                mono, blockSize, static_cast<std::uint64_t>(first),
+                kRate, settings, marks, 256);
+            if (frame.analysisFrames > 0)
+            {
+                tunex::PitchRatioTimeline::Control control;
+                const std::uint64_t centre = static_cast<std::uint64_t>(first + blockSize - 1) -
+                    (static_cast<std::uint64_t>(first + blockSize - 1) % 512u) - 1024u + 1023u;
+                if (driver.timeline().query(centre, control))
+                    std::printf("pure-tone control centre=%llu ratio=%.6f wet=%.6f marks=%d reset=%d\\n",
+                        static_cast<unsigned long long>(centre), control.pitchRatio,
+                        control.regionWet, frame.markCount,
+                        frame.requiresRendererReset ? 1 : 0);
+            }
+        }
+    }
+
+    tunex::RealtimeVocalCorrectionEngine engine;    tunex::RealtimeVocalCorrectionEngine engine;
     check(engine.prepare(kRate, blockSize),
           "allocates and configures the stereo-linked real-time engine");
     check(engine.latencySamples() ==
