@@ -1,13 +1,14 @@
 #pragma once
 
+#include "NoteTracker.h"
 #include "PitchCorrectionEngine.h"
 #include "PitchRatioMapper.h"
 
 namespace tunex
 {
 
-// Frame-rate controller that converts detected F0 directly into the ratio
-// consumed by StreamingPsolaScheduler. Audio rendering remains elsewhere.
+// Frame-rate controller that stabilizes detected F0, quantizes it to the
+// selected scale, and converts the smoothed cents correction into PSOLA ratio.
 class PitchCorrectionController
 {
 public:
@@ -19,6 +20,7 @@ public:
         float speedPercent = 50.0f;
         CorrectionMode mode = CorrectionMode::Musical;
         float frameDurationMs = 10.0f;
+        float pitchConfidence = 1.0f;
         float referenceHz = 440.0f;
         float fineTuneCents = 0.0f;
         unsigned short customMask = 0x0FFF;
@@ -27,6 +29,7 @@ public:
     struct Output
     {
         float detectedFrequencyHz = 0.0f;
+        float trackedFrequencyHz = 0.0f;
         float targetFrequencyHz = 0.0f;
         float correctionCents = 0.0f;
         float pitchRatio = 1.0f;
@@ -38,6 +41,7 @@ public:
     void reset();
 
 private:
+    NoteTracker tracker_;
     PitchCorrectionEngine engine_;
     PitchRatioMapper ratioMapper_;
 };
