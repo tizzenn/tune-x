@@ -2,7 +2,7 @@
 
 Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starting with the MPC Live II.
 
-> **Project status:** MPC effect scaffold and first standalone DSP module committed. The plugin itself is still a transparent pass-through; pitch correction is not implemented or validated on MPC hardware.
+> **Project status:** MPC effect scaffold plus standalone pitch-detection and note-tracking prototypes. The plugin itself is still a transparent pass-through; pitch correction is not implemented or validated on MPC hardware.
 
 ## Goals
 
@@ -32,14 +32,25 @@ The preset selector and preset storage are planned but not implemented yet.
 
 ## DSP status
 
-The first standalone DSP module is **YIN fundamental-frequency estimation**:
+Two standalone DSP prototypes are committed:
+
+### YIN detector
 - Fixed-capacity scratch arrays; no heap allocation in the estimator.
 - Configurable minimum/maximum frequency and threshold.
 - Frequency estimate, periodicity, confidence, and voiced/unvoiced result.
 - Parabolic interpolation around the selected period.
-- Synthetic tests for 82.41, 110, 220, 440 and 880 Hz, a missing-fundamental harmonic signal, silence, and undersized frames.
 
-The detector is currently a standalone prototype. It is not connected to the plugin's audio callback. Frame scheduling, note tracking, CPU cost, octave-error behaviour on real vocals, and ARM32 performance remain to be implemented and measured.
+### Note tracker
+- Smooths small pitch movements in log-frequency space.
+- Requires three agreeing frames before accepting a large pitch jump.
+- Rejects isolated octave jumps and bridges short unvoiced gaps.
+- Releases stale pitch state after a bounded unvoiced interval.
+
+Synthetic tests cover 82.41, 110, 220, 440 and 880 Hz, a missing-fundamental harmonic signal, silence, undersized frames, isolated octave glitches, persistent octave transitions, and silence release.
+
+Both test programs have passed local Linux compilation and execution. GitHub Actions also completed the DSP unit-test step successfully in run 12. The full MPC SDK build and validator step is still running / not yet confirmed.
+
+Neither DSP module is connected to the plugin's audio callback. Frame scheduling, performance profiling, real-vocal testing, and ARM32 measurements remain outstanding.
 
 ## Development principles
 
@@ -66,14 +77,14 @@ Committed:
 - Main and Advanced UI pages using the SDK's rotary knobs and switches.
 - C++ effect entry point and parameter definitions.
 - Transparent pass-through with bypass and output gain.
-- Standalone YIN detector and synthetic test program.
+- Standalone YIN detector and note tracker with synthetic tests.
+- GitHub Actions workflow for DSP tests and SDK native/ARM builds.
 
 Not yet done:
-- Note tracking and robust octave-error handling.
 - Scale-aware correction engine.
 - Pitch shifting and formant processing.
 - Functional mode behaviours and preset loading.
-- Integration of the detector into the audio callback.
-- SDK build, validator run, and MPC hardware testing.
+- Integration of the detector/tracker into the audio callback.
+- Confirmed successful SDK build, validator run, and MPC hardware testing.
 
 The scaffold must not be treated as a usable vocal tuner yet.
