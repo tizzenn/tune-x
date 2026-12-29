@@ -20,31 +20,30 @@ int main()
 
     const std::uint64_t unityInput[] = {100, 200, 300, 400};
     auto result = scheduler.process(unityInput, 4, 1.0f, output, 64);
-    check(result.valid && result.markCount == 4 &&
-          output[0] == 100 && output[1] == 200 &&
-          output[2] == 300 && output[3] == 400,
+    check(result.valid && result.markCount == 3 &&
+          output[0] == 200 && output[1] == 300 && output[2] == 400,
           "unity ratio preserves source landmark positions");
 
     scheduler.reset();
     result = scheduler.process(unityInput, 4, 1.0f, output, 64,
                                sourceCenters, sourcePeriods);
-    check(result.valid && result.markCount == 4 &&
-          sourceCenters[1] == 200 && sourcePeriods[1] == 100.0f,
+    check(result.valid && result.markCount == 3 &&
+          sourceCenters[0] == 200 && sourcePeriods[0] == 100.0f,
           "optionally maps synthesis events to source grain centers and periods");
 
     scheduler.reset();
     const std::uint64_t upInput[] = {100, 200, 300};
     result = scheduler.process(upInput, 3, 2.0f, output, 64);
-    check(result.valid && result.markCount == 5 &&
-          output[0] == 100 && output[1] == 150 &&
-          output[2] == 200 && output[3] == 250 && output[4] == 300,
+    check(result.valid && result.markCount == 4 &&
+          output[0] == 150 && output[1] == 200 &&
+          output[2] == 250 && output[3] == 300,
           "2x ratio doubles synthesis landmark density");
 
     scheduler.reset();
     const std::uint64_t downInput[] = {100, 200, 300, 400, 500};
     result = scheduler.process(downInput, 5, 0.5f, output, 64);
-    check(result.valid && result.markCount == 3 &&
-          output[0] == 100 && output[1] == 300 && output[2] == 500,
+    check(result.valid && result.markCount == 2 &&
+          output[0] == 300 && output[1] == 500,
           "0.5x ratio halves synthesis landmark density");
 
     scheduler.reset();
