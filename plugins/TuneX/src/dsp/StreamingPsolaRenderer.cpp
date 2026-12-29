@@ -72,6 +72,13 @@ bool StreamingPsolaRenderer::reset(std::uint64_t firstInputSample,
     return true;
 }
 
+void StreamingPsolaRenderer::resetPitchTracking()
+{
+    if (!configured_)
+        return;
+    scheduler_.reset();
+}
+
 bool StreamingPsolaRenderer::processInputBlock(
     const float* input,
     int sampleCount,
