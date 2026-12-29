@@ -32,6 +32,7 @@ public:
                    int overlapCapacity,
                    PsolaPendingGrainQueue::Event* eventQueueStorage,
                    int eventQueueCapacity,
+                   PsolaPendingGrainQueue::Event* eventScratchStorage,
                    std::uint64_t* synthesisMarks,
                    std::uint64_t* sourceCenters,
                    float* sourcePeriods,
@@ -48,7 +49,7 @@ public:
     bool processInputBlock(const float* input,
                            int sampleCount,
                            std::uint64_t firstInputSample,
-                           const int* sourceMarks,
+                           const std::uint64_t* sourceMarks,
                            int sourceMarkCount,
                            float pitchRatio,
                            Stats& stats);
