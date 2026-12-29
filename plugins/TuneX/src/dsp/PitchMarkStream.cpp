@@ -57,19 +57,23 @@ PitchMarkStream::Result PitchMarkStream::append(
         if (absoluteMarks[i] <= absoluteMarks[i - 1])
             return result;
 
-    int firstNew = 0;
-    if (initialized_)
-    {
-        while (firstNew < markCount &&
-               absoluteMarks[firstNew] <= lastMark_)
-            ++firstNew;
+    const double minimumGap = std::max(
+        4.0, static_cast<double>(periodSamples) * 0.55);
+    const double allowedGap = static_cast<double>(periodSamples) *
+                              maximumGapPeriods_;
 
-        if (firstNew < markCount)
+    int newCount = 0;
+    std::uint64_t previous = lastMark_;
+    bool hasPrevious = initialized_;
+    for (int i = 0; i < markCount; ++i)
+    {
+        const std::uint64_t candidate = absoluteMarks[i];
+        if (hasPrevious)
         {
-            const double gap = static_cast<double>(
-                absoluteMarks[firstNew] - lastMark_);
-            const double allowedGap = static_cast<double>(periodSamples) *
-                                      maximumGapPeriods_;
+            if (candidate <= previous)
+                continue;
+
+            const double gap = static_cast<double>(candidate - previous);
             if (gap > allowedGap)
             {
                 reset();
@@ -77,15 +81,21 @@ PitchMarkStream::Result PitchMarkStream::append(
                 result.requiresReset = true;
                 return result;
             }
+
+            // Overlapping windows can choose slightly different cycle
+            // landmarks. Suppress near-duplicates and half-period flips
+            // instead of passing an implausibly short source period to PSOLA.
+            if (gap < minimumGap)
+                continue;
         }
+
+        if (newCount >= outputCapacity)
+            return result;
+
+        outputMarks[newCount++] = candidate;
+        previous = candidate;
+        hasPrevious = true;
     }
-
-    const int newCount = markCount - firstNew;
-    if (newCount > outputCapacity)
-        return result;
-
-    for (int i = 0; i < newCount; ++i)
-        outputMarks[i] = absoluteMarks[firstNew + i];
 
     if (newCount > 0)
     {
