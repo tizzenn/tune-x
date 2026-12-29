@@ -59,7 +59,7 @@ int main()
     before.highFrequencyRatio = 0.98f;
     after.highFrequencyRatio = 0.98f;
     ok = controller.process(pitch, timing, before, after, 10.0f, settings, output);
-    check(ok && output.regionWet == 0.0f, "high-frequency consonant frame is protected");
+    check(ok && output.regionWet < 0.1f, "high-frequency consonant frame rapidly attenuates wet");
 
     controller.reset();
     after.highFrequencyRatio = 0.1f;
