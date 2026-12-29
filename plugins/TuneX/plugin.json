@@ -1,0 +1,15 @@
+{
+  "name": "TUNE-X",
+  "manufacturer": "Tizzenn",
+  "version": "0.1.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "Tx01",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "TUNE-X",
+  "file32": "VST/tune-x-arm32.so",
+  "file64": "VST/tune-x-arm64.so",
+  "description": "Real-time monophonic vocal pitch-correction effect. Initial development scaffold."
+}
