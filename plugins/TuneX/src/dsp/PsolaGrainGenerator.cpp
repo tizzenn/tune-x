@@ -32,7 +32,8 @@ PsolaGrainGenerator::Result PsolaGrainGenerator::generate(
         return result;
 
     const float synthesisPeriod = sourcePeriodSamples / pitchRatio;
-    if (!std::isfinite(synthesisPeriod) || synthesisPeriod < 2.0f)
+    if (!std::isfinite(synthesisPeriod) || synthesisPeriod < 2.0f ||
+        synthesisPeriod > static_cast<float>((capacity - 1) / 2))
         return result;
 
     const int halfWidth = static_cast<int>(std::ceil(synthesisPeriod));
