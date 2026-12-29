@@ -96,6 +96,13 @@ int main()
     check(output.valid && output.markCount >= 3,
           "restarts landmark stream after voiced audio returns");
 
+    timing.centerSample = timing.endSample + 1;
+    output = pipeline.process(samples, kWindow, kRate, pitch, timing,
+                              marks, tunex::PitchMarkGenerator::MaxMarks);
+    check(!output.valid,
+          "rejects a control center outside the analysis window");
+
+    timing.centerSample = timing.startSample + (kWindow - 1) / 2;
     timing.valid = false;
     output = pipeline.process(samples, kWindow, kRate, pitch, timing,
                               marks, tunex::PitchMarkGenerator::MaxMarks);
