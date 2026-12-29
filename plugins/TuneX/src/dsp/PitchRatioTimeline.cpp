@@ -55,19 +55,24 @@ bool PitchRatioTimeline::push(std::uint64_t sample,
     return true;
 }
 
-bool PitchRatioTimeline::query(std::uint64_t sample, Control& control) const
+bool PitchRatioTimeline::interpolate(std::uint64_t sample,
+                                     int& lowerLogicalIndex,
+                                     Control& control) const
 {
     if (count_ < 2)
         return false;
 
-    for (int i = 0; i < count_ - 1; ++i)
+    while (lowerLogicalIndex < count_ - 1)
     {
-        const int lower = physicalIndex(i);
-        const int upper = physicalIndex(i + 1);
+        const int lower = physicalIndex(lowerLogicalIndex);
+        const int upper = physicalIndex(lowerLogicalIndex + 1);
+        if (sample > samples_[upper])
+        {
+            ++lowerLogicalIndex;
+            continue;
+        }
         if (sample < samples_[lower])
             return false;
-        if (sample > samples_[upper])
-            continue;
 
         if (sample == samples_[lower])
         {
@@ -97,6 +102,32 @@ bool PitchRatioTimeline::query(std::uint64_t sample, Control& control) const
         return true;
     }
     return false;
+}
+
+bool PitchRatioTimeline::query(std::uint64_t sample, Control& control) const
+{
+    int lower = 0;
+    return interpolate(sample, lower, control);
+}
+
+bool PitchRatioTimeline::queryMany(const std::uint64_t* samples,
+                                   int sampleCount,
+                                   Control* controls,
+                                   int controlCapacity) const
+{
+    if (!samples || !controls || sampleCount < 1 ||
+        controlCapacity < sampleCount || count_ < 2)
+        return false;
+
+    for (int i = 1; i < sampleCount; ++i)
+        if (samples[i] <= samples[i - 1])
+            return false;
+
+    int lower = 0;
+    for (int i = 0; i < sampleCount; ++i)
+        if (!interpolate(samples[i], lower, controls[i]))
+            return false;
+    return true;
 }
 
 void PitchRatioTimeline::reset()
