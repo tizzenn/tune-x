@@ -17,3 +17,7 @@ The module combines these features into a target wet amount. High upper-band ene
 This is a control-signal prototype, not a phoneme recognizer or a complete voiced/unvoiced classifier. High-frequency energy can also occur in voiced sounds, and some consonants are not especially high-frequency. Feature extraction, thresholds and time constants need tuning against real vocal recordings.
 
 The module does not process audio, generate pitch marks, or invoke PSOLA. The caller must apply its output as a smooth crossfade between dry and corrected audio. It uses no dynamic allocation and has bounded constant-time work per analysis hop.
+
+## Feature extraction
+
+CorrectionFeatureExtractor processes new, non-overlapping hops (not the same overlapping YIN analysis window repeatedly). It estimates the upper-band energy ratio with a one-pole high-pass residual and detects sudden RMS rises against a slowly moving envelope. These are inexpensive heuristics, not definitive consonant labels. The integration order is: extract hop features, obtain the corresponding YIN voiced/confidence result, pass all three signals to CorrectionRegionDetector, then use its wet amount in a click-free dry/wet crossfade.
