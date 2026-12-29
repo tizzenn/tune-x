@@ -40,7 +40,10 @@ bool VocalCorrectionFrameController::process(
         return true;
     }
 
-    output.pitch = pitchController_.process(pitch.frequencyHz, pitchSettings);
+    auto synchronizedPitchSettings = pitchSettings;
+    synchronizedPitchSettings.frameDurationMs = frameDurationMs;
+    output.pitch = pitchController_.process(pitch.frequencyHz,
+                                            synchronizedPitchSettings);
     output.pitchValid = output.pitch.valid;
     output.pitchRatio = output.pitch.valid ? output.pitch.pitchRatio : 1.0f;
     return true;
