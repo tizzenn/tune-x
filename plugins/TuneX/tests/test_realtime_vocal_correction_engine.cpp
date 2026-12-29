@@ -88,9 +88,11 @@ int main()
     {
         for (int i = 0; i < blockSize; ++i)
         {
-            const float sample = 0.5f * std::sin(
-                2.0f * kPi * kInputHz *
-                static_cast<float>(first + i) / kRate);
+            const float phase = 2.0f * kPi * kInputHz *
+                static_cast<float>(first + i) / kRate;
+            const float sample = 0.65f * std::sin(phase) +
+                0.2f * std::sin(2.0f * phase) +
+                0.1f * std::sin(3.0f * phase);
             inputLeft[i] = sample;
             inputRight[i] = sample;
         }
