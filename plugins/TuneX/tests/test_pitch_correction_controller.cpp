@@ -115,6 +115,6 @@ int main()
                   reducedVibrato.correctionCents + 20.0f,
           "Humanize preserves source pitch movement around the corrected note");
 
-    std::printf("\n%d failure(s)\n", failures);    std::printf("\n%d failure(s)\n", failures);
+    std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
