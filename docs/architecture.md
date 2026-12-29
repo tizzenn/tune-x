@@ -107,7 +107,7 @@ Humanize controls how much natural pitch movement and vibrato is retained. Its e
 
 TD-PSOLA remains the first candidate, but it is not approved for production. The offline prototype is still experimental and has known 2x pitch-shift test failures. Streaming foundations have now been added independently:
 
-- `StreamingPsolaScheduler`: converts absolute source-cycle landmarks into a continuous synthesis-landmark timeline, preserving fractional phase across host blocks.
+- `TimedPitchMarkAnalyzer` converts F0-guided landmarks from overlapping analysis windows into absolute sample positions; `StreamingPsolaScheduler` converts them into a continuous synthesis timeline, preserving fractional phase across host blocks.
 - `PsolaAudioHistory`: fixed caller-owned circular source buffer addressed by absolute sample index, with bounded linear interpolation and grain-window reads.
 - `PsolaGrainGenerator`: extracts one cosine-windowed source grain at the requested pitch ratio, refusing to proceed until the complete source interval and right-hand lookahead are available.
 - `PsolaOverlapAddBuffer`: accumulates weighted grains, normalizes overlapping windows, and enforces a sequential output commitment boundary with dry fallback.
