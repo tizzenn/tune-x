@@ -66,6 +66,12 @@ jobs:
           "$RUNNER_TEMP/test-pitch-mark-generator"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/PsolaOverlapAddBuffer.cpp \
+            plugins/TuneX/tests/test_psola_overlap_add_buffer.cpp \
+            -o "$RUNNER_TEMP/test-psola-overlap-add-buffer"
+          "$RUNNER_TEMP/test-psola-overlap-add-buffer"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/PsolaAudioHistory.cpp \
             plugins/TuneX/src/dsp/PsolaGrainGenerator.cpp \
             plugins/TuneX/tests/test_psola_grain_generator.cpp \
