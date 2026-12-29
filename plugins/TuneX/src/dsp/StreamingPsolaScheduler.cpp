@@ -82,6 +82,7 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::process(
         previousSourceMark_ = currentMark;
     }
 
+    currentPitchRatio_ = pitchRatio;
     result.valid = true;
     result.markCount = written;
     result.phase = phase_;
