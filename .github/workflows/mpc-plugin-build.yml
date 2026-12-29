@@ -66,6 +66,17 @@ jobs:
           "$RUNNER_TEMP/test-pitch-mark-generator"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/PsolaAudioHistory.cpp \
+            plugins/TuneX/src/dsp/PsolaGrainGenerator.cpp \
+            plugins/TuneX/src/dsp/PsolaOverlapAddBuffer.cpp \
+            plugins/TuneX/src/dsp/PsolaPendingGrainQueue.cpp \
+            plugins/TuneX/src/dsp/StreamingPsolaScheduler.cpp \
+            plugins/TuneX/src/dsp/StreamingPsolaRenderer.cpp \
+            plugins/TuneX/tests/test_streaming_psola_renderer.cpp \
+            -o "$RUNNER_TEMP/test-streaming-psola-renderer"
+          "$RUNNER_TEMP/test-streaming-psola-renderer"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/PsolaPendingGrainQueue.cpp \
             plugins/TuneX/tests/test_psola_pending_grain_queue.cpp \
             -o "$RUNNER_TEMP/test-psola-pending-grain-queue"
