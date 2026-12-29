@@ -5,6 +5,42 @@
 
 namespace tunex
 {
+namespace
+{
+float normalizedCorrelation(const float* input,
+                            int frameCount,
+                            int referenceCenter,
+                            int candidateCenter,
+                            int radius)
+{
+    float dot = 0.0f;
+    float referenceEnergy = 0.0f;
+    float candidateEnergy = 0.0f;
+
+    for (int offset = -radius; offset <= radius; ++offset)
+    {
+        const int referenceIndex = referenceCenter + offset;
+        const int candidateIndex = candidateCenter + offset;
+        if (referenceIndex < 0 || referenceIndex >= frameCount ||
+            candidateIndex < 0 || candidateIndex >= frameCount)
+            return -1.0f;
+
+        const float a = input[referenceIndex];
+        const float b = input[candidateIndex];
+        if (!std::isfinite(a) || !std::isfinite(b))
+            return -1.0f;
+
+        dot += a * b;
+        referenceEnergy += a * a;
+        candidateEnergy += b * b;
+    }
+
+    const float denominator = std::sqrt(referenceEnergy * candidateEnergy);
+    if (denominator <= 1.0e-12f)
+        return -1.0f;
+    return dot / denominator;
+}
+} // namespace
 
 PitchMarkGenerator::Result PitchMarkGenerator::generate(
     const float* input,
@@ -15,7 +51,7 @@ PitchMarkGenerator::Result PitchMarkGenerator::generate(
     int markCapacity) const
 {
     Result result;
-    if (!input || !marks || frameCount < 8 || frameCount > MaxFrames ||
+    if (!input || !marks || frameCount < 16 || frameCount > MaxFrames ||
         markCapacity < 3 || markCapacity > MaxMarks ||
         !std::isfinite(sampleRate) || !std::isfinite(expectedFrequencyHz) ||
         sampleRate < 8000.0f || sampleRate > 192000.0f ||
@@ -23,7 +59,7 @@ PitchMarkGenerator::Result PitchMarkGenerator::generate(
         return result;
 
     const float period = sampleRate / expectedFrequencyHz;
-    if (!std::isfinite(period) || period < 4.0f ||
+    if (!std::isfinite(period) || period < 8.0f ||
         period > static_cast<float>(frameCount) / 2.0f)
         return result;
 
@@ -31,65 +67,79 @@ PitchMarkGenerator::Result PitchMarkGenerator::generate(
     const int anchorSearchEnd = std::min(frameCount - 1, roundedPeriod);
     int anchor = -1;
     float peak = 0.0f;
-    float absolutePeak = 0.0f;
 
     for (int i = 0; i <= anchorSearchEnd; ++i)
     {
-        const float sample = input[i];
-        if (!std::isfinite(sample))
+        if (!std::isfinite(input[i]))
             return result;
-        absolutePeak = std::max(absolutePeak, std::fabs(sample));
-        if (sample > peak)
+        if (input[i] > peak)
         {
-            peak = sample;
+            peak = input[i];
             anchor = i;
         }
     }
 
-    if (anchor < 0 || peak <= 1.0e-6f || absolutePeak <= 1.0e-6f)
+    if (anchor < 0 || peak <= 1.0e-6f)
         return result;
 
-    const int radius = std::max(1, static_cast<int>(std::floor(period * 0.18f)));
-    float predicted = static_cast<float>(anchor);
+    const int templateRadius = std::max(
+        2, std::min(24, static_cast<int>(std::floor(period * 0.16f))));
+    const int searchRadius = std::max(
+        1, static_cast<int>(std::floor(period * 0.20f)));
+
+    if (anchor - templateRadius < 0 ||
+        anchor + templateRadius >= frameCount)
+        return result;
+
+    marks[result.markCount++] = anchor;
+    int previousMark = anchor;
+    float predicted = static_cast<float>(anchor) + period;
+    float correlationSum = 0.0f;
+    int correlationCount = 0;
 
     while (result.markCount < markCapacity)
     {
         const int center = static_cast<int>(std::lround(predicted));
-        if (center >= frameCount)
+        if (center + searchRadius + templateRadius >= frameCount)
             break;
 
-        int best = center;
-        float bestValue = -1.0e30f;
-        const int first = std::max(0, center - radius);
-        const int last = std::min(frameCount - 1, center + radius);
+        int bestMark = -1;
+        float bestCorrelation = -1.0f;
+        const int first = std::max(templateRadius, center - searchRadius);
+        const int last = std::min(frameCount - templateRadius - 1,
+                                  center + searchRadius);
 
-        for (int i = first; i <= last; ++i)
+        for (int candidate = first; candidate <= last; ++candidate)
         {
-            const float sample = input[i];
-            if (!std::isfinite(sample))
-                return Result{};
-            if (sample > bestValue)
+            const float correlation = normalizedCorrelation(
+                input, frameCount, previousMark, candidate, templateRadius);
+            if (correlation > bestCorrelation)
             {
-                bestValue = sample;
-                best = i;
+                bestCorrelation = correlation;
+                bestMark = candidate;
             }
         }
 
-        if (result.markCount == 0 || best > marks[result.markCount - 1])
-        {
-            marks[result.markCount++] = best;
-            result.landmarkStrength += std::max(0.0f, bestValue);
-        }
+        // A weak match means the supplied F0 prior no longer tracks this
+        // waveform region reliably. Stop rather than inventing landmarks.
+        if (bestMark <= previousMark || bestCorrelation < 0.20f)
+            break;
 
-        predicted += period;
+        marks[result.markCount++] = bestMark;
+        previousMark = bestMark;
+        correlationSum += bestCorrelation;
+        ++correlationCount;
+
+        const int measuredPeriod = bestMark - marks[result.markCount - 2];
+        predicted = static_cast<float>(bestMark) +
+                    0.75f * period + 0.25f *
+                    static_cast<float>(measuredPeriod);
     }
 
     result.periodSamples = period;
-    if (result.markCount < 3)
-        return Result{};
-
-    result.landmarkStrength /= static_cast<float>(result.markCount);
-    result.valid = true;
+    result.landmarkStrength = correlationCount > 0
+        ? correlationSum / static_cast<float>(correlationCount) : 0.0f;
+    result.valid = result.markCount >= 3;
     return result;
 }
 
