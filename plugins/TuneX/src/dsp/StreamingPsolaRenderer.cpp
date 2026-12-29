@@ -26,7 +26,8 @@ bool StreamingPsolaRenderer::configure(
     int grainCapacity)
 {
     if (!synthesisMarks || !sourceCenters || !sourcePeriods ||
-        !eventScratchStorage || eventScratchCapacity < 1 ||
+        !eventScratchStorage || eventScratchStorage == eventQueueStorage ||
+        eventScratchCapacity < 1 ||
         !grainWeightedSamples || !grainWindowWeights || grainCapacity < 3)
         return false;
 
