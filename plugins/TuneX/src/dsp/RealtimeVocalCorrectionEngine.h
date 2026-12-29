@@ -17,7 +17,7 @@ class RealtimeVocalCorrectionEngine
 public:
     static constexpr int LatencySamples = 2048;
     static constexpr float MinimumVoiceHz = 60.0f;
-    static constexpr float MaximumSupportedSampleRate = 96000.0f;
+    static constexpr float MaximumSupportedSampleRate = 48000.0f;
 
     bool prepare(float sampleRate, int maxBlockSize);
     bool reset();
