@@ -16,7 +16,7 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::process(
 {
     return processInternal(sourceMarks, nullptr, pitchRatio, sourceMarkCount,
                            synthesisMarks, synthesisCapacity,
-                           sourceCenters, sourcePeriods);
+                           sourceCenters, sourcePeriods, nullptr);
 }
 
 StreamingPsolaScheduler::Result StreamingPsolaScheduler::processWithRatios(
@@ -26,13 +26,14 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::processWithRatios(
     std::uint64_t* synthesisMarks,
     int synthesisCapacity,
     std::uint64_t* sourceCenters,
-    float* sourcePeriods)
+    float* sourcePeriods,
+    float* synthesisRatios)
 {
     if (!pitchRatios)
         return Result{};
     return processInternal(sourceMarks, pitchRatios, 1.0f, sourceMarkCount,
                            synthesisMarks, synthesisCapacity,
-                           sourceCenters, sourcePeriods);
+                           sourceCenters, sourcePeriods, synthesisRatios);
 }
 
 StreamingPsolaScheduler::Result StreamingPsolaScheduler::processInternal(
@@ -43,7 +44,8 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::processInternal(
     std::uint64_t* synthesisMarks,
     int synthesisCapacity,
     std::uint64_t* sourceCenters,
-    float* sourcePeriods)
+    float* sourcePeriods,
+    float* synthesisRatios)
 {
     Result result;
     if (!sourceMarks || !synthesisMarks || sourceMarkCount < 1 ||
@@ -126,6 +128,8 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::processInternal(
                 sourceCenters[written] = currentMark;
                 sourcePeriods[written] = static_cast<float>(interval);
             }
+            if (synthesisRatios)
+                synthesisRatios[written] = intervalRatio;
             ++written;
         }
 
