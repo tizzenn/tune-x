@@ -14,9 +14,12 @@ PitchCorrectionController::Output PitchCorrectionController::process(
 
     if (!std::isfinite(detectedFrequencyHz) ||
         !std::isfinite(settings.pitchConfidence) ||
+        !std::isfinite(settings.humanizePercent) ||
         !std::isfinite(settings.frameDurationMs) ||
         detectedFrequencyHz <= 0.0f || settings.pitchConfidence < 0.0f ||
-        settings.pitchConfidence > 1.0f || settings.frameDurationMs <= 0.0f)
+        settings.pitchConfidence > 1.0f ||
+        settings.humanizePercent < 0.0f || settings.humanizePercent > 100.0f ||
+        settings.frameDurationMs <= 0.0f)
     {
         reset();
         return output;
@@ -49,8 +52,16 @@ PitchCorrectionController::Output PitchCorrectionController::process(
         return output;
     }
 
+    const float residualCents = 1200.0f *
+        std::log2(detectedFrequencyHz / tracked.frequencyHz);
+    const float strength = std::max(0.0f,
+        std::min(100.0f, settings.strengthPercent)) / 100.0f;
+    const float humanize = settings.humanizePercent / 100.0f;
+    const float effectiveCorrection = correction.correctionCents -
+        residualCents * (1.0f - humanize) * strength;
+
     const auto ratio = ratioMapper_.fromCorrectionCents(
-        correction.correctionCents);
+        effectiveCorrection);
     if (!ratio.valid)
     {
         reset();
@@ -59,7 +70,8 @@ PitchCorrectionController::Output PitchCorrectionController::process(
 
     output.trackedFrequencyHz = tracked.frequencyHz;
     output.targetFrequencyHz = correction.targetFrequencyHz;
-    output.correctionCents = correction.correctionCents;
+    output.correctionCents = effectiveCorrection;
+    output.residualPitchCents = residualCents;
     output.pitchRatio = ratio.ratio;
     output.ratioClamped = ratio.clamped;
     output.valid = true;
