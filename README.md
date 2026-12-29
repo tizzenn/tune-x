@@ -2,7 +2,7 @@
 
 Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starting with the MPC Live II.
 
-> **Project status:** design and initial implementation setup. No audio-processing engine has been validated on hardware yet.
+> **Project status:** initial plugin scaffold committed. The current effect is a transparent pass-through with parameter/UI scaffolding; pitch correction is not implemented yet.
 
 ## Goals
 
@@ -18,15 +18,17 @@ Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starti
 
 The first hardware target is the **Akai MPC Live II**, a 32-bit ARM device. The official MPC Plugin Builder SDK supports it and requires MPC OS 3.10.1 or later with External Plugin Support enabled.
 
-The project will use the official [MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk). The SDK builds the native host-simulator target and the ARM plugin binaries from one C++ codebase.
+The project uses the official [MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk). The SDK builds the native host-simulator target and ARM plugin binaries from one C++ codebase.
 
 ## User interface principles
 
-- Main page: Mode, Preset, Strength, Speed, Humanize, Formant, Mix, Output, Key, and Scale.
+- Main page: Mode, Strength, Speed, Humanize, Formant, Mix, Output, Key, Scale, and Bypass.
 - Percentage-based parameters use rotary knobs rather than slider bars.
 - Advanced page: detection, tracking, transition, vibrato, vocal range, reference tuning, fine tuning, and detailed formant controls.
-- Presets load parameter values without changing the selected Mode.
-- Editing a preset marks it as modified; factory presets are never overwritten by user presets.
+- Presets will load parameter values without changing the selected Mode.
+- Editing a preset will mark it as modified; factory presets will never be overwritten by user presets.
+
+The preset selector and preset storage are planned but not implemented in the current scaffold.
 
 ## DSP direction
 
@@ -55,8 +57,23 @@ YIN is a candidate for the initial detector, not a final locked decision. Pitch-
 - MPC Plugin Builder SDK.
 - MPC Live II running MPC OS 3.10.1 or newer, with Enable Enhancements and External Plugin Support enabled.
 
-See [docs/architecture.md](docs/architecture.md) for the initial technical design.
+See [docs/architecture.md](docs/architecture.md) and [docs/build-and-test.md](docs/build-and-test.md).
 
 ## Current status
 
-The repository starts with project documentation. DSP implementation, automated tests, native builds, ARM builds, and MPC hardware validation are still pending.
+Committed:
+- Initial project and DSP architecture documentation.
+- MPC VST2 effect manifest.
+- Main and Advanced UI pages using rotary knobs.
+- C++ effect entry point and parameter definitions.
+- Transparent pass-through with bypass and output gain.
+
+Not yet done:
+- Pitch detection and note tracking.
+- Pitch correction and pitch shifting.
+- Formant processing.
+- Functional mode behaviours and preset loading.
+- Automated DSP tests.
+- SDK build, validator run, and MPC hardware testing.
+
+The scaffold must not be treated as a usable vocal tuner yet.
