@@ -103,7 +103,6 @@ int main()
     }
 
     {
-        std::vector<float> silence(2048, 0.0f);    {
         std::vector<float> silence(2048, 0.0f);
         const auto result = detector.estimate(silence.data(),
                                                static_cast<int>(silence.size()),
