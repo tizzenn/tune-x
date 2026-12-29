@@ -44,6 +44,12 @@ jobs:
             -o "$RUNNER_TEMP/test-analysis-scheduler"
           "$RUNNER_TEMP/test-analysis-scheduler"
 
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
+            plugins/TuneX/src/dsp/ScaleQuantizer.cpp \\
+            plugins/TuneX/tests/test_scale_quantizer.cpp \\
+            -o "$RUNNER_TEMP/test-scale-quantizer"
+          "$RUNNER_TEMP/test-scale-quantizer"
+
       - name: Check out MPC Plugin Builder SDK
         run: |
           git clone --depth 1 https://github.com/inmusic-software/mpc-plugin-builder-sdk.git "$RUNNER_TEMP/mpc-plugin-builder-sdk"
