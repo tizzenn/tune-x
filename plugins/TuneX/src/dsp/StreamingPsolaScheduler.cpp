@@ -10,11 +10,14 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::process(
     int sourceMarkCount,
     float pitchRatio,
     std::uint64_t* synthesisMarks,
-    int synthesisCapacity)
+    int synthesisCapacity,
+    std::uint64_t* sourceCenters,
+    float* sourcePeriods)
 {
     Result result;
     if (!sourceMarks || !synthesisMarks || sourceMarkCount < 1 ||
-        synthesisCapacity < 1 || !std::isfinite(pitchRatio) ||
+        synthesisCapacity < 1 || ((sourceCenters == nullptr) != (sourcePeriods == nullptr)) ||
+        !std::isfinite(pitchRatio) ||
         pitchRatio < MinPitchRatio || pitchRatio > MaxPitchRatio)
         return result;
 
@@ -29,7 +32,13 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::process(
 
     if (!initialized_)
     {
-        synthesisMarks[written++] = sourceMarks[0];
+        synthesisMarks[written] = sourceMarks[0];
+        if (sourceCenters)
+        {
+            sourceCenters[written] = sourceMarks[0];
+            sourcePeriods[written] = 0.0f;
+        }
+        ++written;
         previousSourceMark_ = sourceMarks[0];
         currentPitchRatio_ = pitchRatio;
         phase_ = 0.0;
@@ -74,8 +83,14 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::process(
                 (fraction > 1.0 ? 1.0 : fraction);
             const double position = static_cast<double>(previousSourceMark_) +
                                     interval * boundedFraction;
-            synthesisMarks[written++] = static_cast<std::uint64_t>(
+            synthesisMarks[written] = static_cast<std::uint64_t>(
                 std::llround(position));
+            if (sourceCenters)
+            {
+                sourceCenters[written] = currentMark;
+                sourcePeriods[written] = static_cast<float>(interval);
+            }
+            ++written;
         }
 
         phase_ = accumulated - static_cast<double>(crossings);
