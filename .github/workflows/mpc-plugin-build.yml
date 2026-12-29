@@ -359,10 +359,11 @@ jobs:
             -o "$RUNNER_TEMP/test-vocal-correction-analysis-driver"
           "$RUNNER_TEMP/test-vocal-correction-analysis-driver"
 
-
-
-
-
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/*.cpp \
+            plugins/TuneX/tests/test_realtime_vocal_correction_engine.cpp \
+            -o "$RUNNER_TEMP/test-realtime-vocal-correction-engine"
+          "$RUNNER_TEMP/test-realtime-vocal-correction-engine"
 
       - name: Check out MPC Plugin Builder SDK
         run: |
