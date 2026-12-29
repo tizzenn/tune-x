@@ -66,7 +66,7 @@ TdPsolaPrototype::Result TdPsolaPrototype::render(const float* input,
         normalization_[i] = 0.0f;
     }
 
-    float synthesisPosition = static_cast<float>(sourceMarks[0]);
+    float synthesisPosition = static_cast<float>(sourceMarks[1]);
 
     for (int mark = 1; mark < markCount - 1; ++mark)
     {
