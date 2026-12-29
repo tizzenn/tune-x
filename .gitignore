@@ -1,0 +1,12 @@
+# Generated plugin builds
+**/build/
+**/.sdk-tools/
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Local editor and OS files
+.DS_Store
+.idea/
+.vscode/
