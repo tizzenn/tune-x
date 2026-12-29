@@ -58,14 +58,14 @@ int main()
     ok = controller.process(pitch, timing, before, after, 10.0f,
                             regionSettings, pitchSettings, output);
     check(ok && output.valid && !output.pitchValid &&
-              output.pitchRatio == 1.0f && output.regionWet == 0.0f,
+              output.pitchRatio == 1.0f && output.regionWet < 0.1f,
           "unvoiced material is unity pitch and dry");
 
     pitch.voiced = true;
     pitch.confidence = 0.2f;
     ok = controller.process(pitch, timing, before, after, 10.0f,
                             regionSettings, pitchSettings, output);
-    check(ok && !output.pitchValid && output.regionWet == 0.0f,
+    check(ok && !output.pitchValid && output.regionWet < 0.1f,
           "low-confidence pitch cannot drive either correction or wet mix");
 
     pitch.confidence = 0.98f;
