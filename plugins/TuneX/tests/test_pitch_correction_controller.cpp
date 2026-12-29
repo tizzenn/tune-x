@@ -97,6 +97,24 @@ int main()
     check(output.valid && std::fabs(output.pitchRatio - 1.0f) < 1.0e-5f,
           "Humanize cannot override zero Strength");
 
-    std::printf("\n%d failure(s)\n", failures);
+    tunex::PitchCorrectionController naturalController;
+    tunex::PitchCorrectionController fullHumanizeController;
+    settings.scale = tunex::ScaleType::Major;
+    settings.strengthPercent = 100.0f;
+    settings.frameDurationMs = 1.0f;
+    settings.humanizePercent = 0.0f;
+    naturalController.process(210.0f, settings);
+    const auto reducedVibrato = naturalController.process(215.0f, settings);
+
+    settings.humanizePercent = 100.0f;
+    fullHumanizeController.process(210.0f, settings);
+    const auto preservedVibrato = fullHumanizeController.process(215.0f, settings);
+    check(reducedVibrato.valid && preservedVibrato.valid &&
+              preservedVibrato.residualPitchCents > 20.0f &&
+              preservedVibrato.correctionCents >
+                  reducedVibrato.correctionCents + 20.0f,
+          "Humanize preserves source pitch movement around the corrected note");
+
+    std::printf("\n%d failure(s)\n", failures);    std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
