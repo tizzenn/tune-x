@@ -43,6 +43,7 @@ public:
     bool peek(Event& event) const;
     bool popReady(std::uint64_t latestAvailableSourceSample, Event& event);
     int size() const { return count_; }
+    bool empty() const { return count_ == 0; }
     int capacity() const { return capacity_; }
 
 private:
