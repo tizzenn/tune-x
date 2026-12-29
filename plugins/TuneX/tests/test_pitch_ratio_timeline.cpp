@@ -71,7 +71,7 @@ int main()
               wetEnvelope[0] == 42.0f,
           "wet envelope rejects blocks outside retained control history");
 
-    check(!timeline.push(500, 0.0f, 0.5f),    check(!timeline.push(500, 0.0f, 0.5f),
+    check(!timeline.push(500, 0.0f, 0.5f),
           "rejects zero pitch ratio");
     check(!timeline.push(500, 1.0f, 1.5f),
           "rejects wet amounts outside unit interval");
