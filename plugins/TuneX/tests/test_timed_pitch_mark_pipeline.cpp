@@ -75,7 +75,7 @@ int main()
           "overlapping timed windows emit only new increasing landmarks");
 
     pitch.voiced = false;
-    output = pipeline.process(nullptr, 0, kRate, pitch, timing, nullptr, 0);
+    output = pipeline.process(samples, kWindow, kRate, pitch, timing, marks, tunex::PitchMarkGenerator::MaxMarks);
     check(output.valid && output.requiresRendererReset,
           "unvoiced analysis flushes the mark stream and requests renderer reset");
 
