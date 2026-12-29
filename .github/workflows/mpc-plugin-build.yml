@@ -123,6 +123,16 @@ jobs:
           "$RUNNER_TEMP/test-scale-quantizer"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/ScaleQuantizer.cpp \
+            plugins/TuneX/src/dsp/CorrectionSmoother.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionEngine.cpp \
+            plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/tests/test_pitch_correction_controller.cpp \
+            -o "$RUNNER_TEMP/test-pitch-correction-controller"
+          "$RUNNER_TEMP/test-pitch-correction-controller"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
             plugins/TuneX/tests/test_pitch_ratio_mapper.cpp \
             -o "$RUNNER_TEMP/test-pitch-ratio-mapper"
