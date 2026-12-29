@@ -99,6 +99,59 @@ bool PsolaAudioHistory::sampleLinear(double samplePosition, float& value) const
     return true;
 }
 
+bool PsolaAudioHistory::sampleCubic(double samplePosition,
+                                            float& value) const
+{
+    if (!hasSamples_ || !std::isfinite(samplePosition) ||
+        samplePosition < static_cast<double>(oldestSample_) ||
+        samplePosition > static_cast<double>(nextSample_ - 1))
+        return false;
+
+    const double floored = std::floor(samplePosition);
+    const std::uint64_t left = static_cast<std::uint64_t>(floored);
+    const double fraction = samplePosition - floored;
+
+    float p1 = 0.0f;
+    if (!sampleAt(left, p1) || !std::isfinite(p1))
+        return false;
+    if (fraction <= 0.0)
+    {
+        value = p1;
+        return true;
+    }
+
+    if (left > std::numeric_limits<std::uint64_t>::max() - 2 ||
+        left == 0)
+        return sampleLinear(samplePosition, value);
+
+    float p0 = 0.0f;
+    float p2 = 0.0f;
+    float p3 = 0.0f;
+    if (!sampleAt(left - 1, p0) ||
+        !sampleAt(left + 1, p2) ||
+        !sampleAt(left + 2, p3) ||
+        !std::isfinite(p0) || !std::isfinite(p2) || !std::isfinite(p3))
+        return sampleLinear(samplePosition, value);
+
+    const double t = fraction;
+    const double t2 = t * t;
+    const double t3 = t2 * t;
+    const double interpolated = 0.5 *
+        (2.0 * static_cast<double>(p1) +
+         (-static_cast<double>(p0) + static_cast<double>(p2)) * t +
+         (2.0 * static_cast<double>(p0) - 5.0 * static_cast<double>(p1) +
+          4.0 * static_cast<double>(p2) - static_cast<double>(p3)) * t2 +
+         (-static_cast<double>(p0) + 3.0 * static_cast<double>(p1) -
+          3.0 * static_cast<double>(p2) + static_cast<double>(p3)) * t3);
+
+    const float lower = std::min(p1, p2);
+    const float upper = std::max(p1, p2);
+    value = static_cast<float>(std::max(
+        static_cast<double>(lower),
+        std::min(static_cast<double>(upper), interpolated)));
+    return std::isfinite(value);
+}
+
 bool PsolaAudioHistory::copyWindow(std::uint64_t center,
                                    int leftSamples,
                                    int rightSamples,
