@@ -172,7 +172,6 @@ bool RealtimeVocalCorrectionEngine::process(
 
     if (!analysis.valid && analysis.markOverflow)
     {
-        nextInputSample_ = analysis.nextInputSample;
         left_.pipeline.resetPitchTracking();
         right_.pipeline.resetPitchTracking();
     }
@@ -188,7 +187,12 @@ bool RealtimeVocalCorrectionEngine::process(
             analysisSettings, marks_.data(), static_cast<int>(marks_.size()));
         if (!analysis.valid)
         {
-            nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
+            const std::uint64_t next = nextInputSample_ +
+                static_cast<std::uint64_t>(sampleCount);
+            analysis_.reset(next);
+            left_.pipeline.resetRendererAt(next);
+            right_.pipeline.resetRendererAt(next);
+            nextInputSample_ = next;
             return false;
         }
     }
