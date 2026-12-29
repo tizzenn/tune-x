@@ -109,7 +109,7 @@ TD-PSOLA remains the first candidate, but it is not approved for production. The
 
 - `TimedPitchMarkAnalyzer` converts F0-guided landmarks from overlapping analysis windows into absolute sample positions; `StreamingPsolaScheduler` converts them into a continuous synthesis timeline, preserving fractional phase across host blocks.
 - `PsolaAudioHistory`: fixed caller-owned circular source buffer addressed by absolute sample index, with bounded linear interpolation and grain-window reads.
-- `PsolaGrainGenerator`: extracts one cosine-windowed source grain at the requested pitch ratio, using bounded four-point cubic interpolation (with linear edge fallback), and refuses to proceed until the complete source interval and right-hand lookahead are available.
+- `PsolaGrainGenerator`: extracts one cosine-windowed source grain at the requested pitch ratio, using an eight-tap windowed-sinc interpolator with a ratio-dependent anti-alias cutoff (and bounded cubic / linear edge fallbacks), and refuses to proceed until the complete source interval and right-hand lookahead are available.
 - `PsolaOverlapAddBuffer`: accumulates weighted grains, normalizes overlapping windows, and enforces a sequential host-time output commitment boundary with dry fallback. `StreamingPsolaRenderer` starts that output timeline at the current host sample and offsets synthesis events by the configured wet latency, so its wet samples line up with the delayed dry path at the output callback time.
 - `PsolaPendingGrainQueue` and `StreamingPsolaRenderer`: hold events until source lookahead is available, coordinate grain rendering and expose a conservative safe-output boundary.
 
