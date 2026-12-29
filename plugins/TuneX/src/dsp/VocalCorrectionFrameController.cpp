@@ -1,5 +1,7 @@
 #include "VocalCorrectionFrameController.h"
 
+#include <cmath>
+
 namespace tunex
 {
 
@@ -29,7 +31,9 @@ bool VocalCorrectionFrameController::process(
     output.valid = true;
 
     if (!pitch.voiced || !std::isfinite(pitch.frequencyHz) ||
-        pitch.frequencyHz <= 0.0f || analysis.regionWet <= 0.0f)
+        !std::isfinite(pitch.confidence) || pitch.frequencyHz <= 0.0f ||
+        pitch.confidence < regionSettings.minPitchConfidence ||
+        analysis.regionWet <= 0.0f)
     {
         pitchController_.reset();
         output.pitchRatio = 1.0f;
