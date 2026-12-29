@@ -79,6 +79,12 @@ jobs:
             -o "$RUNNER_TEMP/test-scale-quantizer"
           "$RUNNER_TEMP/test-scale-quantizer"
 
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
+            plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \\
+            plugins/TuneX/tests/test_correction_region_detector.cpp \\
+            -o "$RUNNER_TEMP/test-correction-region-detector"
+          "$RUNNER_TEMP/test-correction-region-detector"
+
       - name: Check out MPC Plugin Builder SDK
         run: |
           git clone --depth 1 https://github.com/inmusic-software/mpc-plugin-builder-sdk.git "$RUNNER_TEMP/mpc-plugin-builder-sdk"
