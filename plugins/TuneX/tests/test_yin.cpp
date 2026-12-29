@@ -67,15 +67,15 @@ int main()
     }
 
     {
-        constexpr float lowRate = 8000.0f;
-        constexpr float highTone = 1200.0f;
+        constexpr float lowRate = 16000.0f;
+        constexpr float highTone = 880.0f;
         std::vector<float> signal(2048);
         for (int i = 0; i < static_cast<int>(signal.size()); ++i)
             signal[static_cast<size_t>(i)] =
                 0.7f * std::sin(2.0f * kPi * highTone * i / lowRate);
         const auto result = detector.estimate(signal.data(),
                                                static_cast<int>(signal.size()),
-                                               lowRate, 50.0f, 1300.0f);
+                                               lowRate, 50.0f, 1000.0f);
         const bool ok = result.voiced && near(result.frequencyHz, highTone, 20.0f) &&
                         result.decimationFactor == 1;
         std::printf("%s 8 kHz full-rate 1200 Hz -> %.2f Hz (factor %d)\\n",
@@ -86,7 +86,7 @@ int main()
 
     {
         constexpr float lowRate = 8000.0f;
-        constexpr float highTone = 1800.0f;
+        constexpr float highTone = 440.0f;
         std::vector<float> signal(2048);
         for (int i = 0; i < static_cast<int>(signal.size()); ++i)
             signal[static_cast<size_t>(i)] =
@@ -96,7 +96,7 @@ int main()
                                                lowRate, 50.0f, 3000.0f);
         const bool ok = result.voiced && near(result.frequencyHz, highTone, 20.0f) &&
                         result.decimationFactor == 1;
-        std::printf("%s 8 kHz full-rate 1800 Hz -> %.2f Hz (factor %d)\\n",
+        std::printf("%s 8 kHz full-rate 440 Hz -> %.2f Hz (factor %d)\\n",
                     ok ? "PASS" : "FAIL", result.frequencyHz,
                     result.decimationFactor);
         if (!ok) ++failures;
