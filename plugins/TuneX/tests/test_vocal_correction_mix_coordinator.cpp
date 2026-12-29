@@ -1,0 +1,71 @@
+#include "../src/dsp/VocalCorrectionMixCoordinator.h"
+
+#include <cmath>
+#include <cstdio>
+
+int main()
+{
+    int failures = 0;
+    const auto check = [&failures](bool ok, const char* label)
+    {
+        std::printf("%s %s\n", ok ? "PASS" : "FAIL", label);
+        if (!ok) ++failures;
+    };
+
+    std::uint64_t controlSamples[4]{};
+    float controlRatios[4]{};
+    float controlWet[4]{};
+    tunex::PitchRatioTimeline timeline;
+    check(timeline.configure(controlSamples, controlRatios, controlWet, 4) &&
+              timeline.push(100, 1.0f, 0.0f) &&
+              timeline.push(200, 1.0f, 1.0f) &&
+              timeline.push(300, 1.0f, 0.0f),
+          "configures wet permission history for absolute output samples");
+
+    float wetScratch[128]{};
+    tunex::VocalCorrectionMixCoordinator coordinator;
+    check(coordinator.configure(wetScratch, 128),
+          "configures caller-owned per-sample wet scratch");
+
+    float dry[128];
+    float corrected[128];
+    float output[128]{};
+    for (int i = 0; i < 128; ++i)
+    {
+        dry[i] = 0.25f;
+        corrected[i] = 0.75f;
+    }
+
+    tunex::CorrectionMixStage::Settings settings;
+    settings.userMix = 1.0f;
+    settings.outputGain = 1.0f;
+    settings.smoothingMs = 0.0f;
+
+    bool complete = coordinator.process(timeline, 150, dry, corrected,
+                                         output, 101, 48000.0f, settings);
+    check(complete && wetScratch[0] == 0.5f && wetScratch[50] == 1.0f &&
+              wetScratch[100] == 0.0f,
+          "builds a per-sample consonant-protection envelope");
+
+    check(std::fabs(output[0] - 0.5f) < 1.0e-5f &&
+              std::fabs(output[50] - 0.75f) < 1.0e-5f &&
+              std::fabs(output[100] - 0.25f) < 1.0e-5f,
+          "mixes dry and corrected audio according to the synchronized envelope");
+
+    coordinator.reset();
+    complete = coordinator.process(timeline, 50, dry, corrected,
+                                    output, 64, 48000.0f, settings);
+    check(!complete && wetScratch[0] == 0.0f &&
+              wetScratch[63] == 0.0f &&
+              std::fabs(output[0] - dry[0]) < 1.0e-5f,
+          "missing timeline coverage fails safely to dry");
+
+    settings.bypass = true;
+    complete = coordinator.process(timeline, 150, dry, corrected,
+                                   output, 64, 48000.0f, settings);
+    check(complete && std::fabs(output[20] - dry[20]) < 1.0e-5f,
+          "bypass remains dry regardless of stored wet permission");
+
+    std::printf("\n%d failure(s)\n", failures);
+    return failures == 0 ? 0 : 1;
+}
