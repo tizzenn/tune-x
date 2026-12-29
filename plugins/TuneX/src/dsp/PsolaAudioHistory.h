@@ -22,6 +22,9 @@ public:
     bool sampleLinear(double samplePosition, float& value) const;
     // Four-point, bounded Catmull-Rom interpolation with linear edge fallback.
     bool sampleCubic(double samplePosition, float& value) const;
+    // Eight-tap windowed-sinc interpolation; cutoff is relative to Nyquist.
+    bool sampleBandlimited(double samplePosition, float cutoff,
+                           float& value) const;
 
     // Copies [center-left, center+right] inclusive into caller storage.
     bool copyWindow(std::uint64_t center,
