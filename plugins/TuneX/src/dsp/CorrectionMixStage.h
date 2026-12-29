@@ -4,8 +4,8 @@ namespace tunex
 {
 
 // Final insert-stage blend. Combines the user's global Mix control with the
-// per-hop consonant/transient protection amount, then smooths it per sample.
-// Buffers are caller-owned; process() performs no allocation.
+// per-hop or per-sample consonant/transient protection amount, then smooths
+// it per sample. Buffers are caller-owned; processing performs no allocation.
 class CorrectionMixStage
 {
 public:
@@ -20,6 +20,18 @@ public:
     void process(const float* dry, const float* corrected, float* output,
                  int sampleCount, float sampleRate, float regionWet,
                  const Settings& settings);
+
+    // Per-sample region envelope, typically queried from PitchRatioTimeline
+    // at each output sample. Allows consonant protection to move within a
+    // host block without reducing it to one scalar value.
+    void processWithWetEnvelope(const float* dry,
+                                const float* corrected,
+                                float* output,
+                                int sampleCount,
+                                float sampleRate,
+                                const float* regionWet,
+                                const Settings& settings);
+
     void reset(float wetAmount = 0.0f);
     float currentWetAmount() const { return wetAmount_; }
 
