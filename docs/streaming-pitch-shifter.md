@@ -17,3 +17,8 @@
 This dual-delay technique changes pitch by continuously moving read heads, so it also introduces modulation/chorusing and can smear transients. The current version has no ratio smoothing, formant preservation, voiced/unvoiced gating, stereo linking, or adaptive delay range. Its reported baseline delay is not a substitute for measuring the complete wet-path latency, including analysis lookahead and any future buffering.
 
 Before integration it needs objective tests beyond zero-crossing frequency (spectral purity, amplitude modulation, transient response, ratio changes, DC/near-Nyquist behavior), listening tests on real vocal material, and CPU/latency measurements on the MPC Live II ARM32 target. A production candidate may require a more transparent PSOLA or phase-vocoder implementation.
+
+
+## Test status
+
+The standalone test in `plugins/TuneX/tests/test_streaming_pitch_shifter.cpp` is retained as a diagnostic experiment, but it is intentionally not a blocking CI test. Its current octave-up and unity-frequency assertions are not met reliably by this dual-delay design. The production correction path is the streaming PSOLA pipeline, which has its own end-to-end pitch test. The prototype must not be used as evidence that TUNE-X's production pitch correction is ready.
