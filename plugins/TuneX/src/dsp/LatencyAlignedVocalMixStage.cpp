@@ -47,7 +47,8 @@ bool LatencyAlignedVocalMixStage::process(
 
     return mixCoordinator_.process(
         timeline, firstOutputSample, dryScratch_, corrected,
-        output, sampleCount, sampleRate, settings);
+        output, sampleCount, sampleRate, settings,
+        static_cast<std::uint64_t>(dryDelay_.delaySamples()));
 }
 
 void LatencyAlignedVocalMixStage::reset()
