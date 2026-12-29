@@ -51,8 +51,8 @@ int main()
     check(result.valid && result.requiresReset && !stream.initialized(),
           "large discontinuity requests a renderer reset");
 
-    result = stream.append(first, 4, 200.0f, 0.98f, 0.9f, false,
-                           output, 8);
+    result = stream.append(nullptr, 0, 0.0f, 0.0f, 0.0f, false,
+                           nullptr, 0);
     check(result.valid && result.requiresReset && !stream.initialized(),
           "unvoiced analysis flushes stale pitch landmarks");
 
