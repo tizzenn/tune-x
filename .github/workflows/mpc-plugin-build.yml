@@ -97,6 +97,13 @@ jobs:
             -o "$RUNNER_TEMP/test-correction-mix-stage"
           "$RUNNER_TEMP/test-correction-mix-stage"
 
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/DryDelayLine.cpp \
+            plugins/TuneX/tests/test_dry_delay_line.cpp \
+            -o "$RUNNER_TEMP/test-dry-delay-line"
+          "$RUNNER_TEMP/test-dry-delay-line"
+
       - name: Check out MPC Plugin Builder SDK
         run: |
           git clone --depth 1 https://github.com/inmusic-software/mpc-plugin-builder-sdk.git "$RUNNER_TEMP/mpc-plugin-builder-sdk"
