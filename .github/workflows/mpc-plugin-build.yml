@@ -50,6 +50,9 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic plugins/TuneX/src/dsp/CorrectionSmoother.cpp plugins/TuneX/tests/test_correction_smoother.cpp -o "$RUNNER_TEMP/test-correction-smoother"
           "$RUNNER_TEMP/test-correction-smoother"
 
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic plugins/TuneX/src/dsp/ScaleQuantizer.cpp plugins/TuneX/src/dsp/CorrectionSmoother.cpp plugins/TuneX/src/dsp/PitchCorrectionEngine.cpp plugins/TuneX/tests/test_pitch_correction_engine.cpp -o "$RUNNER_TEMP/test-pitch-correction-engine"
+          "$RUNNER_TEMP/test-pitch-correction-engine"
+
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/ScaleQuantizer.cpp \
             plugins/TuneX/tests/test_scale_quantizer.cpp \
