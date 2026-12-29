@@ -383,3 +383,23 @@ jobs:
       - name: Build native, ARM32, and ARM64 targets and run MPC host simulator
         working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
         run: python3 tools/build.py plugins/TuneX --verbose
+
+      - name: Exercise plugin in the official MPC host simulator
+        working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
+        run: |
+          set -euo pipefail
+          HOST_SIM="$RUNNER_TEMP/mpc-plugin-builder-sdk/.sdk-tools/host_sim"
+          NATIVE_PLUGIN="$(find "$GITHUB_WORKSPACE/plugins/TuneX/build/native" -maxdepth 1 -type f -name '*.so' -print -quit)"
+          test -x "$HOST_SIM"
+          test -n "$NATIVE_PLUGIN"
+          "$HOST_SIM" "$NATIVE_PLUGIN" test \
+            --seconds 4 --sr 44100 --block 128 \
+            --wav "$RUNNER_TEMP/tune-x-host-sim.wav"
+
+      - name: Upload host simulator render
+        if: always() && hashFiles('**/tune-x-host-sim.wav') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: tune-x-host-simulator-render
+          path: ${{ runner.temp }}/tune-x-host-sim.wav
+          if-no-files-found: ignore
