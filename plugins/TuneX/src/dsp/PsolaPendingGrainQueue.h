@@ -26,6 +26,7 @@ public:
 
     // Returns the oldest event only when its complete right-hand source grain
     // is available at latestAvailableSourceSample (inclusive).
+    bool peek(Event& event) const;
     bool popReady(std::uint64_t latestAvailableSourceSample, Event& event);
 
     int size() const { return count_; }
