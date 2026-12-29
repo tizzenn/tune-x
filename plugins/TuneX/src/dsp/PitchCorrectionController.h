@@ -21,6 +21,7 @@ public:
         CorrectionMode mode = CorrectionMode::Musical;
         float frameDurationMs = 10.0f;
         float pitchConfidence = 1.0f;
+        float humanizePercent = 0.0f;
         float referenceHz = 440.0f;
         float fineTuneCents = 0.0f;
         unsigned short customMask = 0x0FFF;
@@ -32,6 +33,7 @@ public:
         float trackedFrequencyHz = 0.0f;
         float targetFrequencyHz = 0.0f;
         float correctionCents = 0.0f;
+        float residualPitchCents = 0.0f;
         float pitchRatio = 1.0f;
         bool valid = false;
         bool ratioClamped = false;
