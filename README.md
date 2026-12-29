@@ -2,7 +2,7 @@
 
 Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starting with the MPC Live II.
 
-> **Project status:** initial plugin scaffold committed. The current effect is a transparent pass-through with parameter/UI scaffolding; pitch correction is not implemented yet.
+> **Project status:** MPC effect scaffold and first standalone DSP module committed. The plugin itself is still a transparent pass-through; pitch correction is not implemented or validated on MPC hardware.
 
 ## Goals
 
@@ -28,19 +28,18 @@ The project uses the official [MPC Plugin Builder SDK](https://github.com/inmusi
 - Presets will load parameter values without changing the selected Mode.
 - Editing a preset will mark it as modified; factory presets will never be overwritten by user presets.
 
-The preset selector and preset storage are planned but not implemented in the current scaffold.
+The preset selector and preset storage are planned but not implemented yet.
 
-## DSP direction
+## DSP status
 
-The processing engine will be kept independent from the MPC plugin wrapper and UI.
+The first standalone DSP module is **YIN fundamental-frequency estimation**:
+- Fixed-capacity scratch arrays; no heap allocation in the estimator.
+- Configurable minimum/maximum frequency and threshold.
+- Frequency estimate, periodicity, confidence, and voiced/unvoiced result.
+- Parabolic interpolation around the selected period.
+- Synthetic tests for 82.41, 110, 220, 440 and 880 Hz, a missing-fundamental harmonic signal, silence, and undersized frames.
 
-Initial investigation areas:
-1. Fundamental-frequency estimation and confidence tracking.
-2. Note tracking, octave-error rejection, and transition handling.
-3. Scale-aware correction with independent Strength and Speed controls.
-4. Low-latency pitch shifting and optional formant compensation.
-
-YIN is a candidate for the initial detector, not a final locked decision. Pitch-shifting approaches will be benchmarked for audio quality, latency, and CPU on the ARM32 target before selection.
+The detector is currently a standalone prototype. It is not connected to the plugin's audio callback. Frame scheduling, note tracking, CPU cost, octave-error behaviour on real vocals, and ARM32 performance remain to be implemented and measured.
 
 ## Development principles
 
@@ -64,16 +63,17 @@ See [docs/architecture.md](docs/architecture.md) and [docs/build-and-test.md](do
 Committed:
 - Initial project and DSP architecture documentation.
 - MPC VST2 effect manifest.
-- Main and Advanced UI pages using rotary knobs.
+- Main and Advanced UI pages using the SDK's rotary knobs and switches.
 - C++ effect entry point and parameter definitions.
 - Transparent pass-through with bypass and output gain.
+- Standalone YIN detector and synthetic test program.
 
 Not yet done:
-- Pitch detection and note tracking.
-- Pitch correction and pitch shifting.
-- Formant processing.
+- Note tracking and robust octave-error handling.
+- Scale-aware correction engine.
+- Pitch shifting and formant processing.
 - Functional mode behaviours and preset loading.
-- Automated DSP tests.
+- Integration of the detector into the audio callback.
 - SDK build, validator run, and MPC hardware testing.
 
 The scaffold must not be treated as a usable vocal tuner yet.
