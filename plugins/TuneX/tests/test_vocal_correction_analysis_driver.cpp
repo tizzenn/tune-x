@@ -51,7 +51,7 @@ int main()
     bool ordered = true;
     std::uint64_t lastMark = 0;
 
-    for (int blockIndex = 0; blockIndex < 20; ++blockIndex)
+    for (int blockIndex = 0; blockIndex < 22; ++blockIndex)
     {
         const std::uint64_t first = static_cast<std::uint64_t>(blockIndex * 256);
         fill(block, 256, first, true);
@@ -77,7 +77,7 @@ int main()
     check(driver.timeline().query(4u * 512u + 1023u, control),
           "exposes source-time pitch and region controls for the renderer");
 
-    for (int blockIndex = 20; blockIndex < 28; ++blockIndex)
+    for (int blockIndex = 22; blockIndex < 30; ++blockIndex)
     {
         const std::uint64_t first = static_cast<std::uint64_t>(blockIndex * 256);
         fill(block, 256, first, false);
@@ -88,8 +88,8 @@ int main()
             break;
     }
 
-    const std::uint64_t next = driver.reset(9000);
-    check(next, "resets analysis after an absolute timeline discontinuity");
+    const bool resetOk = driver.reset(9000);
+    check(resetOk, "resets analysis after an absolute timeline discontinuity");
 
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
