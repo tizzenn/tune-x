@@ -397,7 +397,7 @@ jobs:
             --wav "$RUNNER_TEMP/tune-x-host-sim.wav"
 
       - name: Upload host simulator render
-        if: always() && hashFiles('**/tune-x-host-sim.wav') != ''
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tune-x-host-simulator-render
