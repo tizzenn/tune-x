@@ -23,12 +23,76 @@ void PsolaPendingGrainQueue::reset()
     count_ = 0;
 }
 
-bool PsolaPendingGrainQueue::validEvent(const Event& event) const
+PsolaPendingGrainQueue::EnqueueResult
+PsolaPendingGrainQueue::enqueueDetailed(const Event* events, int eventCount)
 {
-    return std::isfinite(event.sourcePeriodSamples) &&
-           std::isfinite(event.pitchRatio) &&
-           event.sourcePeriodSamples >= 4.0f &&
-           event.pitchRatio >= 0.25f && event.pitchRatio <= 4.0f;
+    EnqueueResult result;
+    if (!storage_ || capacity_ < 1)
+    {
+        result.error = EnqueueError::InvalidStorage;
+        return result;
+    }
+    if (!events || eventCount < 1)
+    {
+        result.error = EnqueueError::InvalidBatch;
+        return result;
+    }
+    if (eventCount > capacity_ - count_)
+    {
+        result.error = EnqueueError::Capacity;
+        return result;
+    }
+
+    std::uint64_t previousSynthesis = 0;
+    bool hasPrevious = count_ > 0;
+    if (hasPrevious)
+    {
+        const int lastIndex = (writeIndex_ + capacity_ - 1) % capacity_;
+        previousSynthesis = storage_[lastIndex].synthesisSample;
+    }
+
+    for (int i = 0; i < eventCount; ++i)
+    {
+        if (!std::isfinite(events[i].sourcePeriodSamples) ||
+            events[i].sourcePeriodSamples < 4.0f)
+        {
+            result.error = EnqueueError::InvalidPeriod;
+            result.index = i;
+            return result;
+        }
+        if (!std::isfinite(events[i].pitchRatio) ||
+            events[i].pitchRatio < 0.25f || events[i].pitchRatio > 4.0f)
+        {
+            result.error = EnqueueError::InvalidRatio;
+            result.index = i;
+            return result;
+        }
+        if (hasPrevious && events[i].synthesisSample < previousSynthesis)
+        {
+            result.error = EnqueueError::OutOfOrder;
+            result.index = i;
+            return result;
+        }
+        previousSynthesis = events[i].synthesisSample;
+        hasPrevious = true;
+    }
+
+    for (int i = 0; i < eventCount; ++i)
+    {
+        storage_[writeIndex_] = events[i];
+        writeIndex_ = (writeIndex_ + 1) % capacity_;
+        ++count_;
+    }
+
+    result.valid = true;
+    result.error = EnqueueError::None;
+    result.index = eventCount;
+    return result;
+}
+
+bool PsolaPendingGrainQueue::enqueue(const Event* events, int eventCount)
+{
+    return enqueueDetailed(events, eventCount).valid;
 }
 
 std::uint64_t PsolaPendingGrainQueue::requiredLastSourceSample(
@@ -44,38 +108,6 @@ std::uint64_t PsolaPendingGrainQueue::requiredLastSourceSample(
                     std::numeric_limits<std::uint64_t>::max()))
         return std::numeric_limits<std::uint64_t>::max();
     return static_cast<std::uint64_t>(std::ceil(last));
-}
-
-bool PsolaPendingGrainQueue::enqueue(const Event* events, int eventCount)
-{
-    if (!storage_ || capacity_ < 1 || !events || eventCount < 1 ||
-        eventCount > capacity_ - count_)
-        return false;
-
-    std::uint64_t previousSynthesis = 0;
-    bool hasPrevious = count_ > 0;
-    if (hasPrevious)
-    {
-        const int lastIndex = (writeIndex_ + capacity_ - 1) % capacity_;
-        previousSynthesis = storage_[lastIndex].synthesisSample;
-    }
-
-    for (int i = 0; i < eventCount; ++i)
-    {
-        if (!validEvent(events[i]) ||
-            (hasPrevious && events[i].synthesisSample < previousSynthesis))
-            return false;
-        previousSynthesis = events[i].synthesisSample;
-        hasPrevious = true;
-    }
-
-    for (int i = 0; i < eventCount; ++i)
-    {
-        storage_[writeIndex_] = events[i];
-        writeIndex_ = (writeIndex_ + 1) % capacity_;
-        ++count_;
-    }
-    return true;
 }
 
 bool PsolaPendingGrainQueue::peek(Event& event) const
