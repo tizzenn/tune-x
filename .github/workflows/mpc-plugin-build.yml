@@ -54,6 +54,12 @@ jobs:
           "$RUNNER_TEMP/test-pitch-correction-engine"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/DryDelayLine.cpp \
+            plugins/TuneX/tests/test_dry_delay_line.cpp \
+            -o "$RUNNER_TEMP/test-dry-delay-line"
+          "$RUNNER_TEMP/test-dry-delay-line"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
             plugins/TuneX/tests/test_td_psola_prototype.cpp \
             -o "$RUNNER_TEMP/test-td-psola-prototype"
@@ -97,12 +103,6 @@ jobs:
             -o "$RUNNER_TEMP/test-correction-mix-stage"
           "$RUNNER_TEMP/test-correction-mix-stage"
 
-
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
-            plugins/TuneX/src/dsp/DryDelayLine.cpp \
-            plugins/TuneX/tests/test_dry_delay_line.cpp \
-            -o "$RUNNER_TEMP/test-dry-delay-line"
-          "$RUNNER_TEMP/test-dry-delay-line"
 
       - name: Check out MPC Plugin Builder SDK
         run: |
