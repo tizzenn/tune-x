@@ -11,5 +11,5 @@
   "shortName": "TUNE-X",
   "file32": "VST/tune-x-arm32.so",
   "file64": "VST/tune-x-arm64.so",
-  "description": "Real-time monophonic vocal pitch-correction effect. Initial development scaffold."
+  "description": "Experimental real-time monophonic vocal pitch-correction effect."
 }
