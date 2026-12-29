@@ -50,6 +50,12 @@ int main()
         onsetFeatures = extractor.processHop(onset.data(), static_cast<int>(onset.size()), kSampleRate, settings);
     check(onsetFeatures.transientStrength < 0.2f, "steady voiced signal is no longer transient");
 
+    const auto timed = extractor.processHopAt(onset.data(), static_cast<int>(onset.size()),
+        kSampleRate, settings, 4096);
+    check(timed.timingValid && timed.startSample == 4096 &&
+          timed.centerSample == 4223 && timed.endSample == 4351,
+          "hop features carry exact absolute sample timing");
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
