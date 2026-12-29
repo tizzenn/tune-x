@@ -20,14 +20,15 @@ bool StreamingPsolaRenderer::configure(
     std::uint64_t* synthesisMarks,
     std::uint64_t* sourceCenters,
     float* sourcePeriods,
+    float* eventPitchRatios,
     int eventScratchCapacity,
     float* grainWeightedSamples,
     float* grainWindowWeights,
     int grainCapacity)
 {
     if (!synthesisMarks || !sourceCenters || !sourcePeriods ||
-        !eventScratchStorage || eventScratchStorage == eventQueueStorage ||
-        eventScratchCapacity < 1 ||
+        !eventPitchRatios || !eventScratchStorage ||
+        eventScratchStorage == eventQueueStorage || eventScratchCapacity < 1 ||
         !grainWeightedSamples || !grainWindowWeights || grainCapacity < 3)
         return false;
 
@@ -40,6 +41,7 @@ bool StreamingPsolaRenderer::configure(
     synthesisMarks_ = synthesisMarks;
     sourceCenters_ = sourceCenters;
     sourcePeriods_ = sourcePeriods;
+    eventPitchRatios_ = eventPitchRatios;
     eventScratchCapacity_ = eventScratchCapacity;
     eventScratch_ = eventScratchStorage;
     grainWeightedSamples_ = grainWeightedSamples;
@@ -78,9 +80,48 @@ bool StreamingPsolaRenderer::processInputBlock(
     float pitchRatio,
     Stats& stats)
 {
+    return processInputBlockInternal(input, sampleCount, firstInputSample,
+                                     sourceMarks, nullptr, pitchRatio,
+                                     sourceMarkCount, stats);
+}
+
+bool StreamingPsolaRenderer::processInputBlockWithRatios(
+    const float* input,
+    int sampleCount,
+    std::uint64_t firstInputSample,
+    const std::uint64_t* sourceMarks,
+    const float* pitchRatios,
+    int sourceMarkCount,
+    Stats& stats)
+{
+    if (sourceMarkCount > 0 && !pitchRatios)
+    {
+        stats = Stats{};
+        return false;
+    }
+    return processInputBlockInternal(input, sampleCount, firstInputSample,
+                                     sourceMarks, pitchRatios, 1.0f,
+                                     sourceMarkCount, stats);
+}
+
+bool StreamingPsolaRenderer::processInputBlockInternal(
+    const float* input,
+    int sampleCount,
+    std::uint64_t firstInputSample,
+    const std::uint64_t* sourceMarks,
+    const float* pitchRatios,
+    float constantPitchRatio,
+    int sourceMarkCount,
+    Stats& stats)
+{
     stats = Stats{};
     if (!configured_ || !input || sampleCount < 1 ||
-        sourceMarkCount < 0 || (sourceMarkCount > 0 && !sourceMarks))
+        sourceMarkCount < 0 ||
+        (sourceMarkCount > 0 && (!sourceMarks ||
+                                 (pitchRatios == nullptr &&
+                                  (!std::isfinite(constantPitchRatio) ||
+                                   constantPitchRatio < StreamingPsolaScheduler::MinPitchRatio ||
+                                   constantPitchRatio > StreamingPsolaScheduler::MaxPitchRatio)))))
         return false;
 
     if (!hasExpectedInputSample_ || firstInputSample != expectedInputSample_)
@@ -101,9 +142,15 @@ bool StreamingPsolaRenderer::processInputBlock(
         if (outputCapacity < 1)
             return false;
 
-        const auto scheduled = scheduler_.process(
-            sourceMarks, sourceMarkCount, pitchRatio,
-            synthesisMarks_, outputCapacity, sourceCenters_, sourcePeriods_);
+        const auto scheduled = pitchRatios
+            ? scheduler_.processWithRatios(
+                  sourceMarks, pitchRatios, sourceMarkCount,
+                  synthesisMarks_, outputCapacity, sourceCenters_,
+                  sourcePeriods_, eventPitchRatios_)
+            : scheduler_.process(
+                  sourceMarks, sourceMarkCount, constantPitchRatio,
+                  synthesisMarks_, outputCapacity, sourceCenters_,
+                  sourcePeriods_);
         if (!scheduled.valid)
             return false;
 
@@ -119,7 +166,8 @@ bool StreamingPsolaRenderer::processInputBlock(
                 synthesisMarks_[i] + outputLatencySamples_;
             eventScratch_[i].sourceCenter = sourceCenters_[i];
             eventScratch_[i].sourcePeriodSamples = sourcePeriods_[i];
-            eventScratch_[i].pitchRatio = pitchRatio;
+            eventScratch_[i].pitchRatio = pitchRatios
+                ? eventPitchRatios_[i] : constantPitchRatio;
         }
 
         if (scheduled.markCount > 0)
