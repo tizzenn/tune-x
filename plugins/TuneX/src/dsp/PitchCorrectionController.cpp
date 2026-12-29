@@ -1,5 +1,7 @@
 #include "PitchCorrectionController.h"
 
+#include <cmath>
+
 namespace tunex
 {
 
@@ -10,8 +12,21 @@ PitchCorrectionController::Output PitchCorrectionController::process(
     Output output;
     output.detectedFrequencyHz = detectedFrequencyHz;
 
+    if (!std::isfinite(detectedFrequencyHz) ||
+        !std::isfinite(settings.pitchConfidence) ||
+        !std::isfinite(settings.frameDurationMs) ||
+        detectedFrequencyHz <= 0.0f || settings.pitchConfidence < 0.0f ||
+        settings.pitchConfidence > 1.0f || settings.frameDurationMs <= 0.0f)
+        return output;
+
+    const auto tracked = tracker_.process(
+        detectedFrequencyHz, settings.pitchConfidence, true,
+        settings.frameDurationMs);
+    if (!tracked.voiced || tracked.frequencyHz <= 0.0f)
+        return output;
+
     const auto correction = engine_.process(
-        detectedFrequencyHz,
+        tracked.frequencyHz,
         settings.keyRoot,
         settings.scale,
         settings.strengthPercent,
@@ -30,6 +45,7 @@ PitchCorrectionController::Output PitchCorrectionController::process(
     if (!ratio.valid)
         return output;
 
+    output.trackedFrequencyHz = tracked.frequencyHz;
     output.targetFrequencyHz = correction.targetFrequencyHz;
     output.correctionCents = correction.correctionCents;
     output.pitchRatio = ratio.ratio;
@@ -40,6 +56,7 @@ PitchCorrectionController::Output PitchCorrectionController::process(
 
 void PitchCorrectionController::reset()
 {
+    tracker_.reset();
     engine_.reset();
 }
 
