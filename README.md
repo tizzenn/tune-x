@@ -30,6 +30,11 @@ The SDK requires MPC OS 3.10.1 or later with External Plugin Support enabled.
 
 The preset selector and preset storage are planned but not implemented yet.
 
+
+### First-insert vocal-chain role
+
+TUNE-X is designed to be the first insert on the vocal track, before EQ, de-essing, compression, saturation, reverb or delay. It performs pitch correction only: unity output by default, no internal dynamics or tonal processing, a phase/time-aligned dry path, and linked stereo analysis when used on a stereo track. Its output must preserve headroom for the downstream chain. See [docs/vocal-chain-position.md](docs/vocal-chain-position.md).
+
 ## DSP status
 
 The following modules are implemented independently of the MPC audio callback. They are building blocks, not yet a working vocal tuner.
