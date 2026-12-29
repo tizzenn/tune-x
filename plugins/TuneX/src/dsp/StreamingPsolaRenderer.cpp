@@ -77,6 +77,9 @@ void StreamingPsolaRenderer::resetPitchTracking()
     if (!configured_)
         return;
     scheduler_.reset();
+    pendingQueue_.reset();
+    lastSynthesisSample_ = 0;
+    hasSynthesisEvent_ = false;
 }
 
 bool StreamingPsolaRenderer::processInputBlock(
