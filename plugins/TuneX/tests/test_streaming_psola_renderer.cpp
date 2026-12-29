@@ -120,8 +120,11 @@ int main()
     float renderedToneA[80]{};
     for (float& sample : dryTone) sample = -2.0f;
     std::uint64_t toneSafe = 0;
-    check(renderer.safeOutputEndExclusive(toneSafe) && toneSafe == 496,
+    check(renderer.safeOutputEndExclusive(toneSafe) && toneSafe == 336,
           "waits for source lookahead before committing the 2x output");
+    float initialToneOutput[80]{};
+    check(renderer.readOutputBlock(256, 80, dryTone, initialToneOutput),
+          "commits the first safe 2x output segment");
 
     const std::uint64_t toneMarks2[] = {160, 200};
     fillTone(toneBlock, 80, 160);
@@ -132,6 +135,8 @@ int main()
     fillTone(toneBlock, 80, 240);
     check(renderer.processInputBlock(toneBlock, 80, 240, toneMarks3, 2, 2.0f, stats),
           "maintains pitch-shift scheduling through another block");
+    check(renderer.safeOutputEndExclusive(toneSafe) && toneSafe == 496,
+          "advances the 2x output boundary after all earlier grains are ready");
 
     float renderedToneB[80]{};
     float renderedToneC[80]{};
