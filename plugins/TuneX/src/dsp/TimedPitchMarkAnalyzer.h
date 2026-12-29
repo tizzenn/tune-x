@@ -21,10 +21,10 @@ public:
 
     Result analyze(const float* input, int frameCount, float sampleRate,
                    float expectedFrequencyHz, std::uint64_t windowStartSample,
-                   std::uint64_t* absoluteMarks, int markCapacity) const;
+                   std::uint64_t* absoluteMarks, int markCapacity);
 
 private:
-    mutable int localMarks_[PitchMarkGenerator::MaxMarks]{};
+    int localMarks_[PitchMarkGenerator::MaxMarks]{};
     PitchMarkGenerator generator_;
 };
 
