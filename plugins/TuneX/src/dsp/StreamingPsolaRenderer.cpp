@@ -61,6 +61,8 @@ bool StreamingPsolaRenderer::reset(std::uint64_t firstInputSample,
     pendingQueue_.reset();
     scheduler_.reset();
     outputLatencySamples_ = outputLatencySamples;
+    expectedInputSample_ = firstInputSample;
+    hasExpectedInputSample_ = true;
     lastSynthesisSample_ = 0;
     hasSynthesisEvent_ = false;
     overlapAdd_.reset(firstInputSample + outputLatencySamples);
@@ -81,7 +83,7 @@ bool StreamingPsolaRenderer::processInputBlock(
         sourceMarkCount < 0 || (sourceMarkCount > 0 && !sourceMarks))
         return false;
 
-    if (history_.hasSamples() && firstInputSample != history_.nextSample())
+    if (!hasExpectedInputSample_ || firstInputSample != expectedInputSample_)
     {
         if (!reset(firstInputSample, outputLatencySamples_))
             return false;
@@ -89,6 +91,7 @@ bool StreamingPsolaRenderer::processInputBlock(
 
     if (!history_.write(input, sampleCount, firstInputSample))
         return false;
+    expectedInputSample_ = history_.nextSample();
 
     if (sourceMarkCount > 0)
     {
