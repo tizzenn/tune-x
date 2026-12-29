@@ -5,8 +5,8 @@
 namespace tunex
 {
 
-// Fixed-capacity FIFO for synthesis events whose source grains are not yet
-// available because their right-hand source lookahead has not arrived.
+// Fixed-capacity FIFO for PSOLA synthesis events waiting for right-hand
+// source lookahead. Event order is absolute host-output sample order.
 class PsolaPendingGrainQueue
 {
 public:
@@ -18,23 +18,34 @@ public:
         float pitchRatio = 1.0f;
     };
 
+    enum class EnqueueError
+    {
+        None,
+        InvalidStorage,
+        InvalidBatch,
+        Capacity,
+        InvalidPeriod,
+        InvalidRatio,
+        OutOfOrder
+    };
+
+    struct EnqueueResult
+    {
+        bool valid = false;
+        EnqueueError error = EnqueueError::None;
+        int index = -1;
+    };
+
     bool configure(Event* storage, int capacity);
     void reset();
-
-    // Events must arrive in nondecreasing synthesis-sample order.
     bool enqueue(const Event* events, int eventCount);
-
-    // Returns the oldest event only when its complete right-hand source grain
-    // is available at latestAvailableSourceSample (inclusive).
+    EnqueueResult enqueueDetailed(const Event* events, int eventCount);
     bool peek(Event& event) const;
     bool popReady(std::uint64_t latestAvailableSourceSample, Event& event);
-
     int size() const { return count_; }
     int capacity() const { return capacity_; }
-    bool empty() const { return count_ == 0; }
 
 private:
-    bool validEvent(const Event& event) const;
     std::uint64_t requiredLastSourceSample(const Event& event) const;
 
     Event* storage_ = nullptr;
