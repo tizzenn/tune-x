@@ -2,7 +2,7 @@
 
 Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starting with the MPC Live II.
 
-> **Project status:** MPC effect scaffold plus standalone pitch-detection and note-tracking prototypes. The plugin itself is still a transparent pass-through; pitch correction is not implemented or validated on MPC hardware.
+> **Project status:** MPC effect scaffold plus independent pitch-analysis and correction-control DSP modules. The plugin itself is still a transparent pass-through; the DSP is not connected to the audio callback and no audio pitch shifting is implemented.
 
 ## Goals
 
@@ -16,9 +16,9 @@ Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starti
 
 ## Target platform
 
-The first hardware target is the **Akai MPC Live II**, a 32-bit ARM device. The official MPC Plugin Builder SDK supports it and requires MPC OS 3.10.1 or later with External Plugin Support enabled.
+The first hardware target is the **Akai MPC Live II**, a 32-bit ARM device. The official [MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk) builds the native host-simulator target and ARM32/ARM64 plugin binaries from one C++ codebase.
 
-The project uses the official [MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk). The SDK builds the native host-simulator target and ARM plugin binaries from one C++ codebase.
+The SDK requires MPC OS 3.10.1 or later with External Plugin Support enabled.
 
 ## User interface principles
 
@@ -32,7 +32,14 @@ The preset selector and preset storage are planned but not implemented yet.
 
 ## DSP status
 
-Two standalone DSP prototypes are committed:
+The following modules are implemented independently of the MPC audio callback. They are building blocks, not yet a working vocal tuner.
+
+### Analysis scheduler
+- Fixed-size mono ring buffer; no heap allocation.
+- Default analysis window: 2048 samples (about 46.4 ms at 44.1 kHz).
+- Default hop: 512 samples (about 11.6 ms).
+- Emits the first complete window, then one window per hop.
+- Copies samples in chronological order across ring wrap.
 
 ### YIN detector
 - Fixed-capacity scratch arrays; no heap allocation in the estimator.
@@ -46,11 +53,30 @@ Two standalone DSP prototypes are committed:
 - Rejects isolated octave jumps and bridges short unvoiced gaps.
 - Releases stale pitch state after a bounded unvoiced interval.
 
-Synthetic tests cover 82.41, 110, 220, 440 and 880 Hz, a missing-fundamental harmonic signal, silence, undersized frames, isolated octave glitches, persistent octave transitions, and silence release.
+### Scale quantizer
+- Supports chromatic, major, natural minor, harmonic minor, melodic minor and custom 12-note masks.
+- Applies Key, reference tuning and Fine Tune.
+- Returns target frequency and a signed correction offset in cents.
 
-Both test programs have passed local Linux compilation and execution. GitHub Actions also completed the DSP unit-test step successfully in run 12. The full MPC SDK build and validator step is still running / not yet confirmed.
+### Correction control
+- Cents-domain one-pole smoother.
+- Strength scales correction from 0% (none) to 100% (full).
+- Speed maps exponentially to response time.
+- Musical, Melodic and Hard Tune have distinct provisional response curves; Hard Tune is fastest.
+- Positive correction raises pitch; negative correction lowers it.
 
-Neither DSP module is connected to the plugin's audio callback. Frame scheduling, performance profiling, real-vocal testing, and ARM32 measurements remain outstanding.
+The correction time ranges are starting points and still need listening tests. Humanize has deliberately not been folded into Strength; its final behaviour remains to be designed separately.
+
+## Tests and CI
+
+Synthetic tests cover:
+- YIN estimates at 82.41, 110, 220, 440 and 880 Hz, a missing-fundamental harmonic signal, silence and invalid frame sizes.
+- Note tracking through isolated octave glitches, persistent octave transitions and silence.
+- Scheduler fill, hop timing, chronological wrap and reset.
+- Scale selection, key transposition, custom scales, reference tuning and correction direction.
+- Correction smoothing, Strength, Speed and mode response ordering.
+
+GitHub Actions has passed the DSP unit-test suite and the official SDK build/validator for native, ARM32 and ARM64 targets. This verifies compilation and SDK validation, not real-time performance or operation on an MPC.
 
 ## Development principles
 
@@ -73,18 +99,17 @@ See [docs/architecture.md](docs/architecture.md) and [docs/build-and-test.md](do
 
 Committed:
 - Initial project and DSP architecture documentation.
-- MPC VST2 effect manifest.
-- Main and Advanced UI pages using the SDK's rotary knobs and switches.
+- MPC VST2 effect manifest and initial UI.
 - C++ effect entry point and parameter definitions.
 - Transparent pass-through with bypass and output gain.
-- Standalone YIN detector and note tracker with synthetic tests.
-- GitHub Actions workflow for DSP tests and SDK native/ARM builds.
+- Independent YIN detector, note tracker, analysis scheduler, scale quantizer, correction smoother and Strength/Speed correction-control stage.
+- Synthetic unit tests and GitHub Actions for DSP tests plus native/ARM builds.
 
 Not yet done:
-- Scale-aware correction engine.
-- Pitch shifting and formant processing.
-- Functional mode behaviours and preset loading.
-- Integration of the detector/tracker into the audio callback.
-- Confirmed successful SDK build, validator run, and MPC hardware testing.
+- Integration of analysis and correction modules into the audio callback.
+- A production-quality pitch-shifting algorithm and formant processing.
+- Functional mode behaviours, Humanize and preset loading/storage.
+- ARM32 runtime profiling, end-to-end latency measurement and real-vocal listening tests.
+- Installation and testing on an actual MPC Live II.
 
 The scaffold must not be treated as a usable vocal tuner yet.
