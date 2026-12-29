@@ -1,10 +1,10 @@
 {
-  "kit": "cyan",
+  "kit": "mpc-red",
+  "qlinkGroups": "rows",
   "pages": [
     {
       "name": "MAIN",
       "controls": [
-        { "param": "Mode", "widget": "knob", "overlay": "menu" },
         { "param": "Strength", "widget": "knob" },
         { "param": "Speed", "widget": "knob" },
         { "param": "Humanize", "widget": "knob" },
@@ -13,6 +13,7 @@
         { "param": "Output", "widget": "knob" },
         { "param": "Key", "widget": "knob", "overlay": "menu" },
         { "param": "Scale", "widget": "knob", "overlay": "menu" },
+        { "param": "Mode", "widget": "switch" },
         { "param": "Bypass", "widget": "switch" }
       ]
     },
