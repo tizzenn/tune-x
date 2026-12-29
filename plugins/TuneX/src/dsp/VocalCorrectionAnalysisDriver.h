@@ -77,8 +77,6 @@ private:
 
     std::uint64_t markScratch_[MaxOutputMarks]{};
     std::uint64_t expectedInputSample_ = 0;
-    float minFrequencyHz_ = 60.0f;
-    float maxFrequencyHz_ = 1200.0f;
     bool configured_ = false;
     bool initialized_ = false;
 };
