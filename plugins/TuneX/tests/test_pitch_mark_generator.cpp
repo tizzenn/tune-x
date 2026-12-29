@@ -81,6 +81,14 @@ int main()
     check(std::fabs(averagePeriod - kRate / 220.0f) < 3.0f,
           "strong second harmonic does not halve the tracked period");
 
+    for (float& sample : signal)
+        sample = -sample;
+    const auto inverted = generator.generate(
+        signal.data(), kFrames, kRate, 220.0f, marks,
+        tunex::PitchMarkGenerator::MaxMarks);
+    check(inverted.valid && inverted.markCount >= 3,
+          "inverted waveform polarity still produces a valid landmark track");
+
     std::fill(signal.begin(), signal.end(), 0.0f);
     const auto silence = generator.generate(signal.data(), kFrames, kRate,
                                             220.0f, marks, 64);
