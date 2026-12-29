@@ -92,6 +92,67 @@ int main()
     check(!renderer.readOutputBlock(288, 1, dryC, outputC),
           "refuses to commit beyond the latest safe synthesis boundary");
 
+    // Exercise the same block chain with a 2x ratio on a 200 Hz source
+    // (40 samples per cycle at 8 kHz). The rendered region should approach
+    // 400 Hz, or about 20 samples per cycle.
+    check(renderer.reset(0, 256),
+          "resets the renderer for a 2x pitch-shift signal test");
+
+    const auto fillTone = [](float* destination, int count, int first)
+    {
+        for (int i = 0; i < count; ++i)
+            destination[i] = std::sin(2.0f * 3.14159265358979323846f *
+                                      static_cast<float>(first + i) / 40.0f);
+    };
+
+    float toneBlock[80]{};
+    const std::uint64_t toneMarks0[] = {40};
+    fillTone(toneBlock, 80, 0);
+    check(renderer.processInputBlock(toneBlock, 80, 0, toneMarks0, 1, 2.0f, stats),
+          "seeds the 2x streaming pitch-shift timeline");
+
+    const std::uint64_t toneMarks1[] = {80, 120};
+    fillTone(toneBlock, 80, 80);
+    check(renderer.processInputBlock(toneBlock, 80, 80, toneMarks1, 2, 2.0f, stats),
+          "renders the first 2x synthesis events");
+
+    float dryTone[80];
+    float renderedToneA[80]{};
+    for (float& sample : dryTone) sample = -2.0f;
+    std::uint64_t toneSafe = 0;
+    check(renderer.safeOutputEndExclusive(toneSafe) && toneSafe == 496,
+          "waits for source lookahead before committing the 2x output");
+
+    const std::uint64_t toneMarks2[] = {160, 200};
+    fillTone(toneBlock, 80, 160);
+    check(renderer.processInputBlock(toneBlock, 80, 160, toneMarks2, 2, 2.0f, stats),
+          "continues 2x synthesis across the next input block");
+
+    const std::uint64_t toneMarks3[] = {240, 280};
+    fillTone(toneBlock, 80, 240);
+    check(renderer.processInputBlock(toneBlock, 80, 240, toneMarks3, 2, 2.0f, stats),
+          "maintains pitch-shift scheduling through another block");
+
+    float renderedToneB[80]{};
+    float renderedToneC[80]{};
+    for (float& sample : dryTone) sample = -2.0f;
+    check(renderer.readOutputBlock(336, 80, dryTone, renderedToneB) &&
+          renderer.readOutputBlock(416, 80, dryTone, renderedToneC),
+          "reads consecutive 2x pitch-shifted output blocks");
+
+    int positiveCrossings = 0;
+    float previous = renderedToneB[0];
+    const auto countCrossing = [&positiveCrossings, &previous](float value)
+    {
+        if (previous <= 0.0f && value > 0.0f)
+            ++positiveCrossings;
+        previous = value;
+    };
+    for (float sample : renderedToneB) countCrossing(sample);
+    for (float sample : renderedToneC) countCrossing(sample);
+    check(positiveCrossings >= 6 && positiveCrossings <= 10,
+          "2x output contains approximately twice the source cycle rate");
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
