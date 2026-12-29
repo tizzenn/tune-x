@@ -63,16 +63,31 @@ TimedPitchMarkPipeline::Output TimedPitchMarkPipeline::process(
         return output;
     }
 
+    // Only publish landmarks at or before the control frame's center.
+    // Later landmarks belong to future control frames and will be regenerated
+    // from the next overlapping window once a bracketing control point exists.
+    int eligibleCount = 0;
+    while (eligibleCount < marks.markCount &&
+           absoluteScratch_[eligibleCount] <= timing.centerSample)
+        ++eligibleCount;
+
+    output.periodSamples = marks.periodSamples;
+    output.landmarkStrength = marks.landmarkStrength;
+    if (eligibleCount == 0)
+    {
+        output.valid = true;
+        output.lastMark = stream_.lastMark();
+        return output;
+    }
+
     const auto streamed = stream_.append(
-        absoluteScratch_, marks.markCount, marks.periodSamples,
+        absoluteScratch_, eligibleCount, marks.periodSamples,
         pitch.confidence, marks.landmarkStrength, pitch.voiced,
         outputMarks, outputCapacity);
 
     output.valid = streamed.valid;
     output.requiresRendererReset = streamed.requiresReset;
     output.markCount = streamed.markCount;
-    output.periodSamples = marks.periodSamples;
-    output.landmarkStrength = marks.landmarkStrength;
     output.lastMark = streamed.lastMark;
     return output;
 }
