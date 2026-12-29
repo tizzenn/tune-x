@@ -51,6 +51,32 @@ int main()
     stage.process(dry.data(), wet.data(), out.data(), 512, sampleRate, 1.0f, settings);
     check(std::fabs(out.back() - 0.375f) < 1.0e-6f, "output gain is independent of Mix");
 
+    settings.outputGain = 1.0f;
+    settings.smoothingMs = 0.0f;
+    settings.userMix = 1.0f;
+    stage.reset(0.0f);
+    float wetEnvelope[4] = {0.0f, 0.5f, 1.0f, 0.25f};
+    float shortDry[4] = {0.25f, 0.25f, 0.25f, 0.25f};
+    float shortWet[4] = {0.75f, 0.75f, 0.75f, 0.75f};
+    float shortOut[4]{};
+    stage.processWithWetEnvelope(shortDry, shortWet, shortOut, 4,
+                                  sampleRate, wetEnvelope, settings);
+    check(std::fabs(shortOut[0] - 0.25f) < 1.0e-6f &&
+              std::fabs(shortOut[1] - 0.5f) < 1.0e-6f &&
+              std::fabs(shortOut[2] - 0.75f) < 1.0e-6f &&
+              std::fabs(shortOut[3] - 0.375f) < 1.0e-6f,
+          "per-sample wet envelope follows consonant protection within a block");
+
+    settings.bypass = true;
+    stage.reset(1.0f);
+    stage.processWithWetEnvelope(shortDry, shortWet, shortOut, 4,
+                                  sampleRate, wetEnvelope, settings);
+    bool envelopeBypassDry = true;
+    for (float sample : shortOut)
+        envelopeBypassDry = envelopeBypassDry &&
+            std::fabs(sample - 0.25f) < 1.0e-6f;
+    check(envelopeBypassDry, "per-sample wet envelope respects global bypass");
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
