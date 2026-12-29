@@ -32,7 +32,9 @@ public:
                    int sourceMarkCount,
                    float pitchRatio,
                    std::uint64_t* synthesisMarks,
-                   int synthesisCapacity);
+                   int synthesisCapacity,
+                   std::uint64_t* sourceCenters = nullptr,
+                   float* sourcePeriods = nullptr);
 
     void reset();
     double phase() const { return phase_; }
