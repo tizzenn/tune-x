@@ -8,6 +8,7 @@
 
 #include "mpc_plugin.h"
 #include "dsp/CorrectionPresetBank.h"
+#include "dsp/RealtimeVocalCorrectionEngine.h"
 
 #include <atomic>
 #include <cmath>
@@ -49,6 +50,7 @@ public:
         info.isInstrument = false;
         info.numInputs = 2;
         info.numOutputs = 2;
+        info.latencySamples = tunex::RealtimeVocalCorrectionEngine::LatencySamples;
         info.tailSamples = 0;
         return info;
     }
@@ -116,30 +118,87 @@ public:
         applyingPreset_.store(false, std::memory_order_release);
     }
 
+    void prepare(double sampleRate, int maxBlockSize) override
+    {
+        engineReady_ = std::isfinite(sampleRate) &&
+            engine_.prepare(static_cast<float>(sampleRate), maxBlockSize);
+        if (!engineReady_)
+            mpc::log("TUNE-X: realtime correction unavailable for this sample rate/block size");
+    }
+
+    void reset() override
+    {
+        if (engineReady_)
+            engineReady_ = engine_.reset();
+    }
+
     void process(mpc::ProcessContext& ctx) override
     {
-        // Temporary transparent pass-through. The pitch detector and correction
-        // engine will replace this section after the DSP modules are implemented.
-        const float* inL = ctx.inputs[0];
-        const float* inR = ctx.numInputs > 1 ? ctx.inputs[1] : ctx.inputs[0];
+        if (ctx.numOutputs < 1 || !ctx.outputs || !ctx.outputs[0] ||
+            ctx.numFrames < 1)
+            return;
+
         float* outL = ctx.outputs[0];
-        float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
+        float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : outL;
+        const float* inL = ctx.numInputs > 0 && ctx.inputs
+            ? ctx.inputs[0] : nullptr;
+        const float* inR = ctx.numInputs > 1 && ctx.inputs
+            ? ctx.inputs[1] : inL;
 
-        const bool bypass = getBool(kBypass);
-        const float gain = bypass
-            ? 1.0f
-            : std::pow(10.0f, get(kOutput) / 20.0f);
-
-        for (int i = 0; i < ctx.numFrames; ++i)
+        if (!inL)
         {
-            const float left = inL[i] * gain;
-            const float right = inR[i] * gain;
-            outL[i] = left;
-            if (ctx.numOutputs > 1)
-                outR[i] = right;
+            for (int i = 0; i < ctx.numFrames; ++i)
+            {
+                outL[i] = 0.0f;
+                if (ctx.numOutputs > 1) outR[i] = 0.0f;
+            }
+            return;
+        }
+        if (!inR) inR = inL;
+
+        tunex::VocalCorrectionAnalysisDriver::Settings analysis;
+        switch (getInt(kVocalRange))
+        {
+            case 0: analysis.minFrequencyHz = 60.0f; analysis.maxFrequencyHz = 300.0f; break;
+            case 1: analysis.minFrequencyHz = 80.0f; analysis.maxFrequencyHz = 500.0f; break;
+            case 2: analysis.minFrequencyHz = 120.0f; analysis.maxFrequencyHz = 1200.0f; break;
+            default: analysis.minFrequencyHz = 60.0f; analysis.maxFrequencyHz = 1200.0f; break;
+        }
+
+        analysis.pitch.keyRoot = getInt(kKey);
+        analysis.pitch.scale = static_cast<tunex::ScaleType>(getInt(kScale));
+        analysis.pitch.strengthPercent = get(kStrength);
+        analysis.pitch.speedPercent = get(kSpeed);
+        analysis.pitch.humanizePercent = get(kHumanize);
+        analysis.pitch.mode = static_cast<tunex::CorrectionMode>(getInt(kMode));
+        analysis.pitch.referenceHz = get(kReference);
+        analysis.pitch.fineTuneCents = get(kFineTune);
+
+        tunex::CorrectionMixStage::Settings mix;
+        const bool bypass = getBool(kBypass);
+        mix.userMix = get(kMix) * 0.01f;
+        mix.outputGain = bypass ? 1.0f : std::pow(10.0f, get(kOutput) / 20.0f);
+        mix.smoothingMs = 1.0f + get(kTransition) * 0.19f;
+        mix.bypass = bypass;
+
+        if (!engineReady_ ||
+            !engine_.process(inL, inR, ctx.numFrames, analysis, mix, outL, outR))
+        {
+            // Safe failure mode: preserve the unprocessed input. Read both
+            // channels before writing because the MPC host normally processes
+            // in-place.
+            for (int i = 0; i < ctx.numFrames; ++i)
+            {
+                const float left = inL[i];
+                const float right = inR[i];
+                outL[i] = left;
+                if (ctx.numOutputs > 1) outR[i] = right;
+            }
         }
     }
 private:
+    tunex::RealtimeVocalCorrectionEngine engine_;
+    bool engineReady_ = false;
     std::atomic<bool> applyingPreset_{false};
 };
 
