@@ -67,7 +67,8 @@ bool StreamingPsolaRenderer::reset(std::uint64_t firstInputSample,
     hasExpectedInputSample_ = true;
     lastSynthesisSample_ = 0;
     hasSynthesisEvent_ = false;
-    overlapAdd_.reset(firstInputSample + outputLatencySamples);
+    // The overlap-add ring uses host output-time indices. Wet synthesis events are shifted by outputLatencySamples_; the ring begins at the current host sample.
+    overlapAdd_.reset(firstInputSample);
     return true;
 }
 
