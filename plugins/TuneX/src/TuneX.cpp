@@ -1,10 +1,6 @@
-// TUNE-X — initial MPC effect scaffold.
-//
-/*
- * This is deliberately a transparent pass-through scaffold, NOT a pitch
- * corrector yet. It establishes the MPC effect entry point and parameter
- * contract so the project can be built and validated before DSP is added.
- */
+// TUNE-X — MPC vocal correction effect.
+// The real-time stereo analysis/PSOLA engine is connected, but remains
+// experimental until CI, ARM32 profiling and hardware listening validation.
 
 #include "mpc_plugin.h"
 #include "dsp/CorrectionPresetBank.h"
