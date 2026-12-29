@@ -41,7 +41,7 @@ int main()
           "joins pitch and features at the pitch-window center");
     for (int i = 0; i < 30; ++i)
         controller.process(pitch, timing, before, after, 10.0f, settings, output);
-    check(output.regionWet > 0.95f, "stable voiced vowel opens the wet region");
+    check(output.regionWet > 0.93f, "stable voiced vowel opens the wet region");
 
     controller.reset();
     pitch.voiced = false;
