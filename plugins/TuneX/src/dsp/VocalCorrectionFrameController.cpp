@@ -42,6 +42,7 @@ bool VocalCorrectionFrameController::process(
 
     auto synchronizedPitchSettings = pitchSettings;
     synchronizedPitchSettings.frameDurationMs = frameDurationMs;
+    synchronizedPitchSettings.pitchConfidence = pitch.confidence;
     output.pitch = pitchController_.process(pitch.frequencyHz,
                                             synchronizedPitchSettings);
     output.pitchValid = output.pitch.valid;
