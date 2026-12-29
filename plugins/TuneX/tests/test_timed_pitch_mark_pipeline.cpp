@@ -48,9 +48,12 @@ int main()
 
     auto output = pipeline.process(samples, kWindow, kRate, pitch, timing,
                                    marks, tunex::PitchMarkGenerator::MaxMarks);
-    check(output.valid && output.markCount >= 3 &&
-              marks[0] >= timing.startSample,
-          "first timed window emits absolute pitch marks");
+    bool firstMarksBeforeCenter = output.valid && output.markCount >= 3;
+    for (int i = 0; i < output.markCount; ++i)
+        firstMarksBeforeCenter = firstMarksBeforeCenter &&
+            marks[i] <= timing.centerSample;
+    check(firstMarksBeforeCenter && marks[0] >= timing.startSample,
+          "first timed window emits only absolute marks at or before its control center");
 
     const std::uint64_t lastFirst = output.lastMark;
     timing.startSample = 512;
@@ -71,8 +74,8 @@ int main()
     for (int i = 0; i < output.markCount; ++i)
         strictlyNew = strictlyNew && marks[i] > lastFirst &&
             (i == 0 || marks[i] > marks[i - 1]);
-    check(strictlyNew,
-          "overlapping timed windows emit only new increasing landmarks");
+    check(strictlyNew && output.lastMark <= timing.centerSample,
+          "overlapping windows emit only new landmarks no later than the current control center");
 
     pitch.voiced = false;
     output = pipeline.process(samples, kWindow, kRate, pitch, timing, marks, tunex::PitchMarkGenerator::MaxMarks);
