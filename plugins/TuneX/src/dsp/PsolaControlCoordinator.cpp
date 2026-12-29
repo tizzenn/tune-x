@@ -43,17 +43,25 @@ PsolaControlCoordinator::Result PsolaControlCoordinator::processInputBlock(
         return result;
     }
 
-    result.controlsAvailable = timeline.queryMany(
-        sourceMarks, sourceMarkCount, controls_, capacity_);
-
+    bool allAvailable = true;
     for (int i = 0; i < sourceMarkCount; ++i)
     {
-        ratios_[i] = result.controlsAvailable
-            ? controls_[i].pitchRatio : 1.0f;
-        wet_[i] = result.controlsAvailable
-            ? controls_[i].regionWet : 0.0f;
+        const bool available = timeline.query(sourceMarks[i], controls_[i]);
+        if (available)
+        {
+            ratios_[i] = controls_[i].pitchRatio;
+            wet_[i] = controls_[i].regionWet;
+            ++result.availableControlCount;
+        }
+        else
+        {
+            ratios_[i] = 1.0f;
+            wet_[i] = 0.0f;
+            allAvailable = false;
+        }
     }
 
+    result.controlsAvailable = allAvailable;
     result.valid = renderer.processInputBlockWithRatios(
         input, sampleCount, firstInputSample, sourceMarks,
         ratios_, sourceMarkCount, result.rendererStats);
