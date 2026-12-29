@@ -41,7 +41,7 @@ public:
                    float* controlRatios,
                    float* controlWet,
                    int controlCapacity,
-                   const Settings& settings = Settings{});
+                   const Settings& settings);
 
     bool reset(std::uint64_t firstInputSample);
 
