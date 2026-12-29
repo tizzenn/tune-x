@@ -171,6 +171,7 @@ int main()
     for (float sample : renderedToneA) countCrossing(sample);
     for (float sample : renderedToneB) countCrossing(sample);
     for (float sample : renderedToneC) countCrossing(sample);
+    std::printf("2x positive crossings: %d\\n", positiveCrossings);
     check(positiveCrossings >= 8 && positiveCrossings <= 12,
           "2x output contains approximately twice the source cycle rate");
 
