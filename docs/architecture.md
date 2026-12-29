@@ -73,7 +73,7 @@ Responsibilities:
 - Reject invalid estimates and avoid interpreting strong harmonics as the fundamental.
 - Support the expected vocal range without assuming a single fixed register.
 
-YIN is the first candidate to prototype. Compare it with alternatives using recorded and synthetic test material. Detector choice is not final until octave errors, latency, and CPU have been measured.
+A standalone YIN detector is implemented and unit-tested on synthetic signals. It is not integrated into the plugin callback, and detector suitability is not final until octave errors, latency, and CPU have been measured on representative voice and ARM32 hardware.
 
 ### Note tracker
 
@@ -104,7 +104,9 @@ Humanize controls how much natural pitch movement and vibrato is retained. Its e
 
 ### Pitch shifter
 
-The pitch shifter changes the vocal pitch by the correction amount. Candidate methods include PSOLA and a phase-vocoder approach. Neither is selected yet.
+TD-PSOLA is the first candidate being prototyped, but is not approved for production. An isolated renderer driven by supplied pitch marks now exists; automatic epoch detection, streaming, transient handling, and formant evaluation remain unimplemented. It is not connected to the plugin callback. See [the prototype status and limitations](td-psola-prototype.md).
+
+A phase-vocoder approach remains a fallback if PSOLA cannot meet quality requirements.
 
 Evaluate:
 - Audible artifacts on sustained vowels.
