@@ -118,6 +118,7 @@ public:
     {
         engineReady_ = std::isfinite(sampleRate) &&
             engine_.prepare(static_cast<float>(sampleRate), maxBlockSize);
+        setLatency(engineReady_ ? engine_.latencySamples() : 0);
         if (!engineReady_)
             mpc::log("TUNE-X: realtime correction unavailable for this sample rate/block size");
     }
