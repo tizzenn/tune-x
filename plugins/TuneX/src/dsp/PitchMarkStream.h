@@ -41,7 +41,6 @@ private:
     float minimumLandmarkStrength_ = 0.20f;
     float maximumGapPeriods_ = 2.5f;
     std::uint64_t lastMark_ = 0;
-    float lastPeriodSamples_ = 0.0f;
     bool initialized_ = false;
 };
 
