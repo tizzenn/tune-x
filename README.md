@@ -2,7 +2,7 @@
 
 Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starting with the MPC Live II.
 
-> **Project status:** MPC effect scaffold plus independent pitch-analysis and correction-control DSP modules. The plugin itself is still a transparent pass-through; the DSP is not connected to the audio callback and no audio pitch shifting is implemented.
+> **Project status:** MPC effect scaffold plus independent pitch-analysis, correction-control and experimental streaming PSOLA DSP. The plugin itself remains a transparent pass-through; none of the new pitch-shifting path is connected to the MPC audio callback.
 
 ## Goals
 
@@ -82,7 +82,7 @@ Synthetic tests cover:
 - Correction smoothing, Strength, Speed and mode response ordering.
 - Timed absolute pitch-mark analysis plus streaming PSOLA scheduling, source history, grain extraction/lookahead, pending-event queue, overlap-add normalization and a block-level renderer coordinator.
 
-**CI is not currently green.** Recent runs have exposed failures in the correction-region detector's threshold/release expectations and in the experimental offline PSOLA 2x-upshift test. The new source-history and grain-generation tests have passed in completed runs; the latest overlap-add boundary test has been corrected and is awaiting a fresh run. Do not treat this as hardware validation.
+**CI is not currently green.** Completed runs have passed the new timed-mark, streaming scheduler, source-history, grain, pending-queue, overlap-add and block-renderer tests, including a synthetic 200 Hz to 400 Hz streaming pitch-shift check. The workflow currently stops on two correction-region detector assertions (stable-vowel wet level and one-frame consonant release). A separate offline PSOLA 2x-upshift test has also failed in earlier runs. None of these tests is hardware validation.
 
 ## Development principles
 
@@ -108,12 +108,13 @@ Committed:
 - MPC VST2 effect manifest and initial UI.
 - C++ effect entry point and parameter definitions.
 - Transparent pass-through with bypass and output gain.
-- Independent YIN detector, note tracker, analysis scheduler, scale quantizer, correction smoother and Strength/Speed correction-control stage.
+- Independent YIN detector, note tracker, analysis scheduler, timed pitch-mark analyzer, scale quantizer, correction smoother and Strength/Speed correction-control stage.
+- Experimental streaming PSOLA scheduler, history, grain generator, pending queue, overlap-add buffer and block renderer.
 - Synthetic unit tests and GitHub Actions for DSP tests plus native/ARM builds.
 
 Not yet done:
 - Integration of analysis and correction modules into the audio callback.
-- A production-quality pitch-shifting algorithm and formant processing.
+- A production-quality pitch-shifting algorithm and formant processing; the current streaming PSOLA renderer is experimental and not integrated.
 - Functional mode behaviours, Humanize and preset loading/storage.
 - ARM32 runtime profiling, end-to-end latency measurement and real-vocal listening tests.
 - Installation and testing on an actual MPC Live II.
