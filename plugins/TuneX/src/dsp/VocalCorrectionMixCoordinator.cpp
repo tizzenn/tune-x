@@ -42,8 +42,9 @@ bool VocalCorrectionMixCoordinator::process(
             firstOutputSample + static_cast<std::uint64_t>(i);
         if (outputSample < controlLatencySamples)
         {
+            // The delayed dry path has not yet reached its first source
+            // sample; this leading output region is intentionally dry.
             wetScratch_[i] = 0.0f;
-            completeCoverage = false;
             continue;
         }
 
