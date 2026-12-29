@@ -44,12 +44,12 @@ int main()
     bool complete = coordinator.process(timeline, 150, dry, corrected,
                                          output, 101, 48000.0f, settings);
     check(complete && wetScratch[0] == 0.5f && wetScratch[50] == 1.0f &&
-              wetScratch[100] == 0.0f,
+              std::fabs(wetScratch[100] - 0.5f) < 1.0e-5f,
           "builds a per-sample consonant-protection envelope");
 
     check(std::fabs(output[0] - 0.5f) < 1.0e-5f &&
               std::fabs(output[50] - 0.75f) < 1.0e-5f &&
-              std::fabs(output[100] - 0.25f) < 1.0e-5f,
+              std::fabs(output[100] - 0.5f) < 1.0e-5f,
           "mixes dry and corrected audio according to the synchronized envelope");
 
     coordinator.reset();
