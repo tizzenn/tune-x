@@ -23,22 +23,64 @@ YinDetector::Result YinDetector::estimate(const float* samples,
         !std::isfinite(maxFrequency) ||
         sampleRate <= 0.0f ||
         minFrequency <= 0.0f ||
-        maxFrequency <= minFrequency)
+        maxFrequency <= minFrequency ||
+        maxFrequency >= sampleRate * 0.5f)
         return result;
 
-    double energy = 0.0;
-    for (int i = 0; i < sampleCount; ++i)
-        energy += static_cast<double>(samples[i]) * samples[i];
+    int decimation = 1;
+    if (sampleCount / 4 >= 32 && sampleRate / 4.0f > maxFrequency * 1.25f)
+        decimation = 4;
+    else if (sampleCount / 2 >= 32 &&
+             sampleRate / 2.0f > maxFrequency * 1.25f)
+        decimation = 2;
 
-    const float meanSquare = static_cast<float>(energy / sampleCount);
+    const float analysisRate = sampleRate / static_cast<float>(decimation);
+    const int analysisCount = sampleCount / decimation;
+    const float* analysisSamples = samples;
+
+    if (decimation == 4)
+    {
+        for (int i = 0; i < analysisCount; ++i)
+        {
+            const int source = i * 4;
+            decimated_[i] = 0.25f * (samples[source] + samples[source + 1] +
+                                     samples[source + 2] + samples[source + 3]);
+        }
+        analysisSamples = decimated_;
+    }
+    else if (decimation == 2)
+    {
+        for (int i = 0; i < analysisCount; ++i)
+        {
+            const int source = i * 2;
+            decimated_[i] = 0.5f * (samples[source] + samples[source + 1]);
+        }
+        analysisSamples = decimated_;
+    }
+
+    double energy = 0.0;
+    for (int i = 0; i < analysisCount; ++i)
+    {
+        if (!std::isfinite(analysisSamples[i]))
+            return result;
+        energy += static_cast<double>(analysisSamples[i]) *
+                  analysisSamples[i];
+    }
+
+    const float meanSquare = static_cast<float>(energy / analysisCount);
     if (!std::isfinite(meanSquare) || meanSquare < 1.0e-10f)
         return result;
 
-    const int tauMin = std::max(2, static_cast<int>(sampleRate / maxFrequency));
-    const int tauMax = std::min(sampleCount / 2,
-                                static_cast<int>(std::ceil(sampleRate / minFrequency)));
+    const int tauMin = std::max(
+        2, static_cast<int>(analysisRate / maxFrequency));
+    const int tauMax = std::min(
+        analysisCount / 2,
+        static_cast<int>(std::ceil(analysisRate / minFrequency)));
     if (tauMax <= tauMin || tauMax > kMaxWindowSize / 2)
         return result;
+
+    result.decimationFactor = decimation;
+    result.analysisSampleCount = analysisCount;
 
     difference_[0] = 0.0f;
     cumulativeMean_[0] = 1.0f;
@@ -46,10 +88,10 @@ YinDetector::Result YinDetector::estimate(const float* samples,
     for (int tau = 1; tau <= tauMax; ++tau)
     {
         double sum = 0.0;
-        const int limit = sampleCount - tau;
+        const int limit = analysisCount - tau;
         for (int i = 0; i < limit; ++i)
         {
-            const float delta = samples[i] - samples[i + tau];
+            const float delta = analysisSamples[i] - analysisSamples[i + tau];
             sum += static_cast<double>(delta) * delta;
         }
         difference_[tau] = static_cast<float>(sum);
@@ -106,7 +148,7 @@ YinDetector::Result YinDetector::estimate(const float* samples,
     if (!std::isfinite(betterTau) || betterTau <= 0.0f)
         return result;
 
-    result.frequencyHz = sampleRate / betterTau;
+    result.frequencyHz = analysisRate / betterTau;
     result.periodicity = cumulativeMean_[candidate];
     result.confidence = std::max(0.0f, std::min(1.0f, 1.0f - result.periodicity));
     result.voiced = std::isfinite(result.frequencyHz) &&
