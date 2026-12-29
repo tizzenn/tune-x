@@ -38,7 +38,9 @@ int main()
         const auto result = detector.estimate(signal.data(),
                                                static_cast<int>(signal.size()),
                                                kSampleRate, 70.0f, 1000.0f);
-        const bool ok = result.voiced && near(result.frequencyHz, frequency, 8.0f);
+        const bool ok = result.voiced && near(result.frequencyHz, frequency, 8.0f) &&
+                        result.decimationFactor == 4 &&
+                        result.analysisSampleCount == 511;
         std::printf("%s sine %.2f Hz -> %.2f Hz (confidence %.3f)\n",
                     ok ? "PASS" : "FAIL", frequency, result.frequencyHz, result.confidence);
         if (!ok) ++failures;
@@ -65,6 +67,43 @@ int main()
     }
 
     {
+        constexpr float lowRate = 8000.0f;
+        constexpr float highTone = 1200.0f;
+        std::vector<float> signal(2048);
+        for (int i = 0; i < static_cast<int>(signal.size()); ++i)
+            signal[static_cast<size_t>(i)] =
+                0.7f * std::sin(2.0f * kPi * highTone * i / lowRate);
+        const auto result = detector.estimate(signal.data(),
+                                               static_cast<int>(signal.size()),
+                                               lowRate, 50.0f, 1300.0f);
+        const bool ok = result.voiced && near(result.frequencyHz, highTone, 20.0f) &&
+                        result.decimationFactor == 2;
+        std::printf("%s 8 kHz decimated 1200 Hz -> %.2f Hz (factor %d)\\n",
+                    ok ? "PASS" : "FAIL", result.frequencyHz,
+                    result.decimationFactor);
+        if (!ok) ++failures;
+    }
+
+    {
+        constexpr float lowRate = 8000.0f;
+        constexpr float highTone = 1800.0f;
+        std::vector<float> signal(2048);
+        for (int i = 0; i < static_cast<int>(signal.size()); ++i)
+            signal[static_cast<size_t>(i)] =
+                0.7f * std::sin(2.0f * kPi * highTone * i / lowRate);
+        const auto result = detector.estimate(signal.data(),
+                                               static_cast<int>(signal.size()),
+                                               lowRate, 50.0f, 3000.0f);
+        const bool ok = result.voiced && near(result.frequencyHz, highTone, 20.0f) &&
+                        result.decimationFactor == 1;
+        std::printf("%s 8 kHz full-rate 1800 Hz -> %.2f Hz (factor %d)\\n",
+                    ok ? "PASS" : "FAIL", result.frequencyHz,
+                    result.decimationFactor);
+        if (!ok) ++failures;
+    }
+
+    {
+        std::vector<float> silence(2048, 0.0f);    {
         std::vector<float> silence(2048, 0.0f);
         const auto result = detector.estimate(silence.data(),
                                                static_cast<int>(silence.size()),
