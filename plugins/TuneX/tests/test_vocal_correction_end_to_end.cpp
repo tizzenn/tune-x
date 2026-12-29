@@ -162,6 +162,12 @@ int main()
                 before, after, kBlock * 1000.0f / kSampleRate,
                 regionSettings, pitchSettings, marks,
                 tunex::PitchMarkGenerator::MaxMarks);
+            std::printf("analysis center=%llu marks=%d reset=%d ratio=%.6f wet=%.6f first=%llu last=%llu\\n",
+                        static_cast<unsigned long long>(frame.controlSample),
+                        frame.markCount, frame.requiresRendererReset ? 1 : 0,
+                        frame.pitchRatio, frame.regionWet,
+                        static_cast<unsigned long long>(frame.markCount ? marks[0] : 0),
+                        static_cast<unsigned long long>(frame.markCount ? marks[frame.markCount - 1] : 0));
             check(frame.valid && frame.controlPushed,
                   "analysis frame produces synchronized pitch and region controls");
             if (!frame.valid)
