@@ -104,6 +104,14 @@ jobs:
           "$RUNNER_TEMP/test-timed-feature-aligner"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/TimedFeatureAligner.cpp \
+            plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \
+            plugins/TuneX/src/dsp/TimedAnalysisController.cpp \
+            plugins/TuneX/tests/test_timed_analysis_controller.cpp \
+            -o "$RUNNER_TEMP/test-timed-analysis-controller"
+          "$RUNNER_TEMP/test-timed-analysis-controller"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
             plugins/TuneX/tests/test_td_psola_prototype.cpp \
             -o "$RUNNER_TEMP/test-td-psola-prototype"
