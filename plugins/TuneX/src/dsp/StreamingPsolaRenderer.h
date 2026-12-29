@@ -85,6 +85,8 @@ private:
     int grainCapacity_ = 0;
 
     std::uint64_t outputLatencySamples_ = 0;
+    std::uint64_t expectedInputSample_ = 0;
+    bool hasExpectedInputSample_ = false;
     std::uint64_t lastSynthesisSample_ = 0;
     bool hasSynthesisEvent_ = false;
     bool configured_ = false;
