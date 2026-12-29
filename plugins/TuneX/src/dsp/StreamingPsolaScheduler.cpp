@@ -32,13 +32,8 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::process(
 
     if (!initialized_)
     {
-        synthesisMarks[written] = sourceMarks[0];
-        if (sourceCenters)
-        {
-            sourceCenters[written] = sourceMarks[0];
-            sourcePeriods[written] = 0.0f;
-        }
-        ++written;
+        // Seed the source timeline only. Wait for the next landmark so every
+        // emitted event has a measured source period and a renderable grain.
         previousSourceMark_ = sourceMarks[0];
         currentPitchRatio_ = pitchRatio;
         phase_ = 0.0;
