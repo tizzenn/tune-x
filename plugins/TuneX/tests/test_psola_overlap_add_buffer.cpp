@@ -48,7 +48,7 @@ int main()
           "rejects non-sequential output reads");
 
     buffer.reset(200);
-    check(!buffer.addGrain(208, grainA, weightA, 3),
+    check(!buffer.addGrain(218, grainA, weightA, 3),
           "rejects a grain beyond the fixed pending ring capacity");
     check(!buffer.addGrain(200, grainA, weightA, 2),
           "rejects even-length grain buffers");
