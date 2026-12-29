@@ -22,21 +22,27 @@ The MPC Live II uses the ARM32 library. Keep the ARM32 build as the performance 
 
 ## 3. What the current scaffold does
 
-The current C++ effect is intentionally a transparent pass-through scaffold. It establishes:
+The current C++ effect remains an intentionally transparent pass-through scaffold. It establishes:
 - VST2 effect entry point and manifest.
 - Main and Advanced parameter definitions.
 - Rotary-knob UI layout and menu controls.
-- A global bypass switch.
+- A global bypass switch and output gain.
 
-It does **not** implement pitch detection, pitch correction, formant processing, or the planned preset system. Do not treat this build as a usable vocal tuner.
+Independent DSP modules now exist for YIN pitch estimation, temporal note tracking, fixed-size analysis scheduling, scale quantization, cents-domain correction smoothing, and Strength/Speed correction control. Their synthetic tests run in CI.
+
+These modules are **not connected to the plugin's audio callback**. The plugin does not yet shift audio pitch, preserve formants, or load presets. Do not treat this build as a usable vocal tuner.
 
 ## 4. Validation sequence
 
-1. Run the SDK build and validator.
-2. Resolve all compiler and manifest/UI validation errors.
-3. Run the native host simulator and confirm transparent audio pass-through.
-4. Check parameter values, state recall, and UI pages.
-5. Only after native validation, install on the MPC for a controlled smoke test.
+1. Run the DSP unit tests.
+2. Run the SDK build and validator for native, ARM32 and ARM64.
+3. Resolve all compiler and manifest/UI validation errors.
+4. Run the native host simulator and confirm transparent audio pass-through.
+5. Check parameter values, state recall, and UI pages.
+6. Profile the detector and correction pipeline on ARM32 before callback integration.
+7. Only after native validation and real-time profiling, install on the MPC for a controlled smoke test.
+
+The current GitHub Actions workflow has passed the DSP test step and SDK build/validator for native, ARM32 and ARM64. This is a build result, not a hardware test or a real-time performance measurement.
 
 The SDK's third-party plugins run inside the MPC process and can cause audio glitches, freezes, or crashes. Save projects before testing. Remove the plugin folder from the drive if it destabilizes the MPC.
 
