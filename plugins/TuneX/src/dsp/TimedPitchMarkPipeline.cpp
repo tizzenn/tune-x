@@ -28,6 +28,8 @@ TimedPitchMarkPipeline::Output TimedPitchMarkPipeline::process(
 {
     Output output;
     if (!timing.valid || timing.endSample < timing.startSample ||
+        timing.centerSample < timing.startSample ||
+        timing.centerSample > timing.endSample ||
         timing.endSample - timing.startSample + 1 !=
             static_cast<std::uint64_t>(windowSize) ||
         windowSize < 16 || windowSize > PitchMarkGenerator::MaxFrames ||
