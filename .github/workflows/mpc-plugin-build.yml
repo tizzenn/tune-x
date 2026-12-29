@@ -23,13 +23,20 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run YIN detector tests
+      - name: Run DSP unit tests
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/YinDetector.cpp \
+            plugins/TuneX/src/dsp/NoteTracker.cpp \
             plugins/TuneX/tests/test_yin.cpp \
             -o "$RUNNER_TEMP/test-yin"
           "$RUNNER_TEMP/test-yin"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/NoteTracker.cpp \
+            plugins/TuneX/tests/test_note_tracker.cpp \
+            -o "$RUNNER_TEMP/test-note-tracker"
+          "$RUNNER_TEMP/test-note-tracker"
 
       - name: Check out MPC Plugin Builder SDK
         run: |
