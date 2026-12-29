@@ -77,8 +77,8 @@ int main()
                                                static_cast<int>(signal.size()),
                                                lowRate, 50.0f, 1300.0f);
         const bool ok = result.voiced && near(result.frequencyHz, highTone, 20.0f) &&
-                        result.decimationFactor == 2;
-        std::printf("%s 8 kHz decimated 1200 Hz -> %.2f Hz (factor %d)\\n",
+                        result.decimationFactor == 1;
+        std::printf("%s 8 kHz full-rate 1200 Hz -> %.2f Hz (factor %d)\\n",
                     ok ? "PASS" : "FAIL", result.frequencyHz,
                     result.decimationFactor);
         if (!ok) ++failures;
