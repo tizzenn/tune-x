@@ -80,8 +80,7 @@ int main()
             if (frame.analysisFrames > 0)
             {
                 tunex::PitchRatioTimeline::Control control;
-                const std::uint64_t centre = static_cast<std::uint64_t>(first + blockSize - 1) -
-                    (static_cast<std::uint64_t>(first + blockSize - 1) % 512u) - 1024u + 1023u;
+                const std::uint64_t centre = static_cast<std::uint64_t>(first + blockSize - 1) - 1024u;
                 if (driver.timeline().query(centre, control))
                     std::printf("pure-tone control centre=%llu ratio=%.6f wet=%.6f marks=%d reset=%d\\n",
                         static_cast<unsigned long long>(centre), control.pitchRatio,
