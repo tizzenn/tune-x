@@ -18,6 +18,7 @@ int main()
     float overlapWeights[256]{};
     std::uint64_t overlapTags[256]{};
     tunex::PsolaPendingGrainQueue::Event queueStorage[32]{};
+    tunex::PsolaPendingGrainQueue::Event eventScratch[64]{};
     std::uint64_t synthesisMarks[64]{};
     std::uint64_t sourceCenters[64]{};
     float sourcePeriods[64]{};
@@ -27,7 +28,7 @@ int main()
     tunex::StreamingPsolaRenderer renderer;
     check(renderer.configure(historyStorage, 512,
                              overlapSamples, overlapWeights, overlapTags, 256,
-                             queueStorage, 32,
+                             queueStorage, 32, eventScratch,
                              synthesisMarks, sourceCenters, sourcePeriods, 64,
                              grainSamples, grainWeights, 257),
           "configures the complete streaming PSOLA block chain");
@@ -38,7 +39,7 @@ int main()
     for (int i = 0; i < 128; ++i)
         inputA[i] = std::sin(2.0f * 3.14159265358979323846f *
                              static_cast<float>(i) / 40.0f);
-    const int marksA[] = {40, 80, 120};
+    const std::uint64_t marksA[] = {40, 80, 120};
     tunex::StreamingPsolaRenderer::Stats stats;
     check(renderer.processInputBlock(inputA, 128, 0, marksA, 3, 1.0f, stats) &&
           stats.renderedGrains == 1 && renderer.pendingEventCount() == 1,
@@ -61,7 +62,7 @@ int main()
     for (int i = 0; i < 64; ++i)
         inputB[i] = std::sin(2.0f * 3.14159265358979323846f *
                              static_cast<float>(128 + i) / 40.0f);
-    const int marksB[] = {160};
+    const std::uint64_t marksB[] = {160};
     check(renderer.processInputBlock(inputB, 64, 128, marksB, 1, 1.0f, stats) &&
           stats.renderedGrains == 1,
           "renders the queued grain after its future source samples arrive");
