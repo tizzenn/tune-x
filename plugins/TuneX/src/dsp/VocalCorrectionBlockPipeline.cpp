@@ -80,6 +80,8 @@ bool VocalCorrectionBlockPipeline::resetRendererAt(
                          static_cast<std::uint64_t>(wetLatencySamples_)))
         return false;
     mixCoordinator_.reset();
+    expectedInputSample_ = firstInputSample;
+    timelineReady_ = true;
     return true;
 }
 
