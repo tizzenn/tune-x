@@ -274,6 +274,23 @@ jobs:
           "$RUNNER_TEMP/test-latency-aligned-vocal-mix-stage"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/PsolaAudioHistory.cpp \
+            plugins/TuneX/src/dsp/PsolaGrainGenerator.cpp \
+            plugins/TuneX/src/dsp/PsolaOverlapAddBuffer.cpp \
+            plugins/TuneX/src/dsp/PsolaPendingGrainQueue.cpp \
+            plugins/TuneX/src/dsp/StreamingPsolaScheduler.cpp \
+            plugins/TuneX/src/dsp/StreamingPsolaRenderer.cpp \
+            plugins/TuneX/src/dsp/PitchRatioTimeline.cpp \
+            plugins/TuneX/src/dsp/PsolaControlCoordinator.cpp \
+            plugins/TuneX/src/dsp/DryDelayLine.cpp \
+            plugins/TuneX/src/dsp/CorrectionMixStage.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionMixCoordinator.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionBlockPipeline.cpp \
+            plugins/TuneX/tests/test_vocal_correction_block_pipeline.cpp \
+            -o "$RUNNER_TEMP/test-vocal-correction-block-pipeline"
+          "$RUNNER_TEMP/test-vocal-correction-block-pipeline"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
             plugins/TuneX/tests/test_td_psola_prototype.cpp \
             -o "$RUNNER_TEMP/test-td-psola-prototype"
