@@ -22,6 +22,14 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Run YIN detector tests
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/YinDetector.cpp \
+            plugins/TuneX/tests/test_yin.cpp \
+            -o "$RUNNER_TEMP/test-yin"
+          "$RUNNER_TEMP/test-yin"
+
       - name: Check out MPC Plugin Builder SDK
         run: |
           git clone --depth 1 https://github.com/inmusic-software/mpc-plugin-builder-sdk.git "$RUNNER_TEMP/mpc-plugin-builder-sdk"
