@@ -57,7 +57,7 @@ int main()
     check(!timeline.queryMany(unorderedQueries, 2, controls, 4),
           "batch query rejects unordered timestamps");
 
-    check(!timeline.push(500, 0.0f, 0.5f),    check(!timeline.push(500, 0.0f, 0.5f),
+    check(!timeline.push(500, 0.0f, 0.5f),
           "rejects zero pitch ratio");
     check(!timeline.push(500, 1.0f, 1.5f),
           "rejects wet amounts outside unit interval");
