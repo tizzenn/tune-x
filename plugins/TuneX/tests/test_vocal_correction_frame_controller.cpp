@@ -76,6 +76,24 @@ int main()
     check(ok && output.regionWet < 0.20f,
           "consonant protection rapidly reduces wet permission");
 
+    controller.reset();
+    timing.valid = true;
+    pitch.voiced = true;
+    pitch.confidence = 0.98f;
+    before.highFrequencyRatio = 0.1f;
+    after.highFrequencyRatio = 0.1f;
+    before.transientStrength = 0.05f;
+    after.transientStrength = 0.05f;
+    pitchSettings.mode = tunex::CorrectionMode::Musical;
+    pitchSettings.speedPercent = 0.0f;
+    pitchSettings.frameDurationMs = 1.0f;
+    ok = controller.process(pitch, timing, before, after, 10.0f,
+                            regionSettings, pitchSettings, output);
+    check(ok && output.pitchValid &&
+              output.pitch.correctionCents > 2.5f &&
+              output.pitch.correctionCents < 5.0f,
+          "uses actual analysis-frame duration for pitch smoothing");
+
     timing.valid = false;
     ok = controller.process(pitch, timing, before, after, 10.0f,
                             regionSettings, pitchSettings, output);
