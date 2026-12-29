@@ -7,7 +7,9 @@
  */
 
 #include "mpc_plugin.h"
+#include "dsp/CorrectionPresetBank.h"
 
+#include <atomic>
 #include <cmath>
 
 class TuneX : public mpc::Plugin
@@ -16,6 +18,7 @@ public:
     enum Params
     {
         kMode,
+        kPreset,
         kStrength,
         kSpeed,
         kHumanize,
@@ -56,10 +59,13 @@ public:
 
         addParam(choiceParam("mode", "Mode",
             {"Musical", "Melodic", "Hard Tune"}, 0));
+        addParam(choiceParam("preset", "Preset",
+            {"Natural", "Tight", "Strong", "Extreme", "Robot"}, 0));
 
-        addParam(floatParam("strength", "Strength", 0.0f, 100.0f, 85.0f, "%", 0));
-        addParam(floatParam("speed", "Speed", 0.0f, 100.0f, 20.0f, "%", 0));
-        addParam(floatParam("humanize", "Humanize", 0.0f, 100.0f, 15.0f, "%", 0));
+        // Musical/Natural factory defaults from CorrectionPresetBank.
+        addParam(floatParam("strength", "Strength", 0.0f, 100.0f, 55.0f, "%", 0));
+        addParam(floatParam("speed", "Speed", 0.0f, 100.0f, 25.0f, "%", 0));
+        addParam(floatParam("humanize", "Humanize", 0.0f, 100.0f, 75.0f, "%", 0));
 
         // 50% is the neutral point for the eventual formant-preservation control.
         addParam(floatParam("formant", "Formant", 0.0f, 100.0f, 50.0f, "%", 0));
@@ -86,6 +92,30 @@ public:
             mpc::log("TUNE-X: parameter count mismatch");
     }
 
+    void parameterChanged(int index, float plainValue) override
+    {
+        (void)plainValue;
+        if (index != kMode && index != kPreset)
+            return;
+
+        bool expected = false;
+        if (!applyingPreset_.compare_exchange_strong(
+                expected, true, std::memory_order_acq_rel))
+            return;
+
+        tunex::CorrectionPresetBank::Values values;
+        const auto mode = static_cast<tunex::CorrectionMode>(getInt(kMode));
+        const auto preset = static_cast<tunex::CorrectionPreset>(getInt(kPreset));
+        if (tunex::CorrectionPresetBank::get(mode, preset, values))
+        {
+            set(kStrength, values.strengthPercent);
+            set(kSpeed, values.speedPercent);
+            set(kHumanize, values.humanizePercent);
+        }
+
+        applyingPreset_.store(false, std::memory_order_release);
+    }
+
     void process(mpc::ProcessContext& ctx) override
     {
         // Temporary transparent pass-through. The pitch detector and correction
@@ -109,6 +139,8 @@ public:
                 outR[i] = right;
         }
     }
+private:
+    std::atomic<bool> applyingPreset_{false};
 };
 
 MPC_PLUGIN_ENTRY(TuneX)
