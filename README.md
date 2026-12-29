@@ -22,7 +22,7 @@ The SDK requires MPC OS 3.10.1 or later with External Plugin Support enabled.
 
 ## User interface principles
 
-- Main page: Mode, Strength, Speed, Humanize, Formant, Mix, Output, Key, Scale, and Bypass.
+- Main page: Mode, Preset, Strength, Speed, Humanize, Formant, Mix, Output, Key, Scale, and Bypass.
 - Percentage-based parameters use rotary knobs rather than slider bars.
 - Advanced page: detection, tracking, transition, vibrato, vocal range, reference tuning, fine tuning, and detailed formant controls.
 - The Mode and Preset selectors are implemented independently; selecting a preset applies its starting values without changing Mode.
@@ -82,7 +82,7 @@ Synthetic tests cover:
 - Correction smoothing, Strength, Speed and mode response ordering.
 - Timed absolute pitch-mark analysis plus streaming PSOLA scheduling, source history, grain extraction/lookahead, pending-event queue, overlap-add normalization and a block-level renderer coordinator.
 
-The gating workflow runs the DSP unit tests, the synthetic analysis-to-audio correction test, the stereo-linked real-time engine test, the official SDK native/ARM32/ARM64 builds and the MPC host-simulator check. The older offline PSOLA prototype test is retained as a non-blocking diagnostic because it still has known pitch-accuracy failures. The new real-time wrapper shares pitch/region analysis across stereo channels, renders each channel independently, and declares 2048 samples of latency. Synthetic tests are not real-vocal or hardware validation.
+The gating workflow runs the DSP unit tests, the synthetic analysis-to-audio correction test, the stereo-linked real-time engine test, the official SDK native/ARM32/ARM64 builds and the MPC host-simulator check. The older offline PSOLA prototype tests remain in the repository but are excluded from gating CI because they still have known pitch-accuracy failures. The new real-time wrapper shares pitch/region analysis across stereo channels, renders each channel independently, and declares 2048 samples of latency. Synthetic tests are not real-vocal or hardware validation.
 
 ## Development principles
 
