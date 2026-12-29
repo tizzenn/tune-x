@@ -87,8 +87,9 @@ ScaleQuantizer::Result ScaleQuantizer::quantize(float inputFrequencyHz,
         return result;
 
     result.targetFrequencyHz = static_cast<float>(targetHz);
+    // Positive means the input must be raised; negative means it must be lowered.
     result.centsToTarget = static_cast<float>(
-        kCentsPerOctave * std::log2(static_cast<double>(inputFrequencyHz) / targetHz));
+        kCentsPerOctave * std::log2(targetHz / static_cast<double>(inputFrequencyHz)));
     result.targetSemitoneFromC0 = best;
     result.valid = true;
     return result;
