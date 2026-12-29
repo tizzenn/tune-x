@@ -35,7 +35,7 @@ TUNE-X is designed to be the first insert on the vocal track, before EQ, de-essi
 
 ## DSP status
 
-The following modules are implemented independently of the MPC audio callback. They are building blocks, not yet a working vocal tuner.
+The following modules form the current real-time analysis and correction path. They are connected to the MPC callback, but remain experimental and require ARM32 profiling and real-vocal listening tests.
 
 ### Analysis scheduler
 - Fixed-size mono ring buffer; no heap allocation.
