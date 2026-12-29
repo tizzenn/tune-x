@@ -54,7 +54,9 @@ int main()
               std::fabs(controls[2].pitchRatio - std::sqrt(0.75f)) < 1.0e-4f,
           "batch query interpolates sorted source-mark timestamps");
     const std::uint64_t unorderedQueries[] = {300, 250};
-    check(!timeline.queryMany(unorderedQueries, 2, controls, 4),
+    controls[0].pitchRatio = 42.0f;
+    check(!timeline.queryMany(unorderedQueries, 2, controls, 4) &&
+              controls[0].pitchRatio == 42.0f,
           "batch query rejects unordered timestamps");
 
     float wetEnvelope[201]{};
@@ -63,8 +65,10 @@ int main()
               std::fabs(wetEnvelope[100] - 0.25f) < 1.0e-5f &&
               std::fabs(wetEnvelope[200] - 0.75f) < 1.0e-5f,
           "queries a per-sample wet envelope across a complete host block");
+    wetEnvelope[0] = 42.0f;
     check(!timeline.queryWetEnvelope(199, 3, wetEnvelope, 201) &&
-              !timeline.queryWetEnvelope(399, 3, wetEnvelope, 201),
+              !timeline.queryWetEnvelope(399, 3, wetEnvelope, 201) &&
+              wetEnvelope[0] == 42.0f,
           "wet envelope rejects blocks outside retained control history");
 
     check(!timeline.push(500, 0.0f, 0.5f),    check(!timeline.push(500, 0.0f, 0.5f),
