@@ -175,7 +175,20 @@ int main()
     check(positiveCrossings >= 8 && positiveCrossings <= 12,
           "2x output contains approximately twice the source cycle rate");
 
-    // Exercise renderer wiring for per-event ratios with a fresh timeline.
+    check(renderer.reset(0, 128),
+          "resets renderer before pitch-tracking gap test");
+    check(renderer.processInputBlock(inputA, 128, 0, marksA, 3, 1.0f, stats) &&
+              renderer.pendingEventCount() > 0,
+          "creates pending grains before a simulated unvoiced gap");
+    renderer.resetPitchTracking();
+    check(renderer.pendingEventCount() == 0 &&
+              renderer.nextOutputSample() == 0 &&
+              renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 128,
+          "pitch-tracking reset flushes stale grains but preserves host output timeline");
+    check(renderer.processInputBlock(inputB, 64, 128, marksB, 1, 1.0f, stats),
+          "resumes input history after pitch-tracking-only reset");
+
+    // Exercise renderer wiring for per-event ratios with a fresh timeline.    // Exercise renderer wiring for per-event ratios with a fresh timeline.
     check(renderer.reset(0, 128),
           "resets renderer for per-event ratio scheduling");
     float varyingInput[128]{};
