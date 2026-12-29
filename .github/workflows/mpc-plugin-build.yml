@@ -329,7 +329,7 @@ jobs:
             plugins/TuneX/src/dsp/NoteTracker.cpp \
             plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
             plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
-            plugins/TuneX/src/dsp/CorrectionPresetBank.cpp \
+            plugins/TuneX/src/CorrectionPresetBank.cpp \
             plugins/TuneX/tests/test_correction_preset_bank.cpp \
             -o "$RUNNER_TEMP/test-correction-preset-bank"
           "$RUNNER_TEMP/test-correction-preset-bank"
