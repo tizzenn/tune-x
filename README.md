@@ -25,10 +25,8 @@ The SDK requires MPC OS 3.10.1 or later with External Plugin Support enabled.
 - Main page: Mode, Strength, Speed, Humanize, Formant, Mix, Output, Key, Scale, and Bypass.
 - Percentage-based parameters use rotary knobs rather than slider bars.
 - Advanced page: detection, tracking, transition, vibrato, vocal range, reference tuning, fine tuning, and detailed formant controls.
-- Presets will load parameter values without changing the selected Mode.
-- Editing a preset will mark it as modified; factory presets will never be overwritten by user presets.
-
-The preset selector and preset storage are planned but not implemented yet.
+- The Mode and Preset selectors are implemented independently; selecting a preset applies its starting values without changing Mode.
+- The 15 factory combinations update Strength, Speed and Humanize. User preset editing, modified-state tracking and persistent user preset storage are not implemented yet.
 
 
 ### First-insert vocal-chain role
@@ -51,6 +49,7 @@ The following modules are implemented independently of the MPC audio callback. T
 - Configurable minimum/maximum frequency and threshold.
 - Frequency estimate, periodicity, confidence, and voiced/unvoiced result.
 - Parabolic interpolation around the selected period.
+- Range-aware factor-4/factor-2 low-pass decimation when the requested maximum pitch retains at least eight samples per cycle; otherwise full-rate analysis is used.
 
 ### Note tracker
 - Smooths small pitch movements in log-frequency space.
@@ -68,9 +67,10 @@ The following modules are implemented independently of the MPC audio callback. T
 - Strength scales correction from 0% (none) to 100% (full).
 - Speed maps exponentially to response time.
 - Musical, Melodic and Hard Tune have distinct provisional response curves; Hard Tune is fastest.
+- Humanize independently preserves fast residual pitch movement around the stabilized note; 0% removes it and 100% retains it.
 - Positive correction raises pitch; negative correction lowers it.
 
-The correction time ranges are starting points and still need listening tests. Humanize has deliberately not been folded into Strength; its final behaviour remains to be designed separately.
+The correction time ranges and Humanize response are starting points and still need listening tests on real vocal material.
 
 ## Tests and CI
 
@@ -82,7 +82,7 @@ Synthetic tests cover:
 - Correction smoothing, Strength, Speed and mode response ordering.
 - Timed absolute pitch-mark analysis plus streaming PSOLA scheduling, source history, grain extraction/lookahead, pending-event queue, overlap-add normalization and a block-level renderer coordinator.
 
-**CI is not currently green.** Completed runs have passed the new timed-mark, streaming scheduler, source-history, grain, pending-queue, overlap-add and block-renderer tests, including a synthetic 200 Hz to 400 Hz streaming pitch-shift check. The workflow currently stops on two correction-region detector assertions (stable-vowel wet level and one-frame consonant release). A separate offline PSOLA 2x-upshift test has also failed in earlier runs. None of these tests is hardware validation.
+The gating workflow runs the DSP unit tests, the synthetic analysis-to-audio correction test, the official SDK native/ARM32/ARM64 builds and the MPC host-simulator check. The older offline PSOLA prototype tests are no longer gating; their unresolved limitations are recorded in [docs/experimental-psola.md](docs/experimental-psola.md). A synthetic end-to-end test now exercises the timed analysis front end, pitch correction controls, streaming PSOLA, latency-aligned dry/wet mixing and shifts a 210 Hz input toward 220 Hz. This is not real-vocal or hardware validation.
 
 ## Development principles
 
@@ -108,14 +108,15 @@ Committed:
 - MPC VST2 effect manifest and initial UI.
 - C++ effect entry point and parameter definitions.
 - Transparent pass-through with bypass and output gain.
-- Independent YIN detector, note tracker, analysis scheduler, timed pitch-mark analyzer, scale quantizer, correction smoother and Strength/Speed correction-control stage.
-- Experimental streaming PSOLA scheduler, history, grain generator, pending queue, overlap-add buffer and block renderer.
+- Independent YIN detector with range-aware decimation, note tracker, sample-driven analysis driver, timed feature alignment, correction-region protection, scale quantizer, correction smoother and Strength/Speed/Humanize correction-control stage.
+- Experimental streaming PSOLA scheduler, history, grain generator, pending queue, overlap-add buffer, latency-aligned block pipeline and synthetic end-to-end analysis-to-audio path.
+- Independent Mode/Preset selectors and 15 factory preset combinations.
 - Synthetic unit tests and GitHub Actions for DSP tests plus native/ARM builds.
 
 Not yet done:
-- Integration of analysis and correction modules into the audio callback.
-- A production-quality pitch-shifting algorithm and formant processing; the current streaming PSOLA renderer is experimental and not integrated.
-- Functional mode behaviours, Humanize and preset loading/storage.
+- Integration of analysis and correction modules into the MPC audio callback.
+- Production-quality pitch shifting and formant processing; the current streaming PSOLA renderer is experimental and not integrated.
+- Functional mode-specific audio behaviours, preset editing and persistent user preset storage.
 - ARM32 runtime profiling, end-to-end latency measurement and real-vocal listening tests.
 - Installation and testing on an actual MPC Live II.
 
