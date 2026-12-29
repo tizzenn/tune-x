@@ -120,7 +120,9 @@ int main()
     float renderedToneA[80]{};
     for (float& sample : dryTone) sample = -2.0f;
     std::uint64_t toneSafe = 0;
-    check(renderer.safeOutputEndExclusive(toneSafe) && toneSafe == 336,
+    const bool toneSafeValid = renderer.safeOutputEndExclusive(toneSafe);
+    std::printf("DEBUG tone safe valid=%d sample=%llu pending=%d next=%llu\\n", toneSafeValid ? 1 : 0, static_cast<unsigned long long>(toneSafe), renderer.pendingEventCount(), static_cast<unsigned long long>(renderer.nextOutputSample()));
+    check(toneSafeValid && toneSafe == 336,
           "waits for source lookahead before committing the 2x output");
     float initialToneOutput[80]{};
     check(renderer.readOutputBlock(256, 80, dryTone, initialToneOutput),
