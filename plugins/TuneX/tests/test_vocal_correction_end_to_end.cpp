@@ -172,6 +172,9 @@ int main()
                   "analysis frame produces synchronized pitch and region controls");
             if (!frame.valid)
                 break;
+            if (frame.requiresRendererReset)
+                check(audio.resetRendererAt(blockStart),
+                      "resets PSOLA history after an analysis discontinuity");
             markCount = frame.markCount;
             ++analyzedFrames;
         }
