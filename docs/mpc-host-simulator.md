@@ -14,15 +14,15 @@ ln -s /path/to/tune-x/plugins/TuneX plugins/TuneX
 python3 tools/build.py plugins/TuneX --verbose
 ```
 
-Replace `/path/to/tune-x` with the local checkout path. The SDK build produces the native Linux plugin and runs `tools/host-sim/host_sim` against it as part of the build/validation flow. It also builds the MPC ARM32 and ARM64 targets.
+Replace `/path/to/tune-x` with the local checkout path. The SDK build produces the native Linux plugin, builds the simulator into `.sdk-tools/host_sim`, and performs a parameter dump. It also builds the MPC ARM32 and ARM64 targets. The full simulator test is a separate command, shown below.
 
 To run the simulator manually after a successful native build:
 
 ```sh
-tools/host-sim/host_sim plugins/TuneX/build/native/TuneX.so test --seconds 4 --sr 44100 --block 128 --wav /tmp/tune-x-host-test.wav
+../.sdk-tools/host_sim plugins/TuneX/build/native/tune-x.so test --seconds 4 --sr 44100 --block 128 --wav /tmp/tune-x-host-test.wav
 ```
 
-The exact native output path is printed by `tools/build.py`; use that path if it differs from the example above. The WAV can be opened in any audio editor for listening tests.
+The default native library name is `tune-x.so` from the `TUNE-X` manifest slug. Run the command from the SDK checkout root. The WAV can be opened in any audio editor for listening tests.
 
 ## What this proves — and what it does not
 
