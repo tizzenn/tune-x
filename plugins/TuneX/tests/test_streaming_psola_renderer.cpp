@@ -35,7 +35,7 @@ int main()
                              grainSamples, grainWeights, 257),
           "configures the complete streaming PSOLA block chain");
     check(renderer.reset(0, 128),
-          "sets an explicit output latency and absolute timeline");
+          "starts the output ring at host time and applies latency to wet events");
 
     float inputA[128]{};
     for (int i = 0; i < 128; ++i)
@@ -50,15 +50,13 @@ int main()
     std::uint64_t safeEnd = 0;
     check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 208,
           "holds output at the earliest pending grain boundary");
-    float dryA[80];
-    float outputA[80]{};
-    for (float& sample : dryA) sample = -1.0f;
-    check(renderer.readOutputBlock(128, 80, dryA, outputA),
-          "reads only the output range known to be safe");
-    bool hasWet = false;
-    for (float sample : outputA)
-        hasWet = hasWet || sample != -1.0f;
-    check(hasWet, "overlap-add output contains the rendered grain");
+
+    float dry[80];
+    float output[80]{};
+    for (float& sample : dry) sample = -1.0f;
+    check(renderer.readOutputBlock(0, 80, dry, output) &&
+          renderer.readOutputBlock(80, 80, dry, output),
+          "commits initial host-time output blocks in sequence");
 
     float inputB[64]{};
     for (int i = 0; i < 64; ++i)
@@ -71,11 +69,18 @@ int main()
     check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 248,
           "advances the safe boundary without crossing the next pending grain");
 
-    float dryB[40];
-    float outputB[40]{};
-    for (float& sample : dryB) sample = -1.0f;
-    check(renderer.readOutputBlock(208, 40, dryB, outputB),
-          "commits the next contiguous output block");
+    float wetSegment[48]{};
+    for (float& sample : dry) sample = -1.0f;
+    check(renderer.readOutputBlock(160, 48, dry, wetSegment),
+          "commits the first latency-shifted PSOLA grain segment");
+    bool hasWet = false;
+    for (float sample : wetSegment)
+        hasWet = hasWet || sample != -1.0f;
+    check(hasWet, "overlap-add output contains the rendered grain at host output time");
+
+    float tailSegment[40]{};
+    check(renderer.readOutputBlock(208, 40, dry, tailSegment),
+          "commits the remaining samples of the first rendered grain");
 
     float inputC[32]{};
     for (int i = 0; i < 32; ++i)
@@ -84,14 +89,13 @@ int main()
     check(renderer.processInputBlock(inputC, 32, 192, nullptr, 0, 1.0f, stats) &&
           stats.renderedGrains == 1 && renderer.pendingEventCount() == 0,
           "drains the final pending grain when lookahead becomes available");
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 288,
+          "exposes the next safe host-time output boundary");
 
-    float dryC[40];
-    float outputC[40]{};
-    for (float& sample : dryC) sample = -1.0f;
-    check(renderer.readOutputBlock(248, 40, dryC, outputC),
+    float finalSegment[40]{};
+    check(renderer.readOutputBlock(248, 40, dry, finalSegment),
           "commits output after all known grains have been rendered");
-
-    check(!renderer.readOutputBlock(288, 1, dryC, outputC),
+    check(!renderer.readOutputBlock(288, 1, dry, output),
           "refuses to commit beyond the latest safe synthesis boundary");
 
     // Exercise the same block chain with a 2x ratio on a 200 Hz source
@@ -112,52 +116,60 @@ int main()
     fillTone(toneBlock, 80, 0);
     check(renderer.processInputBlock(toneBlock, 80, 0, toneMarks0, 1, 2.0f, stats),
           "seeds the 2x streaming pitch-shift timeline");
+    float dryTone[80];
+    float toneOutput[80]{};
+    for (float& sample : dryTone) sample = -2.0f;
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 80 &&
+          renderer.readOutputBlock(0, 80, dryTone, toneOutput),
+          "commits dry startup samples while waiting for the first synthesis event");
 
     const std::uint64_t toneMarks1[] = {80, 120};
     fillTone(toneBlock, 80, 80);
     check(renderer.processInputBlock(toneBlock, 80, 80, toneMarks1, 2, 2.0f, stats),
           "renders the first 2x synthesis events");
-
-    float dryTone[80];
-    float renderedToneA[80]{};
-    for (float& sample : dryTone) sample = -2.0f;
-    std::uint64_t toneSafe = 0;
-    check(renderer.safeOutputEndExclusive(toneSafe) && toneSafe == 336,
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 356,
           "waits for source lookahead before committing the 2x output");
-    float initialToneOutput[80]{};
-    check(renderer.readOutputBlock(256, 80, dryTone, initialToneOutput),
-          "commits the first safe 2x output segment");
+    check(renderer.readOutputBlock(80, 80, dryTone, toneOutput) &&
+          renderer.readOutputBlock(160, 80, dryTone, toneOutput) &&
+          renderer.readOutputBlock(240, 80, dryTone, toneOutput),
+          "commits consecutive host-time blocks up to the safe 2x boundary");
 
     const std::uint64_t toneMarks2[] = {160, 200};
     fillTone(toneBlock, 80, 160);
     check(renderer.processInputBlock(toneBlock, 80, 160, toneMarks2, 2, 2.0f, stats),
           "continues 2x synthesis across the next input block");
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 436,
+          "advances the 2x output boundary after the next grain lookahead");
+
+    float renderedToneA[80]{};
+    check(renderer.readOutputBlock(320, 80, dryTone, renderedToneA),
+          "reads the first continuous 2x pitch-shifted segment");
 
     const std::uint64_t toneMarks3[] = {240, 280};
     fillTone(toneBlock, 80, 240);
-    check(renderer.processInputBlock(toneBlock, 80, 240, toneMarks3, 2, 2.0f, stats),
+    check(renderer.processInputBlock(toneBlock, 80, toneMarks3, 2, 2.0f, stats),
           "maintains pitch-shift scheduling through another block");
-    check(renderer.safeOutputEndExclusive(toneSafe) && toneSafe == 496,
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 496,
           "advances the 2x output boundary after all earlier grains are ready");
 
     float renderedToneB[80]{};
-    float renderedToneC[80]{};
-    for (float& sample : dryTone) sample = -2.0f;
-    check(renderer.readOutputBlock(336, 80, dryTone, renderedToneB) &&
-          renderer.readOutputBlock(416, 80, dryTone, renderedToneC),
-          "reads consecutive 2x pitch-shifted output blocks");
+    float renderedToneC[16]{};
+    check(renderer.readOutputBlock(400, 80, dryTone, renderedToneB) &&
+          renderer.readOutputBlock(480, 16, dryTone, renderedToneC),
+          "reads the remaining consecutive 2x pitch-shifted output blocks");
 
     int positiveCrossings = 0;
-    float previous = renderedToneB[0];
+    float previous = renderedToneA[0];
     const auto countCrossing = [&positiveCrossings, &previous](float value)
     {
         if (previous <= 0.0f && value > 0.0f)
             ++positiveCrossings;
         previous = value;
     };
+    for (float sample : renderedToneA) countCrossing(sample);
     for (float sample : renderedToneB) countCrossing(sample);
     for (float sample : renderedToneC) countCrossing(sample);
-    check(positiveCrossings >= 6 && positiveCrossings <= 10,
+    check(positiveCrossings >= 10 && positiveCrossings <= 15,
           "2x output contains approximately twice the source cycle rate");
 
     // Exercise renderer wiring for per-event ratios with a fresh timeline.
