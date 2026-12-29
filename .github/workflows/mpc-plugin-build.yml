@@ -199,6 +199,20 @@ jobs:
           "$RUNNER_TEMP/test-timed-analysis-controller"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/TimedFeatureAligner.cpp \
+            plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \
+            plugins/TuneX/src/dsp/TimedAnalysisController.cpp \
+            plugins/TuneX/src/dsp/ScaleQuantizer.cpp \
+            plugins/TuneX/src/dsp/CorrectionSmoother.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionEngine.cpp \
+            plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionFrameController.cpp \
+            plugins/TuneX/tests/test_vocal_correction_frame_controller.cpp \
+            -o "$RUNNER_TEMP/test-vocal-correction-frame-controller"
+          "$RUNNER_TEMP/test-vocal-correction-frame-controller"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
             plugins/TuneX/tests/test_td_psola_prototype.cpp \
             -o "$RUNNER_TEMP/test-td-psola-prototype"
