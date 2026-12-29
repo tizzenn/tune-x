@@ -17,7 +17,7 @@ int main()
     float controlWet[4]{};
     tunex::PitchRatioTimeline timeline;
     check(timeline.configure(controlSamples, controlRatios, controlWet, 4) &&
-              timeline.push(0, 1.0f, 1.0f) &&
+              timeline.push(0, 1.0f, 0.0f) &&
               timeline.push(64, 1.0f, 1.0f) &&
               timeline.push(128, 1.0f, 1.0f),
           "configures wet envelope for output-time samples");
@@ -52,8 +52,10 @@ int main()
     settings.userMix = 1.0f;
     complete = stage.process(timeline, 16, input, corrected, output,
                              64, 48000.0f, settings);
-    check(complete && std::fabs(output[20] - corrected[20]) < 1.0e-5f,
-          "full Mix selects the latency-aligned corrected signal in wet regions");
+    const float expectedWet = 20.0f / 64.0f;
+    const float expectedMix = 5.0f + expectedWet * (120.0f - 5.0f);
+    check(complete && std::fabs(output[20] - expectedMix) < 1.0e-4f,
+          "wet permission follows the source sample delayed to this output position");
 
     stage.reset();
     complete = stage.process(timeline, 200, input, nullptr, output,
