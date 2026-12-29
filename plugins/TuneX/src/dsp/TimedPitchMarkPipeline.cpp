@@ -10,8 +10,11 @@ bool TimedPitchMarkPipeline::configure(float minimumConfidence,
                                        float maximumGapPeriods)
 {
     reset();
-    return stream_.configure(minimumConfidence, minimumLandmarkStrength,
-                             maximumGapPeriods);
+    if (!stream_.configure(minimumConfidence, minimumLandmarkStrength,
+                           maximumGapPeriods))
+        return false;
+    minimumConfidence_ = minimumConfidence;
+    return true;
 }
 
 TimedPitchMarkPipeline::Output TimedPitchMarkPipeline::process(
@@ -38,7 +41,8 @@ TimedPitchMarkPipeline::Output TimedPitchMarkPipeline::process(
     if (!pitch.voiced || !std::isfinite(pitch.frequencyHz) ||
         !std::isfinite(pitch.confidence) ||
         pitch.frequencyHz <= 0.0f ||
-        pitch.confidence < 0.0f || pitch.confidence > 1.0f)
+        pitch.confidence < 0.0f || pitch.confidence > 1.0f ||
+        pitch.confidence < minimumConfidence_)
     {
         const auto flushed = stream_.append(
             nullptr, 0, 0.0f, 0.0f, 0.0f, false, nullptr, 0);
