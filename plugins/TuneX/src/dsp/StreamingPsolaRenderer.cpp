@@ -212,8 +212,14 @@ bool StreamingPsolaRenderer::renderReadyGrains(
 bool StreamingPsolaRenderer::safeOutputEndExclusive(
     std::uint64_t& sample) const
 {
-    if (!hasSynthesisEvent_)
+    if (!hasExpectedInputSample_)
         return false;
+
+    if (!hasSynthesisEvent_)
+    {
+        sample = expectedInputSample_;
+        return true;
+    }
 
     sample = lastSynthesisSample_;
     PsolaPendingGrainQueue::Event event;
