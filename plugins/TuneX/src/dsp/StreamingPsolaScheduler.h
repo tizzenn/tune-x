@@ -1,0 +1,49 @@
+#pragma once
+
+#include <cstdint>
+
+namespace tunex
+{
+
+// Converts a continuous stream of source-cycle landmarks into synthesis
+// landmarks at the requested pitch ratio. Positions are absolute sample
+// indices, so state remains continuous across host audio blocks.
+//
+// This is scheduling only: it does not read or render audio grains.
+class StreamingPsolaScheduler
+{
+public:
+    static constexpr float MinPitchRatio = 0.25f;
+    static constexpr float MaxPitchRatio = 4.0f;
+
+    struct Result
+    {
+        bool valid = false;
+        int markCount = 0;
+        double phase = 0.0;
+        float pitchRatio = 1.0f;
+    };
+
+    // sourceMarks must be strictly increasing within this call and expressed
+    // in the same absolute sample timeline across calls. A repeated first
+    // mark from the previous call is ignored. The first accepted mark seeds
+    // the synthesis timeline. Caller owns synthesisMarks and its capacity.
+    Result process(const std::uint64_t* sourceMarks,
+                   int sourceMarkCount,
+                   float pitchRatio,
+                   std::uint64_t* synthesisMarks,
+                   int synthesisCapacity);
+
+    void reset();
+    double phase() const { return phase_; }
+    float currentPitchRatio() const { return currentPitchRatio_; }
+    bool initialized() const { return initialized_; }
+
+private:
+    std::uint64_t previousSourceMark_ = 0;
+    double phase_ = 0.0;
+    float currentPitchRatio_ = 1.0f;
+    bool initialized_ = false;
+};
+
+} // namespace tunex
