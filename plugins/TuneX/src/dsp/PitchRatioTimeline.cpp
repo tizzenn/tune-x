@@ -1,6 +1,7 @@
 #include "PitchRatioTimeline.h"
 
 #include <cmath>
+#include <limits>
 
 namespace tunex
 {
@@ -127,6 +128,29 @@ bool PitchRatioTimeline::queryMany(const std::uint64_t* samples,
     for (int i = 0; i < sampleCount; ++i)
         if (!interpolate(samples[i], lower, controls[i]))
             return false;
+    return true;
+}
+
+bool PitchRatioTimeline::queryWetEnvelope(std::uint64_t firstSample,
+                                          int sampleCount,
+                                          float* wetOutput,
+                                          int outputCapacity) const
+{
+    if (!wetOutput || sampleCount < 1 || outputCapacity < sampleCount ||
+        count_ < 2 ||
+        static_cast<std::uint64_t>(sampleCount - 1) >
+            std::numeric_limits<std::uint64_t>::max() - firstSample)
+        return false;
+
+    int lower = 0;
+    Control control;
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        if (!interpolate(firstSample + static_cast<std::uint64_t>(i),
+                         lower, control))
+            return false;
+        wetOutput[i] = control.regionWet;
+    }
     return true;
 }
 
