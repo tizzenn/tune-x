@@ -65,6 +65,17 @@ int main()
               wetScratch[0] > 0.0f && wetScratch[2] > wetScratch[0],
           "passes interpolated pitch and consonant controls to the renderer boundary");
 
+    check(renderer.reset(0, 128),
+          "resets renderer for partially available control history");
+    const std::uint64_t partlyCoveredMarks[] = {50, 250};
+    result = coordinator.processInputBlock(
+        renderer, timeline, input, 256, 0, partlyCoveredMarks, 2);
+    check(result.valid && !result.controlsAvailable &&
+              result.availableControlCount == 1 &&
+              ratioScratch[0] > 1.0f && wetScratch[0] > 0.0f &&
+              ratioScratch[1] == 1.0f && wetScratch[1] == 0.0f,
+          "keeps covered landmark correction while failing only uncovered landmark dry");
+
     check(renderer.reset(0, 128), "resets renderer for missing control test");
     const std::uint64_t outsideMarks[] = {300, 400};
     result = coordinator.processInputBlock(
