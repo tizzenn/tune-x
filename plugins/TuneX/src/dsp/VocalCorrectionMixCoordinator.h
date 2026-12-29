@@ -20,7 +20,8 @@ public:
                  float* output,
                  int sampleCount,
                  float sampleRate,
-                 const CorrectionMixStage::Settings& settings);
+                 const CorrectionMixStage::Settings& settings,
+                 std::uint64_t controlLatencySamples = 0);
 
     void reset(float wetAmount = 0.0f);
 
