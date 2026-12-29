@@ -137,6 +137,7 @@ bool StreamingPsolaRenderer::processInputBlockInternal(
 
     if (sourceMarkCount > 0)
     {
+        stats.pendingBefore = pendingQueue_.size();
         const int queueFree = pendingQueue_.capacity() -
                               pendingQueue_.size();
         const int outputCapacity = std::min(eventScratchCapacity_, queueFree);
@@ -152,6 +153,7 @@ bool StreamingPsolaRenderer::processInputBlockInternal(
                   sourceMarks, sourceMarkCount, constantPitchRatio,
                   synthesisMarks_, outputCapacity, sourceCenters_,
                   sourcePeriods_);
+        stats.schedulerValid = scheduled.valid;
         if (!scheduled.valid)
             return false;
 
@@ -174,14 +176,21 @@ bool StreamingPsolaRenderer::processInputBlockInternal(
         if (scheduled.markCount > 0)
         {
             if (!pendingQueue_.enqueue(eventScratch_, scheduled.markCount))
+            {
+                stats.enqueueSucceeded = false;
+                stats.pendingAfter = pendingQueue_.size();
                 return false;
+            }
+            stats.enqueueSucceeded = true;
             lastSynthesisSample_ =
                 eventScratch_[scheduled.markCount - 1].synthesisSample;
             hasSynthesisEvent_ = true;
         }
     }
 
-    return renderReadyGrains(history_.nextSample() - 1, stats);
+    const bool rendered = renderReadyGrains(history_.nextSample() - 1, stats);
+    stats.pendingAfter = pendingQueue_.size();
+    return rendered;
 }
 
 bool StreamingPsolaRenderer::renderReadyGrains(
