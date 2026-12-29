@@ -1,5 +1,6 @@
 #include "../src/dsp/PitchMarkGenerator.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <vector>
