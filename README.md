@@ -80,8 +80,9 @@ Synthetic tests cover:
 - Scheduler fill, hop timing, chronological wrap and reset.
 - Scale selection, key transposition, custom scales, reference tuning and correction direction.
 - Correction smoothing, Strength, Speed and mode response ordering.
+- Streaming PSOLA landmark scheduling, absolute-index source history, grain extraction/lookahead, and overlap-add normalization/commit boundaries.
 
-GitHub Actions has passed the DSP unit-test suite and the official SDK build/validator for native, ARM32 and ARM64 targets. This verifies compilation and SDK validation, not real-time performance or operation on an MPC.
+**CI is not currently green.** Recent runs have exposed failures in the correction-region detector's threshold/release expectations and in the experimental offline PSOLA 2x-upshift test. The new source-history and grain-generation tests have passed in completed runs; the latest overlap-add boundary test has been corrected and is awaiting a fresh run. Do not treat this as hardware validation.
 
 ## Development principles
 
