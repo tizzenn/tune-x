@@ -30,6 +30,9 @@ int main()
     check(sharp.valid && near(sharp.targetFrequencyHz, 391.9954f),
           "a pitch between F and G moves to the nearer G in C major");
 
+    check(sharp.valid && sharp.centsToTarget > 0.0f,
+          "positive correction raises a flat input toward its target");
+
     const auto transposed = quantizer.quantize(369.9944f, 7, tunex::ScaleType::Major);
     check(transposed.valid && near(transposed.targetFrequencyHz, 369.9944f),
           "key transposition changes the permitted notes");
