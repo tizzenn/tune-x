@@ -59,9 +59,9 @@ jobs:
             -o "$RUNNER_TEMP/test-td-psola-prototype"
           "$RUNNER_TEMP/test-td-psola-prototype"
 
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
-            plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \\
-            plugins/TuneX/tests/test_pitch_mark_generator.cpp \\
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
+            plugins/TuneX/tests/test_pitch_mark_generator.cpp \
             -o "$RUNNER_TEMP/test-pitch-mark-generator"
           "$RUNNER_TEMP/test-pitch-mark-generator"
 
@@ -79,21 +79,21 @@ jobs:
             -o "$RUNNER_TEMP/test-scale-quantizer"
           "$RUNNER_TEMP/test-scale-quantizer"
 
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
-            plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \\
-            plugins/TuneX/tests/test_correction_region_detector.cpp \\
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \
+            plugins/TuneX/tests/test_correction_region_detector.cpp \
             -o "$RUNNER_TEMP/test-correction-region-detector"
           "$RUNNER_TEMP/test-correction-region-detector"
 
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
-            plugins/TuneX/src/dsp/CorrectionFeatureExtractor.cpp \\
-            plugins/TuneX/tests/test_correction_feature_extractor.cpp \\
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/CorrectionFeatureExtractor.cpp \
+            plugins/TuneX/tests/test_correction_feature_extractor.cpp \
             -o "$RUNNER_TEMP/test-correction-feature-extractor"
           "$RUNNER_TEMP/test-correction-feature-extractor"
 
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
-            plugins/TuneX/src/dsp/CorrectionMixStage.cpp \\
-            plugins/TuneX/tests/test_correction_mix_stage.cpp \\
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/CorrectionMixStage.cpp \
+            plugins/TuneX/tests/test_correction_mix_stage.cpp \
             -o "$RUNNER_TEMP/test-correction-mix-stage"
           "$RUNNER_TEMP/test-correction-mix-stage"
 
