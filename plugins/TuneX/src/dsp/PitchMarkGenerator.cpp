@@ -72,9 +72,10 @@ PitchMarkGenerator::Result PitchMarkGenerator::generate(
     {
         if (!std::isfinite(input[i]))
             return result;
-        if (input[i] > peak)
+        const float magnitude = std::fabs(input[i]);
+        if (magnitude > peak)
         {
-            peak = input[i];
+            peak = magnitude;
             anchor = i;
         }
     }
