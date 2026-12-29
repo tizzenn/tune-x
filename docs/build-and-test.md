@@ -12,7 +12,7 @@ ln -s /path/to/tune-x/plugins/TuneX plugins/TuneX
 python3 tools/build.py plugins/TuneX --verbose
 ```
 
-Replace `/path/to/tune-x` with the local checkout path. The SDK builds the native Linux library, ARM32 and ARM64 libraries, runs its validator and prepares the host simulator. It compiles only top-level `src/*.cpp` files, so TUNE-X includes small `Dsp*.cpp` translation units that bring the corresponding implementation from `src/dsp/*.cpp` into every SDK target.
+Replace `/path/to/tune-x` with the local checkout path. The SDK builds the native Linux library, ARM32 and ARM64 libraries, runs its validator and prepares the host simulator. It compiles only top-level `src/*.cpp` files, so TUNE-X includes small `DSP_*.cpp` translation units that bring the corresponding implementation from `src/dsp/*.cpp` into every SDK target.
 
 The MPC Live II uses the ARM32 library. Keep ARM32 as the performance constraint even when developing on x86-64 Linux.
 
@@ -31,7 +31,7 @@ Stereo output
 
 The analysis decision and pitch landmarks are shared between channels; each channel has independent source history, grain rendering, overlap-add and dry-delay state. A fixed 2048-sample latency is declared in the plugin metadata and used to align the dry and wet paths. The analysis and rendering buffers are allocated/configured in `prepare()`; the callback itself performs no dynamic allocation, file access, logging or blocking locks.
 
-The engine currently supports 8–96 kHz and block sizes up to 8192 samples. Unsupported sample rates or block sizes fall back to unprocessed input. The first implementation wires Strength, Speed, Humanize, Mode, Key, Scale, Vocal Range, Reference, Fine Tune, Mix, Output and Bypass. Formant, Formant Shift, Vibrato, Detection and Tracking are not yet fully implemented; Transition currently controls final wet-mix smoothing.
+The engine currently supports 8–48 kHz and block sizes up to 8192 samples. The fixed 2048-sample latency covers the configured 60 Hz lower vocal bound and PSOLA source lookahead within that sample-rate range. Unsupported sample rates or block sizes fall back to unprocessed input. The first implementation wires Strength, Speed, Humanize, Mode, Key, Scale, Vocal Range, Reference, Fine Tune, Mix, Output and Bypass. Formant, Formant Shift, Vibrato, Detection and Tracking are not yet fully implemented; Transition currently controls final wet-mix smoothing.
 
 ## Validation sequence
 
