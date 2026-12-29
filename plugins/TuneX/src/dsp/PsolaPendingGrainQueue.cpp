@@ -78,6 +78,14 @@ bool PsolaPendingGrainQueue::enqueue(const Event* events, int eventCount)
     return true;
 }
 
+bool PsolaPendingGrainQueue::peek(Event& event) const
+{
+    if (count_ == 0)
+        return false;
+    event = storage_[readIndex_];
+    return true;
+}
+
 bool PsolaPendingGrainQueue::popReady(
     std::uint64_t latestAvailableSourceSample,
     Event& event)
