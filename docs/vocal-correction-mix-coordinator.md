@@ -1,6 +1,6 @@
 # Vocal correction mix coordinator
 
-`VocalCorrectionMixCoordinator` is the final control-aware mix stage for already latency-aligned dry and corrected audio. It queries `PitchRatioTimeline` at each absolute output sample, builds a caller-owned per-sample wet envelope, and passes that envelope to `CorrectionMixStage`.
+`VocalCorrectionMixCoordinator` is the final control-aware mix stage for already latency-aligned dry and corrected audio. It queries `PitchRatioTimeline` at each source sample corresponding to the output sample. The optional `controlLatencySamples` offset accounts for the fact that dry and wet audio are delayed relative to the original analysis timeline. It builds a caller-owned per-sample wet envelope and passes that envelope to `CorrectionMixStage`.
 
 - The global Mix knob multiplies the timeline's regionWet permission.
 - Missing control coverage sets wet permission to zero for those samples and reports incomplete coverage.
