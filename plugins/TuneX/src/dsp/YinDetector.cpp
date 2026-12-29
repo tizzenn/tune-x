@@ -27,12 +27,15 @@ YinDetector::Result YinDetector::estimate(const float* samples,
         maxFrequency >= sampleRate * 0.5f)
         return result;
 
+    // Keep at least eight analysis samples per cycle at the top of the
+    // requested pitch range. More aggressive decimation makes YIN's
+    // integer-lag search prone to octave/subharmonic errors on high notes.
     int decimation = 1;
     if (sampleCount >= 8 && sampleCount / 4 >= 32 &&
-        sampleRate / 8.0f > maxFrequency * 1.25f)
+        sampleRate / 4.0f >= maxFrequency * 8.0f)
         decimation = 4;
     else if (sampleCount >= 4 && sampleCount / 2 >= 32 &&
-             sampleRate / 4.0f > maxFrequency * 1.25f)
+             sampleRate / 2.0f >= maxFrequency * 8.0f)
         decimation = 2;
 
     const float analysisRate = sampleRate / static_cast<float>(decimation);
