@@ -128,5 +128,6 @@ The following experimental pieces now exist independently of the MPC callback:
 - Fixed absolute-index source-audio history with linear interpolation.
 - Windowed PSOLA grain extraction with explicit right-lookahead checks.
 - Fixed-capacity overlap-add accumulation and normalization with a sequential output commitment boundary.
+- A pending-grain FIFO and a block-level coordinator that joins scheduling, source history, lookahead, grain generation and overlap-add.
 
-This is not yet a complete streaming pitch shifter. Source/synthesis event pairing, grain queuing, safe output scheduling, voiced/unvoiced transitions, transient strategy, dry/wet latency integration and callback integration remain outstanding. The offline 2x-upshift path also has a known failing synthetic test. None of these components is connected to the MPC audio callback; the plugin remains a transparent pass-through.
+This is not yet a complete streaming pitch shifter. Source/synthesis event pairing is now represented by parallel scheduler outputs; event queuing and a conservative safe-output boundary are implemented in the block coordinator. Robust voiced/unvoiced transitions, transient strategy, dry/wet latency integration, long-run stress testing and callback integration remain outstanding. The offline 2x-upshift path also has a known failing synthetic test. None of these components is connected to the MPC audio callback; the plugin remains a transparent pass-through.
