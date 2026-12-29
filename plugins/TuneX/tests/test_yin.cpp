@@ -93,7 +93,7 @@ int main()
                 0.7f * std::sin(2.0f * kPi * highTone * i / lowRate);
         const auto result = detector.estimate(signal.data(),
                                                static_cast<int>(signal.size()),
-                                               lowRate, 50.0f, 3000.0f);
+                                               lowRate, 50.0f, 1000.0f);
         const bool ok = result.voiced && near(result.frequencyHz, highTone, 20.0f) &&
                         result.decimationFactor == 1;
         std::printf("%s 8 kHz full-rate 440 Hz -> %.2f Hz (factor %d)\\n",
