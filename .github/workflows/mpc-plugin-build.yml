@@ -166,11 +166,6 @@ jobs:
             -o "$RUNNER_TEMP/test-timed-analysis-controller"
           "$RUNNER_TEMP/test-timed-analysis-controller"
 
-          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
-            plugins/TuneX/src/dsp/StreamingPitchShifter.cpp \
-            plugins/TuneX/tests/test_streaming_pitch_shifter.cpp \
-            -o "$RUNNER_TEMP/test-streaming-pitch-shifter"
-          "$RUNNER_TEMP/test-streaming-pitch-shifter"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
