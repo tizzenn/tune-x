@@ -52,6 +52,18 @@ int main()
     check(std::fabs(estimateFrequency(output) - 440.0f) < 18.0f,
           "complete synthetic pipeline shifts 220 Hz toward 440 Hz");
 
+    const auto down = pipeline.process(input.data(), kFrames, kRate,
+                                       220.0f, 0.5f, output.data());
+    check(down.valid &&
+          std::fabs(estimateFrequency(output) - 110.0f) < 12.0f,
+          "complete synthetic pipeline shifts 220 Hz toward 110 Hz");
+
+    const auto unity = pipeline.process(input.data(), kFrames, kRate,
+                                        220.0f, 1.0f, output.data());
+    check(unity.valid &&
+          std::fabs(estimateFrequency(output) - 220.0f) < 8.0f,
+          "complete synthetic pipeline preserves pitch at unity ratio");
+
     std::fill(input.begin(), input.end(), 0.0f);
     const auto silence = pipeline.process(input.data(), kFrames, kRate,
                                           220.0f, 1.5f, output.data());
