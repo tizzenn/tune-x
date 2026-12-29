@@ -70,7 +70,7 @@ ScaleQuantizer::Result ScaleQuantizer::quantize(float inputFrequencyHz,
 
         const double distance = std::fabs(pitch - candidate);
         if (distance < bestDistance ||
-            (std::fabs(distance - bestDistance) < 1.0e-9 && candidate > best))
+            (std::fabs(distance - bestDistance) < 1.0e-5 && candidate > best))
         {
             bestDistance = distance;
             best = candidate;
