@@ -175,7 +175,11 @@ bool StreamingPsolaRenderer::processInputBlockInternal(
 
         if (scheduled.markCount > 0)
         {
-            if (!pendingQueue_.enqueue(eventScratch_, scheduled.markCount))
+            const auto enqueueResult = pendingQueue_.enqueueDetailed(
+                eventScratch_, scheduled.markCount);
+            stats.enqueueError = enqueueResult.error;
+            stats.enqueueErrorIndex = enqueueResult.index;
+            if (!enqueueResult.valid)
             {
                 stats.enqueueSucceeded = false;
                 stats.pendingAfter = pendingQueue_.size();
