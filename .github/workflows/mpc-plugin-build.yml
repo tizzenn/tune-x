@@ -91,6 +91,12 @@ jobs:
             -o "$RUNNER_TEMP/test-correction-feature-extractor"
           "$RUNNER_TEMP/test-correction-feature-extractor"
 
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \\
+            plugins/TuneX/src/dsp/CorrectionMixStage.cpp \\
+            plugins/TuneX/tests/test_correction_mix_stage.cpp \\
+            -o "$RUNNER_TEMP/test-correction-mix-stage"
+          "$RUNNER_TEMP/test-correction-mix-stage"
+
       - name: Check out MPC Plugin Builder SDK
         run: |
           git clone --depth 1 https://github.com/inmusic-software/mpc-plugin-builder-sdk.git "$RUNNER_TEMP/mpc-plugin-builder-sdk"
