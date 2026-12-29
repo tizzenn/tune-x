@@ -51,6 +51,9 @@ public:
 
     bool reset(std::uint64_t firstInputSample,
                std::uint64_t outputLatencySamples);
+    // Clears pitch-mark phase after an unvoiced/discontinuous analysis frame
+    // while preserving source history, pending grains and output timeline.
+    void resetPitchTracking();
 
     bool processInputBlock(const float* input,
                            int sampleCount,
