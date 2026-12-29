@@ -1,6 +1,7 @@
 #include "../src/dsp/PsolaAudioHistory.h"
 
 #include <cstdio>
+#include <cmath>
 
 int main()
 {
@@ -32,6 +33,23 @@ int main()
           window[2] == 6.0f && window[3] == 7.0f &&
           window[4] == 8.0f,
           "copies a grain window across the circular-buffer boundary");
+
+    float curveStorage[16]{};
+    tunex::PsolaAudioHistory curveHistory;
+    check(curveHistory.configure(curveStorage, 16),
+          "configures interpolation test history");
+    float quadratic[16]{};
+    for (int i = 0; i < 16; ++i)
+        quadratic[i] = static_cast<float>(i * i);
+    check(curveHistory.write(quadratic, 16, 0),
+          "writes a smooth quadratic sample curve");
+    float cubicValue = 0.0f;
+    check(curveHistory.sampleCubic(7.5, cubicValue) &&
+              std::fabs(cubicValue - 56.25f) < 1.0e-4f,
+          "cubic interpolation reconstructs a smooth fractional sample");
+    check(curveHistory.sampleCubic(0.5, cubicValue) &&
+              std::isfinite(cubicValue),
+          "linear fallback handles interpolation at the history edge");
 
     check(!history.sampleAt(101, value),
           "rejects samples that have been overwritten");
