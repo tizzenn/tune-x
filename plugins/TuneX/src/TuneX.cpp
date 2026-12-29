@@ -139,7 +139,7 @@ public:
             return;
 
         float* outL = ctx.outputs[0];
-        float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : outL;
+        float* outR = ctx.numOutputs > 1 && ctx.outputs[1] ? ctx.outputs[1] : outL;
         const float* inL = ctx.numInputs > 0 && ctx.inputs
             ? ctx.inputs[0] : nullptr;
         const float* inR = ctx.numInputs > 1 && ctx.inputs
@@ -150,7 +150,7 @@ public:
             for (int i = 0; i < ctx.numFrames; ++i)
             {
                 outL[i] = 0.0f;
-                if (ctx.numOutputs > 1) outR[i] = 0.0f;
+                if (ctx.numOutputs > 1 && ctx.outputs[1]) outR[i] = 0.0f;
             }
             return;
         }
@@ -192,7 +192,7 @@ public:
                 const float left = inL[i];
                 const float right = inR[i];
                 outL[i] = left;
-                if (ctx.numOutputs > 1) outR[i] = right;
+                if (ctx.numOutputs > 1 && ctx.outputs[1]) outR[i] = right;
             }
         }
     }
