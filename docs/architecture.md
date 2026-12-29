@@ -53,6 +53,18 @@ A separate cents-domain one-pole smoother now controls how quickly the correctio
 
 Neither module is connected to the audio callback yet. Humanize, mode-specific timing curves and Strength mapping remain part of the correction-engine design; do not infer them from the current prototypes.
 
+### Strength and Speed control stage
+
+The first correction-control stage now combines the scale quantizer with the cents-domain smoother:
+- Strength scales the requested correction from 0% (none) to 100% (full).
+- Speed maps exponentially to a smoothing time constant.
+- Musical, Melodic and Hard Tune have distinct provisional response ranges, with Hard Tune fastest.
+- The output is a signed cents offset: positive raises pitch; negative lowers it.
+
+The time ranges are engineering starting points, not final sound-design decisions. They require listening tests. Humanize is deliberately not folded into Strength; its role must be implemented separately so the two controls do not duplicate each other.
+
+This stage still produces only a correction-control signal. It does not alter audio and is not connected to the plugin callback.
+
 ### Pitch estimator
 
 Responsibilities:
