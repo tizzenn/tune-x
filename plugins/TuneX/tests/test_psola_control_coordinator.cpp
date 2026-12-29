@@ -50,13 +50,13 @@ int main()
     check(coordinator.configure(controlScratch, ratioScratch, wetScratch, 8),
           "configures caller-owned coordinator scratch");
 
-    float input[128]{};
-    for (int i = 0; i < 128; ++i)
+    float input[256]{};
+    for (int i = 0; i < 256; ++i)
         input[i] = std::sin(2.0f * 3.14159265358979323846f *
                             static_cast<float>(i) / 40.0f);
-    const std::uint64_t marks[] = {40, 80, 120};
+    const std::uint64_t marks[] = {40, 80, 180};
     auto result = coordinator.processInputBlock(
-        renderer, timeline, input, 128, 0, marks, 3);
+        renderer, timeline, input, 256, 0, marks, 3);
     check(result.valid && result.controlsAvailable && result.markCount == 3,
           "queries one control per mark and schedules corrected PSOLA events");
 
