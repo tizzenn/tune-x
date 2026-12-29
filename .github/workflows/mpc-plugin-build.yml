@@ -232,6 +232,27 @@ jobs:
           "$RUNNER_TEMP/test-vocal-correction-frame-controller"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/YinDetector.cpp \
+            plugins/TuneX/src/dsp/TimedFeatureAligner.cpp \
+            plugins/TuneX/src/dsp/CorrectionRegionDetector.cpp \
+            plugins/TuneX/src/dsp/TimedAnalysisController.cpp \
+            plugins/TuneX/src/dsp/ScaleQuantizer.cpp \
+            plugins/TuneX/src/dsp/CorrectionSmoother.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionEngine.cpp \
+            plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
+            plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionFrameController.cpp \
+            plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
+            plugins/TuneX/src/dsp/TimedPitchMarkAnalyzer.cpp \
+            plugins/TuneX/src/dsp/PitchMarkStream.cpp \
+            plugins/TuneX/src/dsp/TimedPitchMarkPipeline.cpp \
+            plugins/TuneX/src/dsp/PitchRatioTimeline.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionAnalysisPipeline.cpp \
+            plugins/TuneX/tests/test_vocal_correction_analysis_pipeline.cpp \
+            -o "$RUNNER_TEMP/test-vocal-correction-analysis-pipeline"
+          "$RUNNER_TEMP/test-vocal-correction-analysis-pipeline"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
             plugins/TuneX/tests/test_td_psola_prototype.cpp \
             -o "$RUNNER_TEMP/test-td-psola-prototype"
