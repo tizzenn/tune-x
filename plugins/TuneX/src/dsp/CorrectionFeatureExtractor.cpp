@@ -62,6 +62,21 @@ CorrectionFeatureExtractor::Features CorrectionFeatureExtractor::processHop(
     return result;
 }
 
+CorrectionFeatureExtractor::Features CorrectionFeatureExtractor::processHopAt(
+    const float* samples, int sampleCount, float sampleRate, const Settings& settings,
+    std::uint64_t firstSampleIndex)
+{
+    Features result = processHop(samples, sampleCount, sampleRate, settings);
+    if (samples != nullptr && sampleCount > 0 && std::isfinite(sampleRate) && sampleRate > 0.0f)
+    {
+        result.startSample = firstSampleIndex;
+        result.endSample = firstSampleIndex + static_cast<std::uint64_t>(sampleCount - 1);
+        result.centerSample = firstSampleIndex + static_cast<std::uint64_t>((sampleCount - 1) / 2);
+        result.timingValid = true;
+    }
+    return result;
+}
+
 void CorrectionFeatureExtractor::reset()
 {
     lowPassState_ = 0.0f;
