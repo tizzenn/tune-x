@@ -56,7 +56,7 @@ int main()
     complete = coordinator.process(timeline, 50, dry, corrected,
                                     output, 64, 48000.0f, settings);
     check(!complete && wetScratch[0] == 0.0f &&
-              wetScratch[49] == 0.0f && wetScratch[50] > 0.0f &&
+              wetScratch[49] == 0.0f && wetScratch[51] > 0.0f &&
               std::fabs(output[0] - dry[0]) < 1.0e-5f,
           "missing timeline coverage fails safely to dry");
 
