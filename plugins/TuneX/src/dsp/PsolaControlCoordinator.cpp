@@ -1,0 +1,64 @@
+#include "PsolaControlCoordinator.h"
+
+namespace tunex
+{
+
+bool PsolaControlCoordinator::configure(
+    PitchRatioTimeline::Control* controlScratch,
+    float* ratioScratch,
+    float* wetScratch,
+    int capacity)
+{
+    if (!controlScratch || !ratioScratch || !wetScratch || capacity < 1)
+        return false;
+    controls_ = controlScratch;
+    ratios_ = ratioScratch;
+    wet_ = wetScratch;
+    capacity_ = capacity;
+    return true;
+}
+
+PsolaControlCoordinator::Result PsolaControlCoordinator::processInputBlock(
+    StreamingPsolaRenderer& renderer,
+    const PitchRatioTimeline& timeline,
+    const float* input,
+    int sampleCount,
+    std::uint64_t firstInputSample,
+    const std::uint64_t* sourceMarks,
+    int sourceMarkCount)
+{
+    Result result;
+    if (!controls_ || !ratios_ || !wet_ || capacity_ < 1 ||
+        !input || sampleCount < 1 || sourceMarkCount < 0 ||
+        sourceMarkCount > capacity_ ||
+        (sourceMarkCount > 0 && !sourceMarks))
+        return result;
+
+    if (sourceMarkCount == 0)
+    {
+        result.valid = renderer.processInputBlock(
+            input, sampleCount, firstInputSample, nullptr, 0, 1.0f,
+            result.rendererStats);
+        result.controlsAvailable = true;
+        return result;
+    }
+
+    result.controlsAvailable = timeline.queryMany(
+        sourceMarks, sourceMarkCount, controls_, capacity_);
+
+    for (int i = 0; i < sourceMarkCount; ++i)
+    {
+        ratios_[i] = result.controlsAvailable
+            ? controls_[i].pitchRatio : 1.0f;
+        wet_[i] = result.controlsAvailable
+            ? controls_[i].regionWet : 0.0f;
+    }
+
+    result.valid = renderer.processInputBlockWithRatios(
+        input, sampleCount, firstInputSample, sourceMarks,
+        ratios_, sourceMarkCount, result.rendererStats);
+    result.markCount = result.valid ? sourceMarkCount : 0;
+    return result;
+}
+
+} // namespace tunex
