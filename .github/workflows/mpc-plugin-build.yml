@@ -261,6 +261,16 @@ jobs:
           "$RUNNER_TEMP/test-vocal-correction-mix-coordinator"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/DryDelayLine.cpp \
+            plugins/TuneX/src/dsp/CorrectionMixStage.cpp \
+            plugins/TuneX/src/dsp/PitchRatioTimeline.cpp \
+            plugins/TuneX/src/dsp/VocalCorrectionMixCoordinator.cpp \
+            plugins/TuneX/src/dsp/LatencyAlignedVocalMixStage.cpp \
+            plugins/TuneX/tests/test_latency_aligned_vocal_mix_stage.cpp \
+            -o "$RUNNER_TEMP/test-latency-aligned-vocal-mix-stage"
+          "$RUNNER_TEMP/test-latency-aligned-vocal-mix-stage"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/TdPsolaPrototype.cpp \
             plugins/TuneX/tests/test_td_psola_prototype.cpp \
             -o "$RUNNER_TEMP/test-td-psola-prototype"
