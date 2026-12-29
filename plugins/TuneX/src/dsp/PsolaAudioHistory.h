@@ -19,6 +19,7 @@ public:
     bool write(const float* input, int sampleCount, std::uint64_t firstSample);
 
     bool sampleAt(std::uint64_t sample, float& value) const;
+    bool sampleLinear(double samplePosition, float& value) const;
 
     // Copies [center-left, center+right] inclusive into caller storage.
     bool copyWindow(std::uint64_t center,
