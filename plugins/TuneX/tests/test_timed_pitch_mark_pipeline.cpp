@@ -80,6 +80,14 @@ int main()
           "unvoiced analysis flushes the mark stream and requests renderer reset");
 
     pitch.voiced = true;
+    pitch.confidence = 0.2f;
+    output = pipeline.process(samples, kWindow, kRate, pitch, timing,
+                              marks, tunex::PitchMarkGenerator::MaxMarks);
+    check(output.valid && output.requiresRendererReset && output.markCount == 0,
+          "low-confidence voiced frame flushes without landmark generation");
+
+    pitch.confidence = 0.98f;
+    pitch.voiced = true;
     output = pipeline.process(samples, kWindow, kRate, pitch, timing,
                               marks, tunex::PitchMarkGenerator::MaxMarks);
     check(output.valid && output.markCount >= 3,
