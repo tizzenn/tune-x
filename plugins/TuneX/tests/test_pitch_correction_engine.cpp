@@ -1,6 +1,15 @@
 #include "../src/dsp/PitchCorrectionEngine.h"
 
-#include <cstdio>\n#include <cmath>\n\nnamespace\n{\nbool near(float a, float b, float tolerance)\n{\n    return std::fabs(a - b) <= tolerance;\n}\n}\n
+#include <cstdio>
+#include <cmath>
+
+namespace
+{
+bool near(float a, float b, float tolerance)
+{
+    return std::fabs(a - b) <= tolerance;
+}
+}
 
 int main()
 {
