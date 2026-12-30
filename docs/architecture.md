@@ -243,3 +243,16 @@ The prototype must remain separate from the MPC callback until it passes determi
 - Formant-preservation implementation and control mapping.
 - Numerical latency and CPU acceptance limits, to be set from measurements.
 - Exact SDK parameter and state API mapping after the SDK scaffold is generated.
+
+
+## Current implementation status (supersedes earlier baseline notes)
+
+The earlier module-by-module status above records the design history and contains outdated statements about callback integration. The current code now connects analysis, pitch correction control, streaming PSOLA rendering and latency-aligned mixing through `RealtimeVocalCorrectionEngine`, called by the MPC plugin callback.
+
+- The engine uses linked stereo analysis and independent L/R render paths, preallocated in `prepare()`.
+- Dry and corrected audio are aligned to a fixed 2048-sample latency. CI covers impulse timing, multiple block sizes/sample rates, mono routing, in-place buffers, analysis-failure recovery and stereo polarity inversion.
+- At ratios within 0.5 cents of unity, the wet contribution is suppressed to preserve already-correct audio exactly.
+- PSOLA changes pitch through synthesis-mark spacing. Grains must retain the original source samples; time-scaling each grain would also shift the spectral envelope and formants. The current grain generator uses a cosine window over a bounded source region and overlap-add normalization.
+- CI also checks synthetic note correction, vibrato stability, note glides and harmonic balance under active correction. These tests are objective engineering gates, not a substitute for recorded-vocal listening.
+
+The current path remains experimental. Formant stability during correction, unvoiced/transient quality on real speech, octave-error recovery, worst-case ARM32 CPU use and actual MPC Live II operation remain release gates. A passing desktop or host-simulator build does not establish hardware readiness.
