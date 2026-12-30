@@ -187,13 +187,34 @@ bool RealtimeVocalCorrectionEngine::process(
             analysisSettings, marks_.data(), static_cast<int>(marks_.size()));
         if (!analysis.valid)
         {
-            const std::uint64_t next = nextInputSample_ +
-                static_cast<std::uint64_t>(sampleCount);
-            analysis_.reset(next);
-            left_.pipeline.resetRendererAt(next);
-            right_.pipeline.resetRendererAt(next);
-            nextInputSample_ = next;
-            return false;
+            // Keep the host's fixed latency even if pitch analysis cannot
+            // recover for this block. Reset the analysis timeline and render
+            // a delayed-dry block through the normal mix path instead of
+            // returning false (which would make the plugin copy undelayed
+            // input in its host-level emergency fallback).
+            if (!analysis_.reset(nextInputSample_) ||
+                !left_.pipeline.reset(nextInputSample_) ||
+                !right_.pipeline.reset(nextInputSample_))
+                return false;
+
+            const auto leftDry = left_.pipeline.processBlock(
+                analysis_.timeline(), inputLeftScratch_.data(), sampleCount,
+                nextInputSample_, nullptr, 0, sampleRate_, mixSettings,
+                left_.output.data());
+            const auto rightDry = right_.pipeline.processBlock(
+                analysis_.timeline(), inputRightScratch_.data(), sampleCount,
+                nextInputSample_, nullptr, 0, sampleRate_, mixSettings,
+                right_.output.data());
+            if (!leftDry.valid || !rightDry.valid)
+                return false;
+
+            for (int i = 0; i < sampleCount; ++i)
+            {
+                outputLeft[i] = left_.output[static_cast<std::size_t>(i)];
+                outputRight[i] = right_.output[static_cast<std::size_t>(i)];
+            }
+            nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
+            return true;
         }
     }
 
