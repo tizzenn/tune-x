@@ -63,24 +63,26 @@ VibratoDetector::Result VibratoDetector::process(float residualCents,float frame
  if(result.amplitudeCents<2.5f) return result;
  const int minLag=std::max(2,static_cast<int>(std::ceil(1000.0f/(9.0f*frameDurationMs))));
  const int maxLag=std::min(count_/2,static_cast<int>(std::floor(1000.0f/(3.0f*frameDurationMs))));
- double bestCorrelation=-1.0; int bestLag=0;
- for(int lag=minLag;lag<=maxLag;++lag) {
-  const double correlation=normalizedCorrelation(
+ double correlations[97]{};
+ for(int lag=1;lag<=maxLag;++lag)
+  correlations[lag]=normalizedCorrelation(
       history_,writeIndex_,count_,lag,mean);
-  bool shorterPeriodAlias=false;
-  for(int divisor=2;divisor<=4;++divisor) {
-   const int shorterLag=lag/divisor;
-   if(shorterLag>=2 &&
-      normalizedCorrelation(history_,writeIndex_,count_,shorterLag,mean)>0.75) {
-    shorterPeriodAlias=true;
-    break;
-   }
-  }
-  if(!shorterPeriodAlias && correlation>bestCorrelation) {
+ double bestCorrelation=-1.0;
+ int bestLag=0;
+ // Find the first strong autocorrelation peak, not the strongest peak.
+ // Later peaks can be integer-period aliases (e.g. 10 Hz mistaken for 5 Hz).
+ for(int lag=2;lag<maxLag;++lag) {
+  const double correlation=correlations[lag];
+  if(correlation>0.55 &&
+     correlation>=correlations[lag-1] &&
+     correlation>=correlations[lag+1]) {
    bestCorrelation=correlation;
    bestLag=lag;
+   break;
   }
  }
+ if(bestLag<minLag)
+  bestLag=0;
  if(bestLag>0) {
   result.frequencyHz=1000.0f/(static_cast<float>(bestLag)*frameDurationMs);
   result.confidence=static_cast<float>(std::max(0.0,std::min(1.0,(bestCorrelation-0.35)/0.45)));
