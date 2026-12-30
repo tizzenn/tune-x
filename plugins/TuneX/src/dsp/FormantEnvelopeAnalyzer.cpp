@@ -45,7 +45,7 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     int analysisSampleCount = sampleCount;
     float analysisRate = sampleRate;
 
-    if (sampleRate > 64000.0f)
+    if (sampleRate > 56000.0f)
     {
         // Symmetric 15-tap half-band low-pass before fixed-factor decimation.
         constexpr float taps[15] = {
