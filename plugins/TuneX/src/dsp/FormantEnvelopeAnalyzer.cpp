@@ -1,33 +1,214 @@
 #include "FormantEnvelopeAnalyzer.h"
+
 #include <algorithm>
 #include <cmath>
-namespace tunex {
-namespace { constexpr float Pi=3.14159265358979323846f, MinRms=1.0e-4f; }
-FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(const float* samples,int n,float rate,float voiced,std::uint64_t center) const noexcept {
- Result out; out.centerSample=center;
- if(!samples||n<256||n>MaxFrameSize||!std::isfinite(rate)||rate<8000||rate>96000||!std::isfinite(voiced)||voiced<0||voiced>1||voiced<0.35f) return out;
- const int requestedOrder=static_cast<int>(std::ceil(16.0f*rate/16000.0f));
- const int orderCount=std::max(16,std::min(LpcOrder,((requestedOrder+7)/8)*8));
- const float preEmphasis=std::pow(0.97f,16000.0f/rate);
- float frame[MaxFrameSize]{},r[LpcOrder+1]{},a[LpcOrder+1]{},prev[LpcOrder+1]{};
- double energy=0; float prior=0.0f;
- for(int i=0;i<n;++i){float x=samples[i];if(!std::isfinite(x))return out;float emph=x-preEmphasis*prior;prior=x;float w=0.54f-0.46f*std::cos(2*Pi*i/(n-1));frame[i]=emph*w;energy+=double(x)*x;}
- out.rms=std::sqrt(energy/n);if(!std::isfinite(out.rms)||out.rms<MinRms)return out;
- for(int lag=0;lag<=orderCount;++lag){double sum=0;for(int i=lag;i<n;++i)sum+=double(frame[i])*frame[i-lag];r[lag]=float(sum);}
- if(!std::isfinite(r[0])||r[0]<=1e-12f)return out;
- float error=r[0];
- for(int order=1;order<=orderCount;++order){double residual=r[order];for(int j=1;j<order;++j)residual+=double(a[j])*r[order-j];float k=float(-residual/error);if(!std::isfinite(k)||std::fabs(k)>=0.995f)return out;for(int j=1;j<order;++j)prev[j]=a[j];a[order]=k;for(int j=1;j<order;++j)a[j]=prev[j]+k*prev[order-j];error*=1-k*k;if(!std::isfinite(error)||error<=1e-12f)return out;}
- const float analysisMaximumHz=std::min(rate*0.5f,4500.0f);
- const float binHz=analysisMaximumHz/(SpectrumBins-1);
- for(int bin=0;bin<SpectrumBins;++bin){float hz=binHz*bin,omega=2*Pi*hz/rate;double re=1,im=0;for(int k=1;k<=orderCount;++k){re+=double(a[k])*std::cos(omega*k);im-=double(a[k])*std::sin(omega*k);}out.envelopeDb[bin]=float(-10*std::log10(std::max(re*re+im*im,1e-12)));}
- const int prominenceRadius=std::max(2,std::min(SpectrumBins/8,static_cast<int>(std::lround(120.0f/binHz))));
- for(int bin=prominenceRadius;bin<SpectrumBins-prominenceRadius;++bin){float hz=binHz*bin;if(hz<180||hz>analysisMaximumHz)continue;float prominence=out.envelopeDb[bin]-0.5f*(out.envelopeDb[bin-prominenceRadius]+out.envelopeDb[bin+prominenceRadius]);if(prominence<0.5f||out.envelopeDb[bin]<out.envelopeDb[bin-1]||out.envelopeDb[bin]<=out.envelopeDb[bin+1])continue;
- const float curvature=out.envelopeDb[bin-1]-2.0f*out.envelopeDb[bin]+out.envelopeDb[bin+1];if(curvature>=-1.0e-5f)continue;const float halfWidthBins=std::sqrt(std::max(1.0f,prominence/std::max(1.0e-5f,-curvature)));const float bandwidth=2.0f*halfWidthBins*binHz;if(bandwidth<40||bandwidth>1200)continue;
- float refined=float(bin),y0=out.envelopeDb[bin-1],y1=out.envelopeDb[bin],y2=out.envelopeDb[bin+1],den=y0-2*y1+y2;if(std::fabs(den)>1e-6f)refined+=0.5f*(y0-y2)/den;
- float confidence=std::max(0.0f,std::min(1.0f,(prominence-0.5f)/6))*voiced;
- if(out.formantCount<MaxFormants)out.formants[out.formantCount++]={refined*binHz,bandwidth,prominence,confidence};
- else {int weakest=0;for(int i=1;i<MaxFormants;++i)if(out.formants[i].prominenceDb<out.formants[weakest].prominenceDb)weakest=i;if(prominence>out.formants[weakest].prominenceDb)out.formants[weakest]={refined*binHz,bandwidth,prominence,confidence};}}
- for(int i=0;i<out.formantCount;++i)for(int j=i+1;j<out.formantCount;++j)if(out.formants[j].frequencyHz<out.formants[i].frequencyHz)std::swap(out.formants[i],out.formants[j]);
- out.confidence=out.formantCount?std::min(1.0f,voiced*out.formantCount/3.0f):0;out.valid=out.formantCount>0;return out;
+
+namespace tunex
+{
+namespace
+{
+constexpr float kPi = 3.14159265358979323846f;
+constexpr float kMinimumRms = 1.0e-4f;
+constexpr float kMinimumFrequencyHz = 180.0f;
+constexpr float kMaximumFormantHz = 4500.0f;
+constexpr float kMinimumProminenceDb = 0.5f;
+constexpr float kMinimumPredictionError = 1.0e-12f;
 }
+
+FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
+    const float* samples, int sampleCount, float sampleRate,
+    float voicedConfidence, std::uint64_t centerSample) const noexcept
+{
+    Result result;
+    result.centerSample = centerSample;
+
+    if (samples == nullptr || sampleCount < 256 || sampleCount > MaxFrameSize ||
+        !std::isfinite(sampleRate) || sampleRate < 8000.0f ||
+        sampleRate > 96000.0f || !std::isfinite(voicedConfidence) ||
+        voicedConfidence < 0.0f || voicedConfidence > 1.0f ||
+        voicedConfidence < 0.35f)
+        return result;
+
+    const int requestedOrder = static_cast<int>(
+        std::ceil(16.0f * sampleRate / 16000.0f));
+    const int orderCount = std::max(
+        16, std::min(LpcOrder, ((requestedOrder + 7) / 8) * 8));
+    const float preEmphasis = std::pow(0.97f, 16000.0f / sampleRate);
+
+    float frame[MaxFrameSize]{};
+    float autocorrelation[LpcOrder + 1]{};
+    float coefficients[LpcOrder + 1]{};
+    float previousCoefficients[LpcOrder + 1]{};
+
+    double energy = 0.0;
+    float previousInput = 0.0f;
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        const float input = samples[i];
+        if (!std::isfinite(input))
+            return result;
+
+        const float emphasized = input - preEmphasis * previousInput;
+        previousInput = input;
+        const float window = 0.54f - 0.46f *
+            std::cos(2.0f * kPi * static_cast<float>(i) /
+                     static_cast<float>(sampleCount - 1));
+        frame[i] = emphasized * window;
+        energy += static_cast<double>(input) * input;
+    }
+
+    result.rms = static_cast<float>(
+        std::sqrt(energy / static_cast<double>(sampleCount)));
+    if (!std::isfinite(result.rms) || result.rms < kMinimumRms)
+        return result;
+
+    for (int lag = 0; lag <= orderCount; ++lag)
+    {
+        double sum = 0.0;
+        for (int i = lag; i < sampleCount; ++i)
+            sum += static_cast<double>(frame[i]) * frame[i - lag];
+        autocorrelation[lag] = static_cast<float>(sum);
+    }
+
+    if (!std::isfinite(autocorrelation[0]) ||
+        autocorrelation[0] <= kMinimumPredictionError)
+        return result;
+
+    float predictionError = autocorrelation[0];
+    for (int order = 1; order <= orderCount; ++order)
+    {
+        double residual = autocorrelation[order];
+        for (int j = 1; j < order; ++j)
+            residual += static_cast<double>(coefficients[j]) *
+                        autocorrelation[order - j];
+
+        const float reflection = static_cast<float>(-residual / predictionError);
+        if (!std::isfinite(reflection) || std::fabs(reflection) >= 0.995f)
+            return result;
+
+        for (int j = 1; j < order; ++j)
+            previousCoefficients[j] = coefficients[j];
+
+        coefficients[order] = reflection;
+        for (int j = 1; j < order; ++j)
+            coefficients[j] = previousCoefficients[j] +
+                              reflection * previousCoefficients[order - j];
+
+        predictionError *= 1.0f - reflection * reflection;
+        if (!std::isfinite(predictionError) ||
+            predictionError <= kMinimumPredictionError)
+            return result;
+    }
+
+    const float analysisMaximumHz = std::min(
+        sampleRate * 0.5f, kMaximumFormantHz);
+    const float binHz = analysisMaximumHz /
+                        static_cast<float>(SpectrumBins - 1);
+
+    for (int bin = 0; bin < SpectrumBins; ++bin)
+    {
+        const float frequency = binHz * static_cast<float>(bin);
+        const float omega = 2.0f * kPi * frequency / sampleRate;
+        double real = 1.0;
+        double imaginary = 0.0;
+
+        for (int coefficient = 1; coefficient <= orderCount; ++coefficient)
+        {
+            real += static_cast<double>(coefficients[coefficient]) *
+                    std::cos(omega * coefficient);
+            imaginary -= static_cast<double>(coefficients[coefficient]) *
+                         std::sin(omega * coefficient);
+        }
+
+        const double magnitudeSquared = real * real + imaginary * imaginary;
+        result.envelopeDb[bin] = static_cast<float>(
+            -10.0 * std::log10(std::max(magnitudeSquared, 1.0e-12)));
+    }
+
+    const int prominenceRadius = std::max(
+        2, std::min(SpectrumBins / 8,
+                    static_cast<int>(std::lround(120.0f / binHz))));
+
+    for (int bin = prominenceRadius;
+         bin < SpectrumBins - prominenceRadius; ++bin)
+    {
+        const float frequency = binHz * static_cast<float>(bin);
+        if (frequency < kMinimumFrequencyHz ||
+            frequency > analysisMaximumHz)
+            continue;
+
+        const float localBaseline = 0.5f *
+            (result.envelopeDb[bin - prominenceRadius] +
+             result.envelopeDb[bin + prominenceRadius]);
+        const float prominence = result.envelopeDb[bin] - localBaseline;
+
+        if (prominence < kMinimumProminenceDb ||
+            result.envelopeDb[bin] < result.envelopeDb[bin - 1] ||
+            result.envelopeDb[bin] <= result.envelopeDb[bin + 1])
+            continue;
+
+        const float curvature = result.envelopeDb[bin - 1] -
+            2.0f * result.envelopeDb[bin] +
+            result.envelopeDb[bin + 1];
+        if (curvature >= -1.0e-5f)
+            continue;
+
+        const float halfWidthBins = std::sqrt(std::max(
+            1.0f, prominence / std::max(1.0e-5f, -curvature)));
+        const float bandwidth = 2.0f * halfWidthBins * binHz;
+        if (bandwidth < 40.0f || bandwidth > 1200.0f)
+            continue;
+
+        float refinedBin = static_cast<float>(bin);
+        const float left = result.envelopeDb[bin - 1];
+        const float peak = result.envelopeDb[bin];
+        const float right = result.envelopeDb[bin + 1];
+        const float denominator = left - 2.0f * peak + right;
+        if (std::fabs(denominator) > 1.0e-6f)
+            refinedBin += 0.5f * (left - right) / denominator;
+
+        const float confidence = std::max(
+            0.0f, std::min(1.0f, (prominence - kMinimumProminenceDb) / 6.0f)) *
+            voicedConfidence;
+
+        const Formant candidate{
+            refinedBin * binHz, bandwidth, prominence, confidence
+        };
+
+        if (result.formantCount < MaxFormants)
+        {
+            result.formants[result.formantCount++] = candidate;
+        }
+        else
+        {
+            int weakest = 0;
+            for (int i = 1; i < MaxFormants; ++i)
+            {
+                if (result.formants[i].prominenceDb <
+                    result.formants[weakest].prominenceDb)
+                    weakest = i;
+            }
+            if (prominence > result.formants[weakest].prominenceDb)
+                result.formants[weakest] = candidate;
+        }
+    }
+
+    for (int i = 0; i < result.formantCount; ++i)
+    {
+        for (int j = i + 1; j < result.formantCount; ++j)
+        {
+            if (result.formants[j].frequencyHz <
+                result.formants[i].frequencyHz)
+                std::swap(result.formants[i], result.formants[j]);
+        }
+    }
+
+    result.confidence = result.formantCount > 0
+        ? std::min(1.0f, voicedConfidence *
+                   static_cast<float>(result.formantCount) / 3.0f)
+        : 0.0f;
+    result.valid = result.formantCount > 0;
+    return result;
 }
+
+} // namespace tunex
