@@ -191,6 +191,63 @@ int main()
         }
     }
 
+    // A continuous note glide crossing a scale boundary must settle on
+    // the new target without losing the live stream or producing invalid audio.
+    tunex::RealtimeVocalCorrectionEngine glideEngine;
+    const bool glidePrepared = glideEngine.prepare(kRate, blockSize);
+    check(glidePrepared, "prepares an engine for continuous note-glide testing");
+    if (glidePrepared)
+    {
+        constexpr int glideSamples = 65536;
+        constexpr float glideDuration = 0.8f;
+        constexpr float glideStartHz = 205.0f;
+        constexpr float glideEndHz = 245.0f;
+        std::vector<float> glideOutput(glideSamples, 0.0f);
+        bool glideProcessed = true;
+        for (int first = 0; first < glideSamples; first += blockSize)
+        {
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const float t = static_cast<float>(first + i) / kRate;
+                const float bounded = std::min(1.0f, t / glideDuration);
+                const float slope = (glideEndHz - glideStartHz) / glideDuration;
+                const float phase = 2.0f * kPi *
+                    (glideStartHz * t + 0.5f * slope *
+                     std::min(t, glideDuration) * std::min(t, glideDuration));
+                inputLeft[i] = 0.65f * std::sin(phase) +
+                    0.2f * std::sin(2.0f * phase) +
+                    0.1f * std::sin(3.0f * phase);
+                inputRight[i] = inputLeft[i];
+            }
+            if (!glideEngine.process(inputLeft, inputRight, blockSize,
+                                     analysis, mix,
+                                     blockOutLeft, blockOutRight))
+            {
+                glideProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                glideOutput[static_cast<std::size_t>(first + i)] = blockOutLeft[i];
+        }
+        check(glideProcessed, "processes a continuous glide through a scale boundary");
+        if (glideProcessed)
+        {
+            const float earlyTarget = estimatePeak(
+                glideOutput.data() + 20000, 4096, kRate, 215.0f, 225.0f);
+            const float lateTarget = estimatePeak(
+                glideOutput.data() + 45000, 4096, kRate, 240.0f, 253.0f);
+            std::printf("glide-corrected targets: %.2f / %.2f Hz\\n",
+                        earlyTarget, lateTarget);
+            check(earlyTarget > 216.0f && earlyTarget < 224.0f &&
+                  lateTarget > 243.0f && lateTarget < 251.0f,
+                  "tracks the A-to-B scale transition during a continuous glide");
+            bool glideFinite = true;
+            for (float sample : glideOutput)
+                glideFinite = glideFinite && std::isfinite(sample);
+            check(glideFinite, "keeps the complete note-glide render finite");
+        }
+    }
+
     // Verify the actual bypass impulse delay, not only the metadata value.
     tunex::RealtimeVocalCorrectionEngine latencyEngine;
     const bool latencyPrepared = latencyEngine.prepare(kRate, blockSize);
