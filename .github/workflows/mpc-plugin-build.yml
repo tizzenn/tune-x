@@ -33,6 +33,12 @@ jobs:
           "$RUNNER_TEMP/test-yin"
 
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
+            plugins/TuneX/src/dsp/VibratoDetector.cpp \
+            plugins/TuneX/tests/test_vibrato_detector.cpp \
+            -o "$RUNNER_TEMP/test-vibrato-detector"
+          "$RUNNER_TEMP/test-vibrato-detector"
+
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/NoteTracker.cpp \
             plugins/TuneX/tests/test_note_tracker.cpp \
             -o "$RUNNER_TEMP/test-note-tracker"
@@ -141,6 +147,7 @@ jobs:
             plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
             plugins/TuneX/src/dsp/NoteTracker.cpp \
             plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/src/dsp/VibratoDetector.cpp \
             plugins/TuneX/tests/test_pitch_correction_controller.cpp \
             -o "$RUNNER_TEMP/test-pitch-correction-controller"
           "$RUNNER_TEMP/test-pitch-correction-controller"
@@ -204,6 +211,7 @@ jobs:
             plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
             plugins/TuneX/src/dsp/NoteTracker.cpp \
             plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/src/dsp/VibratoDetector.cpp \
             plugins/TuneX/src/dsp/VocalCorrectionFrameController.cpp \
             plugins/TuneX/tests/test_vocal_correction_frame_controller.cpp \
             -o "$RUNNER_TEMP/test-vocal-correction-frame-controller"
@@ -220,6 +228,7 @@ jobs:
             plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
             plugins/TuneX/src/dsp/NoteTracker.cpp \
             plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/src/dsp/VibratoDetector.cpp \
             plugins/TuneX/src/dsp/VocalCorrectionFrameController.cpp \
             plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
             plugins/TuneX/src/dsp/TimedPitchMarkAnalyzer.cpp \
@@ -276,6 +285,7 @@ jobs:
             plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
             plugins/TuneX/src/dsp/NoteTracker.cpp \
             plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/src/dsp/VibratoDetector.cpp \
             plugins/TuneX/src/dsp/VocalCorrectionFrameController.cpp \
             plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
             plugins/TuneX/src/dsp/TimedPitchMarkAnalyzer.cpp \
@@ -347,6 +357,7 @@ jobs:
             plugins/TuneX/src/dsp/NoteTracker.cpp \
             plugins/TuneX/src/dsp/PitchRatioMapper.cpp \
             plugins/TuneX/src/dsp/PitchCorrectionController.cpp \
+            plugins/TuneX/src/dsp/VibratoDetector.cpp \
             plugins/TuneX/src/dsp/VocalCorrectionFrameController.cpp \
             plugins/TuneX/src/dsp/PitchMarkGenerator.cpp \
             plugins/TuneX/src/dsp/TimedPitchMarkAnalyzer.cpp \

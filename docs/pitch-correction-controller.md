@@ -19,3 +19,8 @@ The Humanize control retains the fast pitch movement around the stabilized F0. T
 ## Confidence smoothing
 
 The note tracker smooths detector confidence with a 20 ms one-pole response using elapsed frame time. Confidence is updated once per frame and the returned value is the smoothed state, not the raw YIN confidence. Non-finite confidence or frame duration is handled safely. This avoids frame-rate-dependent double updates. The smoothed confidence is exposed in the tracker result; the current correction controller does not yet use it as a region gate.
+
+
+## Vibrato preservation
+
+The Vibrato control is independent of Humanize. A fixed-memory detector analyses the raw-versus-tracked pitch residual for sustained periodic modulation in the 3–9 Hz range, requiring at least two cycles and a minimum modulation amplitude. Its confidence scales how much periodic residual is retained; Humanize continues to preserve general pitch movement. This is a conservative periodicity heuristic, not a full voice/vibrato model, and requires validation on real vocal recordings.
