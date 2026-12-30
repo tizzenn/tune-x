@@ -48,7 +48,7 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
         analysisInput[i] = samples[i];
 
     const int requestedOrder = static_cast<int>(
-        std::ceil(16.0f * analysisRate / 16000.0f));
+        std::ceil(24.0f * analysisRate / 16000.0f));
     const int orderCount = std::max(
         16, std::min(LpcOrder, requestedOrder));
     const float preEmphasis = std::pow(0.97f, 16000.0f / analysisRate);
