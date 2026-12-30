@@ -86,7 +86,10 @@ FormantTracker::Result FormantTracker::process(
                 !std::isfinite(value.bandwidthHz) ||
                 !std::isfinite(value.confidence) ||
                 value.frequencyHz <= 0.0f ||
-                value.confidence < kMinimumCandidateConfidence)
+                value.frequencyHz > std::min(4500.0f, sampleRate_ * 0.5f) ||
+                value.bandwidthHz < 40.0f || value.bandwidthHz > 1200.0f ||
+                value.confidence < kMinimumCandidateConfidence ||
+                value.confidence > 1.0f)
                 continue;
             const float distance = std::fabs(value.frequencyHz - track.frequencyHz);
             const float gate = std::max(kMinimumMatchHz,
@@ -133,7 +136,10 @@ FormantTracker::Result FormantTracker::process(
                 !std::isfinite(value.bandwidthHz) ||
                 !std::isfinite(value.confidence) ||
                 value.frequencyHz <= 0.0f ||
-                value.bandwidthHz <= 0.0f)
+                value.frequencyHz > std::min(4500.0f, sampleRate_ * 0.5f) ||
+                value.bandwidthHz < 40.0f || value.bandwidthHz > 1200.0f ||
+                value.confidence < kMinimumCandidateConfidence ||
+                value.confidence > 1.0f)
                 continue;
             if (value.confidence > bestConfidence)
             {

@@ -68,6 +68,14 @@ int main()
           std::fabs(current.formants[0].frequencyHz - 820.0f) < 1.0f,
           "resets temporal state when source timestamps move backwards");
 
+    auto malformed = frame(31u * 480u, 700.0f, 1300.0f, 2700.0f);
+    malformed.formants[0].frequencyHz = 7000.0f;
+    malformed.formants[1].confidence = 1.5f;
+    malformed.formants[2].bandwidthHz = -10.0f;
+    current = tracker.process(malformed);
+    check(current.formantCount == 0,
+          "rejects out-of-band and malformed resonance candidates");
+
     check(!tracker.configure(96000.0f),
           "rejects rates outside the currently validated analyzer range");
     check(tracker.process(frame(30000, 700.0f, 1300.0f, 2700.0f)).formantCount == 0,
