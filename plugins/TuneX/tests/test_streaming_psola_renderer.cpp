@@ -14,9 +14,11 @@ int main()
     };
 
     float historyStorage[512]{};
-    float overlapSamples[256]{};
-    float overlapWeights[256]{};
-    std::uint64_t overlapTags[256]{};
+    // The 2x case schedules twice as many grains; keep enough ring horizon
+    // for the full grain tail without forcing an artificial renderer failure.
+    float overlapSamples[512]{};
+    float overlapWeights[512]{};
+    std::uint64_t overlapTags[512]{};
     tunex::PsolaPendingGrainQueue::Event queueStorage[32]{};
     tunex::PsolaPendingGrainQueue::Event eventScratch[64]{};
     std::uint64_t synthesisMarks[64]{};
@@ -28,7 +30,7 @@ int main()
 
     tunex::StreamingPsolaRenderer renderer;
     check(renderer.configure(historyStorage, 512,
-                             overlapSamples, overlapWeights, overlapTags, 256,
+                             overlapSamples, overlapWeights, overlapTags, 512,
                              queueStorage, 32, eventScratch,
                              synthesisMarks, sourceCenters, sourcePeriods,
                              eventPitchRatios, 64,
