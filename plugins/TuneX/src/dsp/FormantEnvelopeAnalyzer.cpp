@@ -13,7 +13,7 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(const float* sa
  for(int lag=0;lag<=LpcOrder;++lag){double sum=0;for(int i=lag;i<n;++i)sum+=double(frame[i])*frame[i-lag];r[lag]=float(sum);}
  if(!std::isfinite(r[0])||r[0]<=1e-12f)return out;
  float error=r[0];
- for(int order=1;order<=LpcOrder;++order){double residual=r[order];for(int j=1;j<order;++j)residual+=double(a[j])*r[order-j];float k=float(-residual/error);if(!std::isfinite(k)||std::fabs(k)>=0.995f)return out;for(int j=1;j<order;++j)prev[j]=a[j];a[order]=k;for(int j=1;j<order;++j)a[j]=prev[j]+k*prev[order-j];error*=1-k*k;if(!std::isfinite(error)||error<=1e-12f)return out;}
+ for(int order=1;order<=LpcOrder;++order){double residual=r[order];for(int j=1;j<order;++j)residual+=double(a[j])*r[order-j];float k=float(-residual/error);if(!std::isfinite(k)||std::fabs(k)>=0.9995f)return out;for(int j=1;j<order;++j)prev[j]=a[j];a[order]=k;for(int j=1;j<order;++j)a[j]=prev[j]+k*prev[order-j];error*=1-k*k;if(!std::isfinite(error)||error<=1e-12f)return out;}
  const float binHz=(rate*0.5f)/(SpectrumBins-1);
  for(int bin=0;bin<SpectrumBins;++bin){float hz=binHz*bin,omega=2*Pi*hz/rate;double re=1,im=0;for(int k=1;k<=LpcOrder;++k){re+=double(a[k])*std::cos(omega*k);im-=double(a[k])*std::sin(omega*k);}out.envelopeDb[bin]=float(-10*std::log10(std::max(re*re+im*im,1e-12)));}
  for(int bin=2;bin<SpectrumBins-2;++bin){float hz=binHz*bin;if(hz<180||hz>4500)continue;float prominence=out.envelopeDb[bin]-0.5f*(out.envelopeDb[bin-2]+out.envelopeDb[bin+2]);if(prominence<2||out.envelopeDb[bin]<out.envelopeDb[bin-1]||out.envelopeDb[bin]<=out.envelopeDb[bin+1])continue;
