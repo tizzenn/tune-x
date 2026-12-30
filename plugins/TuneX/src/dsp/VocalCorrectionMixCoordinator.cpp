@@ -1,7 +1,7 @@
 #include "VocalCorrectionMixCoordinator.h"
 
 #include <algorithm>
-#include <cstdint>
+#include <cstdint>\n#include <cmath>
 
 namespace tunex
 {
@@ -52,7 +52,17 @@ bool VocalCorrectionMixCoordinator::process(
         const std::uint64_t sourceSample =
             outputSample - controlLatencySamples;
         if (timeline.query(sourceSample, control))
-            wetScratch_[i] = control.regionWet;
+        {
+            // At unity pitch ratio PSOLA must not rewrite an already-correct
+            // waveform. Treat sub-half-cent corrections as transparent and
+            // let the latency-aligned dry path pass unchanged.
+            constexpr float kUnityToleranceCents = 0.5f;
+            const float correctionCents =
+                1200.0f * std::log2(control.pitchRatio);
+            wetScratch_[i] =
+                std::fabs(correctionCents) <= kUnityToleranceCents
+                    ? 0.0f : control.regionWet;
+        }
         else
         {
             wetScratch_[i] = 0.0f;
