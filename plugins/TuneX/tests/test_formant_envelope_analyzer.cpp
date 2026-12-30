@@ -17,9 +17,9 @@ std::vector<float> makeVowel(float sampleRate = kDefaultRate, int sampleCount = 
     float y1[3]{};
     float y2[3]{};
     const float frequencies[3] = {700.0f, 1300.0f, 2700.0f};
-    const float radii[3] = {0.94f, 0.94f, 0.92f};
+    const float baseRadii[3] = {0.94f, 0.94f, 0.92f};
 
-    for (int i = 0; i < static_cast<int>(output.size()); ++i)
+    for (int i = 0; i < sampleCount; ++i)
     {
         state = state * 1664525u + 1013904223u;
         float value = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
@@ -28,8 +28,9 @@ std::vector<float> makeVowel(float sampleRate = kDefaultRate, int sampleCount = 
 
         for (int formant = 0; formant < 3; ++formant)
         {
+            const float radius = std::pow(
+                baseRadii[formant], kDefaultRate / sampleRate);
             const float angle = 2.0f * kPi * frequencies[formant] / sampleRate;
-            const float radius = std::pow(radii[formant], kDefaultRate / sampleRate);
             const float a1 = 2.0f * radius * std::cos(angle);
             const float a2 = -radius * radius;
             const float filtered = value + a1 * y1[formant] + a2 * y2[formant];
@@ -48,8 +49,7 @@ int main()
     int failures = 0;
     const auto check = [&failures](bool condition, const char* label)
     {
-        std::printf("%s %s
-", condition ? "PASS" : "FAIL", label);
+        std::printf("%s %s\n", condition ? "PASS" : "FAIL", label);
         if (!condition)
             ++failures;
     };
@@ -82,7 +82,9 @@ int main()
     check(nearF1 && nearF2 && nearF3,
           "resonance candidates remain near the three synthetic vocal peaks");
 
-    const float sampleRates[] = {8000.0f, 44100.0f, 48000.0f, 88200.0f, 96000.0f};
+    const float sampleRates[] = {
+        8000.0f, 44100.0f, 48000.0f, 88200.0f, 96000.0f
+    };
     for (const float sampleRate : sampleRates)
     {
         const int frameSamples = static_cast<int>(std::lround(
@@ -102,6 +104,7 @@ int main()
             second = second || std::fabs(frequency - 1300.0f) < 350.0f;
             third = third || std::fabs(frequency - 2700.0f) < 550.0f;
         }
+
         char label[128]{};
         std::snprintf(label, sizeof(label),
                       "tracks synthetic resonance bands at %.0f Hz", sampleRate);
@@ -117,9 +120,11 @@ int main()
     check(!badLowRate.valid && !badHighRate.valid && !badConfidence.valid,
           "rejects sample rates and voiced confidence outside supported bounds");
 
-    std::vector<float> oversized(tunex::FormantEnvelopeAnalyzer::MaxFrameSize + 1, 0.1f);
-    const auto tooLarge = analyzer.process(oversized.data(), static_cast<int>(oversized.size()),
-                                           kDefaultRate, 0.9f, 8975);
+    std::vector<float> oversized(
+        tunex::FormantEnvelopeAnalyzer::MaxFrameSize + 1, 0.1f);
+    const auto tooLarge = analyzer.process(
+        oversized.data(), static_cast<int>(oversized.size()),
+        kDefaultRate, 0.9f, 8975);
     check(!tooLarge.valid, "rejects frames larger than the fixed analysis workspace");
 
     const auto unvoiced = analyzer.process(vowel.data(), static_cast<int>(vowel.size()),
@@ -141,8 +146,6 @@ int main()
     const auto shortFrame = analyzer.process(vowel.data(), 128, kDefaultRate, 0.9f, 12000);
     check(!shortFrame.valid, "rejects frames shorter than the analysis minimum");
 
-    std::printf("
-%d failure(s)
-", failures);
+    std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
