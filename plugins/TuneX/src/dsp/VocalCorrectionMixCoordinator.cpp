@@ -1,7 +1,8 @@
 #include "VocalCorrectionMixCoordinator.h"
 
 #include <algorithm>
-#include <cstdint>\n#include <cmath>
+#include <cstdint>
+#include <cmath>
 
 namespace tunex
 {
