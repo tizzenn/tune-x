@@ -58,7 +58,31 @@ jobs:
               item["param"] for item in pages["ADVANCED"]["controls"]
               if isinstance(item, dict) and "param" in item
           }
-          print("PASS: plugin metadata and active UI controls are valid")
+
+          assert ui.get("qlinkGroups") == "rows"
+          for page in ui["pages"]:
+              controls = page["controls"]
+              assert len(controls) <= 16 and len(controls) % 4 == 0, page["name"]
+          slot = lambda item: item if item == "empty" else item["param"]
+          assert [slot(item) for item in pages["MAIN"]["controls"]] == [
+              "Strength", "Speed", "Humanize", "Mix",
+              "Key", "Scale", "Mode", "empty",
+              "Output", "Preset", "Bypass", "empty",
+          ]
+          assert [slot(item) for item in pages["ADVANCED"]["controls"]] == [
+              "Transition", "Vibrato", "Detection Profile", "Detection",
+              "Tracking", "Vocal Range", "Reference", "Fine Tune",
+          ]
+          controls_by_name = {
+              item["param"]: item
+              for page in ui["pages"]
+              for item in page["controls"]
+              if isinstance(item, dict) and "param" in item
+          }
+          assert controls_by_name["Mix"]["widget"] == "fader"
+          assert controls_by_name["Output"]["widget"] == "fader"
+          assert controls_by_name["Fine Tune"].get("polarity") == "bipolar"
+          print("PASS: plugin metadata, active controls and Q-Link layout are valid")
           PY
       - name: Run DSP unit tests
         run: |
