@@ -59,19 +59,23 @@ jobs:
               if isinstance(item, dict) and "param" in item
           }
 
-          assert ui.get("qlinkGroups") == "rows"
-          for page in ui["pages"]:
-              controls = page["controls"]
-              assert len(controls) <= 16 and len(controls) % 4 == 0, page["name"]
+          assert ui.get("qlinkGroups") == "columns"
           slot = lambda item: item if item == "empty" else item["param"]
-          assert [slot(item) for item in pages["MAIN"]["controls"]] == [
-              "Strength", "Speed", "Humanize", "Mix",
-              "Key", "Scale", "Mode", "empty",
-              "Output", "Preset", "Bypass", "empty",
+          def columns(page):
+              controls = page["controls"]
+              assert len(controls) == 16, page["name"]
+              return [[slot(controls[row * 4 + col]) for row in range(4)] for col in range(4)]
+          assert columns(pages["MAIN"]) == [
+              ["Strength", "Speed", "Humanize", "Mix"],
+              ["Key", "Scale", "Mode", "empty"],
+              ["Output", "Preset", "Bypass", "empty"],
+              ["empty", "empty", "empty", "empty"],
           ]
-          assert [slot(item) for item in pages["ADVANCED"]["controls"]] == [
-              "Transition", "Vibrato", "Detect Prof", "Detection",
-              "Tracking", "Vocal Range", "Reference", "Fine Tune",
+          assert columns(pages["ADVANCED"]) == [
+              ["Transition", "Vibrato", "Detect Prof", "Detection"],
+              ["Tracking", "Vocal Range", "Reference", "Fine Tune"],
+              ["empty", "empty", "empty", "empty"],
+              ["empty", "empty", "empty", "empty"],
           ]
           controls_by_name = {
               item["param"]: item
