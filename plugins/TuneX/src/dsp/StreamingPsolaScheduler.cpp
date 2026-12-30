@@ -125,7 +125,12 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::processInternal(
                 std::llround(position));
             if (sourceCenters)
             {
-                sourceCenters[written] = currentMark;
+                // Pick the nearest real source epoch for each synthesis
+                // epoch. Reusing the interval's right-hand mark for every
+                // crossing can duplicate grain phase and cancel upper
+                // harmonics when adjacent grains overlap.
+                sourceCenters[written] = boundedFraction < 0.5
+                    ? previousSourceMark_ : currentMark;
                 sourcePeriods[written] = static_cast<float>(interval);
             }
             if (synthesisRatios)
