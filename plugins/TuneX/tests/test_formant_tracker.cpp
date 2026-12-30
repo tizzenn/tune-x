@@ -60,6 +60,14 @@ int main()
     check(current.formantCount == 0,
           "releases stale tracks after the bounded 80 ms gap");
 
+    current = tracker.process(frame(31u * 480u, 820.0f, 1550.0f, 3100.0f));
+    check(current.formantCount == 3,
+          "reacquires resonance tracks after a long source-time discontinuity");
+    current = tracker.process(frame(100u, 820.0f, 1550.0f, 3100.0f));
+    check(current.formantCount == 3 &&
+          std::fabs(current.formants[0].frequencyHz - 820.0f) < 1.0f,
+          "resets temporal state when source timestamps move backwards");
+
     check(!tracker.configure(96000.0f),
           "rejects rates outside the currently validated analyzer range");
     check(tracker.process(frame(30000, 700.0f, 1300.0f, 2700.0f)).formantCount == 0,

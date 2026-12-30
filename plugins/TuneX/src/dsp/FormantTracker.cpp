@@ -45,9 +45,14 @@ FormantTracker::Result FormantTracker::process(
         frame.formantCount > MaxFormants)
         return output;
 
+    if (hasFrameTimestamp_ && frame.centerSample < lastFrameSample_)
+    {
+        // A backwards source timestamp indicates a stream discontinuity.
+        reset();
+    }
+
     bool used[MaxFormants]{};
-    const std::uint64_t elapsedSamples = hasFrameTimestamp_ &&
-        frame.centerSample >= lastFrameSample_
+    const std::uint64_t elapsedSamples = hasFrameTimestamp_
         ? frame.centerSample - lastFrameSample_ : 0;
     const float dtMs = static_cast<float>(
         static_cast<double>(elapsedSamples) * 1000.0 / sampleRate_);
@@ -63,6 +68,13 @@ FormantTracker::Result FormantTracker::process(
     {
         if (!track.active)
             continue;
+        const std::uint64_t trackAge = frame.centerSample >= track.lastSeenSample
+            ? frame.centerSample - track.lastSeenSample : 0;
+        if (static_cast<double>(trackAge) * 1000.0 / sampleRate_ > kReleaseMs)
+        {
+            track = Track{};
+            continue;
+        }
         int best = -1;
         float bestDistance = 1.0e9f;
         for (int candidate = 0; hasCandidates && candidate < frame.formantCount; ++candidate)
