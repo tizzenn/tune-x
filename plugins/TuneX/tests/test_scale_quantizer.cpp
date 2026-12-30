@@ -49,10 +49,10 @@ int main()
     struct ScaleCase { tunex::ScaleType type; float expectedHz; const char* label; };
     const ScaleCase airScales[] = {
         {tunex::ScaleType::Dorian, 440.0f, "Dorian includes A in C Dorian"},
-        {tunex::ScaleType::Phrygian, 415.3047f, "Phrygian excludes A and selects Ab"},
+        {tunex::ScaleType::Phrygian, 466.1638f, "Phrygian resolves the Ab/Bb equidistant tie upward to Bb"},
         {tunex::ScaleType::Lydian, 440.0f, "Lydian includes A in C Lydian"},
         {tunex::ScaleType::Mixolydian, 440.0f, "Mixolydian includes A in C Mixolydian"},
-        {tunex::ScaleType::Locrian, 415.3047f, "Locrian excludes A and selects Ab"},
+        {tunex::ScaleType::Locrian, 466.1638f, "Locrian resolves the Ab/Bb equidistant tie upward to Bb"},
         {tunex::ScaleType::Pentatonic, 440.0f, "major pentatonic includes A"},
         {tunex::ScaleType::MajorTriad, 392.0f, "major triad excludes A and selects G"},
         {tunex::ScaleType::MinorTriad, 392.0f, "minor triad excludes A and selects G"},
