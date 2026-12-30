@@ -22,10 +22,10 @@ Official manual: https://cdn.inmusicbrands.com/akai/214SMPCSTEMS/MPC%20Software%
 | Area | AIR Vocal Tuner reference | TUNE-X current status |
 |---|---|---|
 | Host | MPC standalone and MPC Desktop | MPC external-plugin target; SDK builds and desktop host simulation pass |
-| Detection | Five named detection behaviours | Continuous Detection control connected to YIN threshold and voiced-region confidence; not yet mapped to five comparable behaviours |
-| Voice range | Five named ranges | Range limits exist in analysis; full user-facing range behaviour still needs validation |
-| Key / scale | Broad scale list including modes, pentatonic and triads | Key, major/minor variants and custom 12-note masks; parity with AIR's full list is incomplete |
-| Retune | 1–1000 ms | Speed and mode response curves; no verified milliseconds-equivalent mapping yet |
+| Detection | Five named detection behaviours | Continuous Detection control connected to YIN threshold and voiced-region confidence; named profiles still not implemented |
+| Voice range | Five named ranges | Five matching choices exposed with provisional analysis windows: 60–180, 60–300, 80–500, 120–800 and 180–1200 Hz; these are not AIR's internal thresholds and need vocal validation |
+| Key / scale | Broad scale list including modes, pentatonic and triads | Chromatic, major/minor, harmonic/melodic minor, five church modes, major pentatonic, major/minor triads, root-only and custom 12-note masks implemented; verify in MPC UI |
+| Retune | 1–1000 ms | Speed is a percentage mapped to provisional mode-specific one-pole time constants, not an AIR-equivalent Retune Time. Musical: 220→8 ms; Melodic: 120→2 ms; Hard Tune: 45→0.5 ms from Speed 0→100. A one-pole reaches about 90% in 2.3 time constants |
 | Reference | 420–460 Hz | Reference tuning is supported in quantization |
 | Natural / robotic | Product claims discreet through robotic correction | Musical, Melodic and Hard Tune response paths exist, but audible differentiation needs real-voice testing |
 | Formants | No dedicated formant control listed in the Vocal Tuner parameter table | Dedicated formant processing is not implemented |
@@ -75,7 +75,7 @@ Do not use a single synthetic sine or harmonic test as a quality verdict.
 ### Gate 1 — parity of essential controls
 - Verify the expanded scale and five-range choices in the MPC host UI and validate their behaviour with recorded vocals.
 - Define and document how Detection settings relate to AIR's five behaviours. Prefer named profiles over a vague percentage if that proves clearer in use.
-- Calibrate Speed against measured retune times; publish the response curve rather than claiming direct equivalence.
+- Treat the documented Speed curves as provisional; calibrate perceived note-settling time against AIR using the same real vocal transitions. Do not equate the internal one-pole time constant directly to AIR's Retune Time.
 - Keep Key, Scale and Reference independent of preset selection.
 
 ### Gate 2 — audible correction quality
@@ -97,6 +97,18 @@ Only after parity and quality gates, complete the additional TUNE-X controls:
 - Vibrato handling with an explicit preserve/reduce control.
 - Humanize behaviour validated on real expressive vocals.
 - Independent Tracking control with documented trade-offs.
+
+## Current Speed response curves
+
+The current code uses logarithmic interpolation between these endpoints as Speed moves from 0% to 100%. Values below are internal smoothing time constants in milliseconds, not measured end-to-end note-settling times.
+
+| Mode | Speed 0% | Speed 25% | Speed 50% | Speed 75% | Speed 100% |
+|---|---:|---:|---:|---:|---:|
+| Musical | 220 | 87.0 | 42.0 | 20.3 | 8 |
+| Melodic | 120 | 42.9 | 15.5 | 5.6 | 2 |
+| Hard Tune | 45 | 14.0 | 4.2 | 1.3 | 0.5 |
+
+For a one-pole smoother, approximately 90% of a step response is reached after 2.3 time constants. The actual vocal result also depends on analysis hop, note tracking, PSOLA scheduling and pitch-mark availability. These numbers must not be presented as AIR-compatible millisecond settings until the A/B protocol measures equivalent settling behaviour.
 
 ## Current decision
 
