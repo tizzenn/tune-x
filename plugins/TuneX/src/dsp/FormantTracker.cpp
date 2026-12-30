@@ -6,7 +6,7 @@ namespace tunex
 {
 namespace
 {
-constexpr float kMinimumCandidateConfidence = 0.18f;
+constexpr float kMinimumCandidateConfidence = 0.10f;
 constexpr float kReleaseMs = 80.0f;
 constexpr float kSmoothingMs = 35.0f;
 constexpr float kMinimumMatchHz = 100.0f;
