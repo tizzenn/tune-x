@@ -220,7 +220,7 @@ int main()
                 third = third || std::fabs(frequency - 2700.0f) < 560.0f;
             }
             std::printf(
-                "FORMANT_ORDER_SWEEP f0=%.0f order=%d valid=%d count=%d f1=%d f2=%d f3=%d\\n",
+                "FORMANT_ORDER_SWEEP f0=%.0f order=%d valid=%d count=%d f1=%d f2=%d f3=%d\n",
                 fundamental, order, detected.valid ? 1 : 0,
                 detected.formantCount, first ? 1 : 0, second ? 1 : 0,
                 third ? 1 : 0);
