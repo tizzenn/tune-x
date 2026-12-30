@@ -73,7 +73,7 @@ public:
         addParam(choiceParam("key", "Key",
             {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}, 0));
         addParam(choiceParam("scale", "Scale",
-            {"Chromatic", "Major", "Minor", "Harmonic Minor", "Melodic Minor", "Custom"}, 0));
+            {"Chromatic", "Major", "Minor", "Harmonic Minor", "Melodic Minor", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian", "Pentatonic", "Major Triad", "Minor Triad", "Root", "Custom"}, 0));
         addParam(boolParam("bypass", "Bypass", false));
 
         addParam(floatParam("transition", "Transition", 0.0f, 100.0f, 50.0f, "%", 0));
