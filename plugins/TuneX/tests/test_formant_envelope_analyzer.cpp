@@ -48,6 +48,42 @@ std::vector<float> makeVowel(float sampleRate = kDefaultRate,
 }
 }
 
+std::vector<float> makePeriodicVowel(float sampleRate, float fundamentalHz,
+                                     int sampleCount)
+{
+    constexpr float pi = 3.14159265358979323846f;
+    const float frequencies[3] = {700.0f, 1300.0f, 2700.0f};
+    const float radii[3] = {0.94f, 0.94f, 0.92f};
+    float y1[3]{};
+    float y2[3]{};
+    std::vector<float> output(static_cast<std::size_t>(sampleCount));
+    const int harmonicCount = static_cast<int>(sampleRate * 0.5f / fundamentalHz);
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        float value = 0.0f;
+        for (int harmonic = 1; harmonic <= harmonicCount; ++harmonic)
+        {
+            const float phase = 2.0f * pi * fundamentalHz *
+                static_cast<float>(harmonic * i) / sampleRate;
+            value += 0.01f * std::sin(phase + 0.17f * harmonic) /
+                     static_cast<float>(harmonic);
+        }
+        for (int formant = 0; formant < 3; ++formant)
+        {
+            const float angle = 2.0f * pi * frequencies[formant] / sampleRate;
+            const float a1 = 2.0f * radii[formant] * std::cos(angle);
+            const float a2 = -radii[formant] * radii[formant];
+            const float filtered = value + a1 * y1[formant] + a2 * y2[formant];
+            y2[formant] = y1[formant];
+            y1[formant] = filtered;
+            value = filtered;
+        }
+        output[static_cast<std::size_t>(i)] = value;
+    }
+    return output;
+}
+}
+
 int main()
 {
     int failures = 0;
@@ -104,6 +140,31 @@ int main()
     }
     check(alternateResult.valid && alternateF1 && alternateF2 && alternateF3,
           "tracks a second synthetic vowel with a different resonance layout");
+
+    const float voicedFundamentals[] = {100.0f, 220.0f, 350.0f};
+    for (const float fundamental : voicedFundamentals)
+    {
+        const auto periodic = makePeriodicVowel(16000.0f, fundamental, 4096);
+        const auto detected = analyzer.process(
+            periodic.data(), static_cast<int>(periodic.size()), 16000.0f,
+            0.95f, 20000u + static_cast<std::uint64_t>(fundamental));
+        bool first = false;
+        bool second = false;
+        bool third = false;
+        for (int i = 0; i < detected.formantCount; ++i)
+        {
+            const float frequency = detected.formants[i].frequencyHz;
+            first = first || std::fabs(frequency - 700.0f) < 260.0f;
+            second = second || std::fabs(frequency - 1300.0f) < 360.0f;
+            third = third || std::fabs(frequency - 2700.0f) < 560.0f;
+        }
+        char label[128]{};
+        std::snprintf(label, sizeof(label),
+                      "finds broad resonances with periodic %.0f Hz excitation",
+                      fundamental);
+        check(detected.valid && detected.rms > 0.0001f &&
+              first && second && third, label);
+    }
 
     const float sampleRates[] = {
         8000.0f, 44100.0f, 48000.0f
