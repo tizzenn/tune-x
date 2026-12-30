@@ -17,9 +17,9 @@ int main()
     float controlWet[4]{};
     tunex::PitchRatioTimeline timeline;
     check(timeline.configure(controlSamples, controlRatios, controlWet, 4) &&
-              timeline.push(0, 1.0f, 0.0f) &&
-              timeline.push(64, 1.0f, 1.0f) &&
-              timeline.push(128, 1.0f, 1.0f),
+              timeline.push(0, 1.1f, 0.0f) &&
+              timeline.push(64, 1.1f, 1.0f) &&
+              timeline.push(128, 1.1f, 1.0f),
           "configures wet envelope for output-time samples");
 
     float delayStorage[16]{};
