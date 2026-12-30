@@ -41,6 +41,22 @@ int main()
     check(confirmed.voiced && near(confirmed.frequencyHz, 440.0f, 2.0f),
           "persistent octave transition accepted");
 
+    tracker.reset();
+    tracker.process(220.0f, 0.98f, true, 5.0f, 0.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f, 0.0f);
+    auto fastTransition = tracker.process(440.0f, 0.98f, true, 5.0f, 0.0f);
+    check(fastTransition.changed && near(fastTransition.frequencyHz, 440.0f, 2.0f),
+          "low tracking accepts a confirmed transition quickly");
+
+    tracker.reset();
+    tracker.process(220.0f, 0.98f, true, 5.0f, 100.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
+    auto slowTransition = tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
+    check(slowTransition.changed && near(slowTransition.frequencyHz, 440.0f, 2.0f),
+          "high tracking requires more agreement for large note changes");
+
     auto gap = tracker.process(0.0f, 0.0f, false, 20.0f);
     check(gap.voiced, "short unvoiced gap bridged");
 
