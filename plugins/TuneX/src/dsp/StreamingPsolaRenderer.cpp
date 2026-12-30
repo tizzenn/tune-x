@@ -225,8 +225,12 @@ bool StreamingPsolaRenderer::renderReadyGrains(
                                   grainWindowWeights_,
                                   grain.sampleCount))
         {
+            // A scheduled grain is part of the continuous wet stream. Silently
+            // skipping it creates a dry hole inside corrected audio and can
+            // produce a discontinuity. Fail the block so the caller can reset
+            // the wet renderer and keep the latency-aligned dry path.
             ++stats.droppedGrains;
-            continue;
+            return false;
         }
         ++stats.renderedGrains;
     }
