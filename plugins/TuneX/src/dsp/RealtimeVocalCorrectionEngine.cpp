@@ -179,8 +179,8 @@ bool RealtimeVocalCorrectionEngine::process(
     {
         // Restart at this block boundary and retry the same input block.
         if (!analysis_.reset(nextInputSample_) ||
-            !left_.pipeline.reset(nextInputSample_) ||
-            !right_.pipeline.reset(nextInputSample_))
+            !left_.pipeline.resetRendererAt(nextInputSample_) ||
+            !right_.pipeline.resetRendererAt(nextInputSample_))
             return false;
         analysis = analysis_.processBlock(
             monoScratch_.data(), sampleCount, nextInputSample_, sampleRate_,
