@@ -47,8 +47,8 @@ int main()
     for (float& sample : fricative)
     {
         noiseState = noiseState * 1664525u + 1013904223u;
-        const float noise = static_cast<float>(
-            static_cast<std::int32_t>(noiseState >> 8)) / 8388608.0f;
+        const float noise = static_cast<float>(noiseState & 0x00FFFFFFu) /
+                           8388607.5f - 1.0f;
         sample = 0.28f * noise;
     }
     const auto fricativeFeatures = extractor.processHop(
