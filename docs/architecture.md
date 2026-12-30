@@ -253,6 +253,7 @@ The earlier module-by-module status above records the design history and contain
 
 - The engine uses linked stereo analysis and independent L/R render paths, preallocated in `prepare()`.
 - Dry and corrected audio are aligned to a fixed 2048-sample latency. CI covers impulse timing, multiple block sizes/sample rates, mono routing, in-place buffers, analysis-failure recovery and stereo polarity inversion.
+- The engine also advances an independent preallocated 2048-sample dry safety line on every callback. If a channel pipeline rejects a block before updating its own delayed-dry scratch, the engine can emit current, correctly aligned dry audio instead of stale scratch data or an undelayed host fallback. This path is covered indirectly by latency/input-sanitization regression tests; deliberately fault-injecting an internal pipeline rejection remains a separate test opportunity.
 - At ratios within 0.5 cents of unity, the wet contribution is suppressed to preserve already-correct audio exactly.
 - PSOLA changes pitch through synthesis-mark spacing. Grains must retain the original source samples; time-scaling each grain would also shift the spectral envelope and formants. The current grain generator uses a cosine window over a bounded source region and overlap-add normalization.
 - CI also checks synthetic note correction, vibrato stability, note glides and harmonic balance under active correction. These tests are objective engineering gates, not a substitute for recorded-vocal listening.
