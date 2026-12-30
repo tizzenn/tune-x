@@ -117,7 +117,7 @@ Committed:
 - Synthetic unit tests and GitHub Actions for DSP tests, real-time wrapper, native/ARM builds and MPC Host Simulator.
 
 Not yet done:
-- Production-quality pitch shifting and formant processing; streaming PSOLA is now connected but remains experimental. Its grain generator retains source-rate samples and changes synthesis-mark spacing, but there is no dedicated spectral-envelope analysis or formant-shift stage.
+- Production-quality pitch shifting and formant processing; streaming PSOLA is now connected but remains experimental. Its grain generator retains source-rate samples and changes synthesis-mark spacing, but there is no production-integrated spectral-envelope analysis or formant-shift stage. An experimental LPC analyzer and source-time tracker exist as standalone primitives; their provisional 0.10 candidate-confidence floor is covered by periodic-vocal synthetic tests and a white-noise negative control, but not yet by recorded speech.
 - Full audible differentiation of modes, formant preservation/shift, and mapping of the remaining Advanced controls (Transition is connected to wet-envelope smoothing; Detection, Tracking, and periodic Vibrato preservation are now connected; Vibrato uses a conservative 3–9 Hz periodicity detector and still needs real-vocal validation).
 - Preset editing and persistent user preset storage.
 - ARM32 runtime profiling, worst-case callback timing, measured end-to-end latency and real-vocal listening tests.
