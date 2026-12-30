@@ -49,7 +49,7 @@ std::vector<float> makeVowel(float sampleRate = kDefaultRate,
 }
 
 std::vector<float> makePeriodicVowel(float sampleRate, float fundamentalHz,
-                                     int sampleCount)
+                                     int sampleCount, float phaseOffset = 0.17f)
 {
     constexpr float pi = 3.14159265358979323846f;
     const float frequencies[3] = {700.0f, 1300.0f, 2700.0f};
@@ -65,7 +65,7 @@ std::vector<float> makePeriodicVowel(float sampleRate, float fundamentalHz,
         {
             const float phase = 2.0f * pi * fundamentalHz *
                 static_cast<float>(harmonic * i) / sampleRate;
-            value += 0.01f * std::sin(phase + 0.17f * harmonic) /
+            value += 0.01f * std::sin(phase + phaseOffset * harmonic) /
                      static_cast<float>(harmonic);
         }
         for (int formant = 0; formant < 3; ++formant)
@@ -293,6 +293,41 @@ int main()
         0.95f, 9003);
     check(defaultOrderResult.valid && defaultOrderResult.formantCount == result.formantCount,
           "keeps the production LPC order unchanged when no override is supplied");
+
+    // A real source has no fixed harmonic phase pattern. Check that the
+    // promising order-20 result is not tied to the one synthetic phase seed.
+    for (const float fundamental : {220.0f, 350.0f})
+    {
+        for (const float phaseOffset : {0.0f, 0.17f, 0.39f, 0.71f})
+        {
+            const auto periodic = makePeriodicVowel(
+                16000.0f, fundamental, 4096, phaseOffset);
+            const auto detected = analyzer.process(
+                periodic.data(), static_cast<int>(periodic.size()),
+                16000.0f, 0.95f, 48000u +
+                static_cast<std::uint64_t>(fundamental * 10.0f + phaseOffset * 100.0f),
+                20);
+            bool first = false;
+            bool second = false;
+            bool third = false;
+            for (int i = 0; i < detected.formantCount; ++i)
+            {
+                const float frequency = detected.formants[i].frequencyHz;
+                first = first || std::fabs(frequency - 700.0f) < 260.0f;
+                second = second || std::fabs(frequency - 1300.0f) < 360.0f;
+                third = third || std::fabs(frequency - 2700.0f) < 560.0f;
+            }
+            std::printf(
+                "FORMANT_PHASE_SWEEP f0=%.0f phase=%.2f count=%d f1=%d f2=%d f3=%d\\n",
+                fundamental, phaseOffset, detected.formantCount,
+                first ? 1 : 0, second ? 1 : 0, third ? 1 : 0);
+            char label[120]{};
+            std::snprintf(label, sizeof(label),
+                          "order 20 retains all three resonances at %.0f Hz with phase %.2f",
+                          fundamental, phaseOffset);
+            check(detected.valid && first && second && third, label);
+        }
+    }
 
     // Frame-length sweep: longer voiced context may improve upper-resonance
     // resolution, but must not be assumed to do so. Record F3 explicitly.
