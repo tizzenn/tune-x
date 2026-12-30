@@ -274,6 +274,61 @@ int main()
               "preserves mono audio and exact latency under full buffer aliasing");
     }
 
+    // Invalid detector settings must not make the host-level plugin fall
+    // back to undelayed input. The engine should keep its fixed-latency dry
+    // path alive while analysis is unavailable.
+    tunex::RealtimeVocalCorrectionEngine recoveryEngine;
+    const bool recoveryPrepared = recoveryEngine.prepare(kRate, blockSize);
+    check(recoveryPrepared, "prepares an engine for analysis-failure recovery");
+    if (recoveryPrepared)
+    {
+        auto invalidAnalysis = analysis;
+        invalidAnalysis.maxFrequencyHz = 30.0f; // deliberately below minFrequencyHz
+        auto recoveryMix = mix;
+        recoveryMix.bypass = true;
+        constexpr int recoveryImpulseAt = 13;
+        constexpr int recoverySamples =
+            tunex::RealtimeVocalCorrectionEngine::LatencySamples + blockSize * 2;
+        std::vector<float> recoveryLeft(recoverySamples, 0.0f);
+        std::vector<float> recoveryRight(recoverySamples, 0.0f);
+        recoveryLeft[recoveryImpulseAt] = 0.625f;
+        recoveryRight[recoveryImpulseAt] = 0.625f;
+        bool recoveryProcessed = true;
+        for (int first = 0; first < recoverySamples; first += blockSize)
+        {
+            float inL[blockSize]{};
+            float inR[blockSize]{};
+            float outL[blockSize]{};
+            float outR[blockSize]{};
+            for (int i = 0; i < blockSize; ++i)
+            {
+                inL[i] = recoveryLeft[static_cast<std::size_t>(first + i)];
+                inR[i] = recoveryRight[static_cast<std::size_t>(first + i)];
+            }
+            if (!recoveryEngine.process(inL, inR, blockSize, invalidAnalysis,
+                                        recoveryMix, outL, outR))
+            {
+                recoveryProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+            {
+                recoveryLeft[static_cast<std::size_t>(first + i)] = outL[i];
+                recoveryRight[static_cast<std::size_t>(first + i)] = outR[i];
+            }
+        }
+        check(recoveryProcessed,
+              "keeps processing when pitch analysis settings are invalid");
+        const auto recoveryPeak = std::max_element(
+            recoveryLeft.begin(), recoveryLeft.end(),
+            [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        check(static_cast<int>(recoveryPeak - recoveryLeft.begin()) ==
+                  recoveryImpulseAt +
+                      tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
+              std::fabs(*recoveryPeak - 0.625f) < 1.0e-5f,
+              "preserves the exact delayed-dry impulse during analysis failure");
+    }
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
