@@ -65,16 +65,26 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     float coefficients[LpcOrder + 1]{};
     float previousCoefficients[LpcOrder + 1]{};
 
+    constexpr double kPi64 = 3.14159265358979323846;
+    const double windowStep = 2.0 * kPi64 /
+                              static_cast<double>(sampleCount - 1);
+    const double windowStepCos = std::cos(windowStep);
+    const double windowStepSin = std::sin(windowStep);
+    double windowCos = 1.0;
+    double windowSin = 0.0;
     float previousInput = 0.0f;
     for (int i = 0; i < sampleCount; ++i)
     {
         const float input = samples[i] - dcOffset;
         const float emphasized = input - preEmphasis * previousInput;
         previousInput = input;
-        const float window = 0.54f - 0.46f *
-            std::cos(2.0f * kPi * static_cast<float>(i) /
-                     static_cast<float>(sampleCount - 1));
+        const float window = static_cast<float>(0.54 - 0.46 * windowCos);
         frame[i] = emphasized * window;
+
+        const double nextWindowCos =
+            windowCos * windowStepCos - windowSin * windowStepSin;
+        windowSin = windowSin * windowStepCos + windowCos * windowStepSin;
+        windowCos = nextWindowCos;
     }
 
     for (int lag = 0; lag <= orderCount; ++lag)
