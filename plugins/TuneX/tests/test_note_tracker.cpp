@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 namespace
 {
@@ -77,6 +78,21 @@ int main()
     }
     check(stableDeviation < looseDeviation,
           "high tracking smooths more rapid vibrato than low tracking");
+
+    tracker.reset();
+    const auto confidenceStart = tracker.process(220.0f, 0.50f, true, 5.0f);
+    const auto confidenceRise = tracker.process(220.0f, 1.00f, true, 5.0f);
+    check(confidenceStart.confidence > 0.0f &&
+              confidenceStart.confidence < 0.50f &&
+              confidenceRise.confidence > confidenceStart.confidence &&
+              confidenceRise.confidence < 1.0f,
+          "confidence follows a time-smoothed response instead of jumping per frame");
+
+    tracker.reset();
+    const auto invalidConfidence = tracker.process(
+        220.0f, std::numeric_limits<float>::quiet_NaN(), true, 5.0f);
+    check(!invalidConfidence.voiced,
+          "non-finite detector confidence is rejected safely");
 
     auto gap = tracker.process(0.0f, 0.0f, false, 20.0f);
     check(gap.voiced, "short unvoiced gap bridged");

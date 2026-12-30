@@ -14,3 +14,8 @@ This stage does not decide whether a region should be wet. `TimedAnalysisControl
 ## Humanize behavior
 
 The Humanize control retains the fast pitch movement around the stabilized F0. The controller measures the residual between detected F0 and tracked F0 in cents. At 0% Humanize, that residual is fully included in the correction request (at the current Strength); at 100%, the residual is retained in the output and is not chased by the pitch correction. Intermediate values interpolate between those behaviors. Strength remains authoritative: at 0% Strength, Humanize cannot create a pitch shift. This is a first deterministic implementation; the range and feel still need listening tests on vibrato, scoops and note transitions.
+
+
+## Confidence smoothing
+
+The note tracker smooths detector confidence with a 20 ms one-pole response using elapsed frame time. Confidence is updated once per frame and the returned value is the smoothed state, not the raw YIN confidence. Non-finite confidence or frame duration is handled safely. This avoids frame-rate-dependent double updates and gives downstream region decisions a steadier confidence signal.

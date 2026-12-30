@@ -23,8 +23,10 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
 {
     Result result;
 
-    frameDurationMs = std::max(0.0f, std::min(frameDurationMs, 100.0f));
-    confidence = std::max(0.0f, std::min(confidence, 1.0f));
+    frameDurationMs = std::isfinite(frameDurationMs)
+        ? std::max(0.0f, std::min(frameDurationMs, 100.0f)) : 0.0f;
+    confidence = std::isfinite(confidence)
+        ? std::max(0.0f, std::min(confidence, 1.0f)) : 0.0f;
     trackingPercent = std::isfinite(trackingPercent)
         ? std::max(0.0f, std::min(trackingPercent, 100.0f)) : 50.0f;
 
@@ -83,7 +85,6 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
         const float currentLog = std::log(currentHz_);
         const float targetLog = std::log(frequencyHz);
         currentHz_ = std::exp(currentLog + alpha * (targetLog - currentLog));
-        confidence_ += 0.25f * (confidence - confidence_);
         candidateFrames_ = 0;
         candidateHz_ = 0.0f;
     }
@@ -121,7 +122,9 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
         }
     }
 
-    confidence_ += 0.25f * (confidence - confidence_);
+    const float confidenceAlpha = 1.0f -
+        std::exp(-frameDurationMs / 20.0f);
+    confidence_ += confidenceAlpha * (confidence - confidence_);
     result.frequencyHz = currentHz_;
     result.confidence = confidence_;
     result.voiced = true;
