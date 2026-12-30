@@ -30,6 +30,8 @@ public:
 private:
     float sampleRate_ = 0.0f;
     bool configured_ = false;
+    bool hasFrameTimestamp_ = false;
+    std::uint64_t lastFrameSample_ = 0;
     Track tracks_[MaxFormants]{};
 };
 }

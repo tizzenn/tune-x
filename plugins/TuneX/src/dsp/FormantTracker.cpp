@@ -18,6 +18,7 @@ bool FormantTracker::configure(float sampleRate) noexcept
     if (!std::isfinite(sampleRate) || sampleRate < 8000.0f ||
         sampleRate > 48000.0f)
     {
+        configured_ = false;
         reset();
         return false;
     }
@@ -31,6 +32,8 @@ void FormantTracker::reset() noexcept
 {
     for (auto& track : tracks_)
         track = Track{};
+    hasFrameTimestamp_ = false;
+    lastFrameSample_ = 0;
 }
 
 FormantTracker::Result FormantTracker::process(
@@ -38,13 +41,21 @@ FormantTracker::Result FormantTracker::process(
 {
     Result output;
     output.centerSample = frame.centerSample;
-    if (!configured_ || !frame.valid || frame.formantCount < 0 ||
+    if (!configured_ || frame.formantCount < 0 ||
         frame.formantCount > MaxFormants)
         return output;
 
     bool used[MaxFormants]{};
-    const float dtMs = 1000.0f / sampleRate_;
-    const float alpha = 1.0f - std::exp(-dtMs / kSmoothingMs);
+    const std::uint64_t elapsedSamples = hasFrameTimestamp_ &&
+        frame.centerSample >= lastFrameSample_
+        ? frame.centerSample - lastFrameSample_ : 0;
+    const float dtMs = static_cast<float>(
+        static_cast<double>(elapsedSamples) * 1000.0 / sampleRate_);
+    const float alpha = dtMs > 0.0f
+        ? 1.0f - std::exp(-dtMs / kSmoothingMs) : 1.0f;
+    lastFrameSample_ = frame.centerSample;
+    hasFrameTimestamp_ = true;
+    const bool hasCandidates = frame.valid && frame.formantCount > 0;
 
     // Match each existing track to its nearest unused candidate. A bounded
     // frequency gate prevents a vowel transition from dragging a track away.
@@ -54,7 +65,7 @@ FormantTracker::Result FormantTracker::process(
             continue;
         int best = -1;
         float bestDistance = 1.0e9f;
-        for (int candidate = 0; candidate < frame.formantCount; ++candidate)
+        for (int candidate = 0; hasCandidates && candidate < frame.formantCount; ++candidate)
         {
             if (used[candidate])
                 continue;
@@ -97,7 +108,7 @@ FormantTracker::Result FormantTracker::process(
     }
 
     // Fill empty slots with the strongest unmatched candidates.
-    for (int slot = 0; slot < MaxFormants; ++slot)
+    for (int slot = 0; hasCandidates && slot < MaxFormants; ++slot)
     {
         if (tracks_[slot].active)
             continue;
@@ -133,11 +144,18 @@ FormantTracker::Result FormantTracker::process(
             continue;
         output.formants[output.formantCount++] = track;
     }
-    std::sort(output.formants, output.formants + output.formantCount,
-              [](const Track& a, const Track& b)
-              {
-                  return a.frequencyHz < b.frequencyHz;
-              });
+    for (int i = 1; i < output.formantCount; ++i)
+    {
+        const Track value = output.formants[i];
+        int position = i;
+        while (position > 0 &&
+               output.formants[position - 1].frequencyHz > value.frequencyHz)
+        {
+            output.formants[position] = output.formants[position - 1];
+            --position;
+        }
+        output.formants[position] = value;
+    }
     return output;
 }
 }

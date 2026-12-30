@@ -55,7 +55,7 @@ int main()
     current = tracker.process(dropout);
     check(current.formantCount == 3,
           "holds tracks briefly through a single analysis dropout");
-    dropout.centerSample = 27u * 480u;
+    dropout.centerSample = 30u * 480u;
     current = tracker.process(dropout);
     check(current.formantCount == 0,
           "releases stale tracks after the bounded 80 ms gap");
