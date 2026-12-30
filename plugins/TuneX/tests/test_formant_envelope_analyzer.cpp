@@ -139,6 +139,12 @@ int main()
     }
     check(dcOffsetResult.valid && dcF1 && dcF2 && dcF3,
           "rejects DC offset influence on synthetic resonance candidates");
+    std::vector<float> dcOnly(vowel.size(), 0.25f);
+    const auto dcOnlyResult = analyzer.process(
+        dcOnly.data(), static_cast<int>(dcOnly.size()), kDefaultRate,
+        0.95f, 9004);
+    check(!dcOnlyResult.valid && dcOnlyResult.formantCount == 0,
+          "rejects a DC-only frame after mean removal");
 
     const float alternateFrequencies[3] = {500.0f, 1700.0f, 3200.0f};
     const auto alternateVowel = makeVowel(
