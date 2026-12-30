@@ -197,6 +197,49 @@ int main()
         check(passed, label);
     }
 
+    // LPC order sweep is diagnostic only: the production default remains
+    // sample-rate-derived. Do not promote a higher order without the full
+    // broadband, periodic, noise and real-voice validation set.
+    for (const float fundamental : {220.0f, 350.0f})
+    {
+        const auto periodic = makePeriodicVowel(16000.0f, fundamental, 4096);
+        for (const int order : {12, 16, 20, 24, 28, 32, 36, 40, 48})
+        {
+            const auto detected = analyzer.process(
+                periodic.data(), static_cast<int>(periodic.size()),
+                16000.0f, 0.95f, 45000u + static_cast<std::uint64_t>(order),
+                order);
+            bool first = false;
+            bool second = false;
+            bool third = false;
+            for (int i = 0; i < detected.formantCount; ++i)
+            {
+                const float frequency = detected.formants[i].frequencyHz;
+                first = first || std::fabs(frequency - 700.0f) < 260.0f;
+                second = second || std::fabs(frequency - 1300.0f) < 360.0f;
+                third = third || std::fabs(frequency - 2700.0f) < 560.0f;
+            }
+            std::printf(
+                "FORMANT_ORDER_SWEEP f0=%.0f order=%d valid=%d count=%d f1=%d f2=%d f3=%d\\n",
+                fundamental, order, detected.valid ? 1 : 0,
+                detected.formantCount, first ? 1 : 0, second ? 1 : 0,
+                third ? 1 : 0);
+        }
+    }
+    const auto invalidLowOrder = analyzer.process(
+        vowel.data(), static_cast<int>(vowel.size()), kDefaultRate,
+        0.95f, 9001, 7);
+    const auto invalidHighOrder = analyzer.process(
+        vowel.data(), static_cast<int>(vowel.size()), kDefaultRate,
+        0.95f, 9002, 49);
+    check(!invalidLowOrder.valid && !invalidHighOrder.valid,
+          "rejects LPC order overrides outside the bounded experimental range");
+    const auto defaultOrderResult = analyzer.process(
+        vowel.data(), static_cast<int>(vowel.size()), kDefaultRate,
+        0.95f, 9003);
+    check(defaultOrderResult.valid && defaultOrderResult.formantCount == result.formantCount,
+          "keeps the production LPC order unchanged when no override is supplied");
+
     // Frame-length sweep: longer voiced context may improve upper-resonance
     // resolution, but must not be assumed to do so. Record F3 explicitly.
     for (const float fundamental : {220.0f, 350.0f})
