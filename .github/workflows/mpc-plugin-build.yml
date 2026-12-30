@@ -38,20 +38,60 @@ jobs:
               control["param"]
               for page in ui["pages"]
               for control in page["controls"]
+              if isinstance(control, dict) and "param" in control
           }
-          reserved = {"Formant", "Formant Shift"}
+          reserved = {"Formant Res", "Formant Shft"}
           assert not (visible & reserved), "Unimplemented formant parameters must remain hidden"
           required_main = {
               "Mode", "Preset", "Strength", "Speed", "Humanize",
               "Mix", "Output", "Key", "Scale", "Bypass",
           }
           required_advanced = {
-              "Transition", "Vibrato", "Detection Profile", "Detection",
+              "Transition", "Vibrato", "Detect Prof", "Detection",
               "Tracking", "Vocal Range", "Reference", "Fine Tune",
           }
-          assert required_main <= {item["param"] for item in pages["MAIN"]["controls"]}
-          assert required_advanced <= {item["param"] for item in pages["ADVANCED"]["controls"]}
-          print("PASS: plugin metadata and active UI controls are valid")
+          assert required_main <= {
+              item["param"] for item in pages["MAIN"]["controls"]
+              if isinstance(item, dict) and "param" in item
+          }
+          assert required_advanced <= {
+              item["param"] for item in pages["ADVANCED"]["controls"]
+              if isinstance(item, dict) and "param" in item
+          }
+
+          assert ui.get("qlinkGroups") == "columns"
+          slot = lambda item: item if item == "empty" else item["param"]
+          def columns(page):
+              controls = page["controls"]
+              assert len(controls) == 16, page["name"]
+              return [[slot(controls[row * 4 + col]) for row in range(4)] for col in range(4)]
+          assert columns(pages["MAIN"]) == [
+              ["Strength", "Speed", "Humanize", "Mix"],
+              ["Key", "Scale", "Mode", "empty"],
+              ["Output", "Preset", "Bypass", "empty"],
+              ["empty", "empty", "empty", "empty"],
+          ]
+          assert columns(pages["ADVANCED"]) == [
+              ["Transition", "Vibrato", "Detect Prof", "Detection"],
+              ["Tracking", "Vocal Range", "Reference", "Fine Tune"],
+              ["empty", "empty", "empty", "empty"],
+              ["empty", "empty", "empty", "empty"],
+          ]
+          controls_by_name = {
+              item["param"]: item
+              for page in ui["pages"]
+              for item in page["controls"]
+              if isinstance(item, dict) and "param" in item
+          }
+          assert controls_by_name["Mix"]["widget"] == "fader"
+          assert controls_by_name["Output"]["widget"] == "fader"
+          assert controls_by_name["Mode"]["widget"] == "switch"
+          assert controls_by_name["Bypass"]["widget"] == "switch"
+          for name in ("Key", "Scale", "Preset", "Detect Prof", "Vocal Range"):
+              assert controls_by_name[name]["widget"] == "knob", name
+              assert controls_by_name[name].get("overlay") == "menu", name
+          assert controls_by_name["Fine Tune"].get("polarity") == "bipolar"
+          print("PASS: plugin metadata, active controls, widget semantics and Q-Link layout are valid")
           PY
       - name: Run DSP unit tests
         run: |
@@ -422,6 +462,32 @@ jobs:
       - name: Build native, ARM32, and ARM64 targets and run MPC host simulator
         working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
         run: python3 tools/build.py plugins/TuneX --verbose
+
+      - name: Render MPC touch UI preview and reject layout warnings
+        working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
+        run: |
+          python3 -m pip install Pillow
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          params_path = Path("${{ github.workspace }}/plugins/TuneX/build/params.json")
+          params = json.loads(params_path.read_text())["params"]
+          names = [item["name"] for item in params]
+          long_names = [name for name in names if len(name) > 12]
+          assert not long_names, f"MPC parameter labels exceed 12 characters: {long_names}"
+          PY
+          mkdir -p "$RUNNER_TEMP/tune-x-ui-preview"
+          python tools/preview_ui.py "$GITHUB_WORKSPACE/plugins/TuneX" --out "$RUNNER_TEMP/tune-x-ui-preview" 2>&1 | tee "$RUNNER_TEMP/tune-x-ui-preview.log"
+          grep -Fq '0 problems' "$RUNNER_TEMP/tune-x-ui-preview.log"
+
+      - name: Upload MPC touch UI preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: tune-x-mpc-ui-preview
+          path: ${{ runner.temp }}/tune-x-ui-preview/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Exercise plugin in the official MPC host simulator
         working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
