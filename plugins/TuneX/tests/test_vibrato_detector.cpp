@@ -31,6 +31,13 @@ int main() {
  }
  check(result.confidence>0.55f&&result.frequencyHz>=3.0f&&result.frequencyHz<=4.0f,"detects lower-rate vibrato with a 10 ms analysis frame");
  detector.reset();
+ for(int i=0;i<80;++i) {
+  const float cents=14.0f*std::sin(2.0f*3.14159265358979323846f*3.125f*static_cast<float>(i)*0.064f);
+  result=detector.process(cents,64.0f);
+ }
+ check(result.confidence>0.55f&&result.frequencyHz>=3.0f&&result.frequencyHz<=3.5f,
+       "detects low-rate vibrato with a 64 ms frame at the 8 kHz host limit");
+ detector.reset();
  for(int i=0;i<260;++i) {
   const float cents=16.0f*std::sin(2.0f*3.14159265358979323846f*10.0f*static_cast<float>(i)*0.005f);
   result=detector.process(cents,5.0f);
