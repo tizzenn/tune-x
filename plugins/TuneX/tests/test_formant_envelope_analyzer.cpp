@@ -104,6 +104,20 @@ int main()
         check(detected.valid && first && second && third, label);
     }
 
+    const auto badLowRate = analyzer.process(vowel.data(), static_cast<int>(vowel.size()),
+                                             7999.0f, 0.9f, 8800);
+    const auto badHighRate = analyzer.process(vowel.data(), static_cast<int>(vowel.size()),
+                                              96001.0f, 0.9f, 8900);
+    const auto badConfidence = analyzer.process(vowel.data(), static_cast<int>(vowel.size()),
+                                                kDefaultRate, 1.1f, 8950);
+    check(!badLowRate.valid && !badHighRate.valid && !badConfidence.valid,
+          "rejects sample rates and voiced confidence outside supported bounds");
+
+    std::vector<float> oversized(tunex::FormantEnvelopeAnalyzer::MaxFrameSize + 1, 0.1f);
+    const auto tooLarge = analyzer.process(oversized.data(), static_cast<int>(oversized.size()),
+                                           kDefaultRate, 0.9f, 8975);
+    check(!tooLarge.valid, "rejects frames larger than the fixed analysis workspace");
+
     const auto unvoiced = analyzer.process(vowel.data(), static_cast<int>(vowel.size()),
                                            kDefaultRate, 0.1f, 9000);
     check(!unvoiced.valid && unvoiced.formantCount == 0,
