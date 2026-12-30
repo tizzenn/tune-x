@@ -22,6 +22,7 @@ public:
         float frameDurationMs = 10.0f;
         float pitchConfidence = 1.0f;
         float humanizePercent = 0.0f;
+        float trackingPercent = 50.0f;
         float referenceHz = 440.0f;
         float fineTuneCents = 0.0f;
         unsigned short customMask = 0x0FFF;
