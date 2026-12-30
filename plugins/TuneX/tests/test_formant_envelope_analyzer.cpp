@@ -230,6 +230,14 @@ int main()
                 fundamental, order, detected.valid ? 1 : 0,
                 detected.formantCount, first ? 1 : 0, second ? 1 : 0,
                 third ? 1 : 0);
+            if (order == 20)
+            {
+                char label[112]{};
+                std::snprintf(label, sizeof(label),
+                              "order 20 resolves all three synthetic resonances at %.0f Hz F0",
+                              fundamental);
+                check(detected.valid && first && second && third, label);
+            }
             for (int i = 0; i < detected.formantCount; ++i)
                 std::printf("%.0f/%.2f%s", detected.formants[i].frequencyHz,
                             detected.formants[i].confidence,
