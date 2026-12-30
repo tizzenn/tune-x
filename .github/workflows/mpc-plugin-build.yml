@@ -454,6 +454,41 @@ jobs:
         working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
         run: python3 tools/build.py plugins/TuneX --verbose
 
+      - name: Render MPC touch UI preview and reject layout warnings
+        working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
+        run: |
+          python3 -m pip install Pillow
+          mkdir -p "$RUNNER_TEMP/tune-x-ui-preview"
+          python tools/preview_ui.py "$GITHUB_WORKSPACE/plugins/TuneX" --out "$RUNNER_TEMP/tune-x-ui-preview" 2>&1 | tee "$RUNNER_TEMP/tune-x-ui-preview.log"
+          grep -Eq '^0 problems
+        working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
+        run: |
+          set -euo pipefail
+          HOST_SIM="$RUNNER_TEMP/mpc-plugin-builder-sdk/.sdk-tools/host_sim"
+          NATIVE_PLUGIN="$(find "$GITHUB_WORKSPACE/plugins/TuneX/build/native" -maxdepth 1 -type f -name '*.so' -print -quit)"
+          test -x "$HOST_SIM"
+          test -n "$NATIVE_PLUGIN"
+          "$HOST_SIM" "$NATIVE_PLUGIN" test \
+            --seconds 4 --sr 44100 --block 128 \
+            --wav "$RUNNER_TEMP/tune-x-host-sim.wav"
+
+      - name: Upload host simulator render
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tune-x-host-simulator-render
+          path: ${{ runner.temp }}/tune-x-host-sim.wav
+          if-no-files-found: ignore
+ "$RUNNER_TEMP/tune-x-ui-preview.log"
+
+      - name: Upload MPC touch UI preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: tune-x-mpc-ui-preview
+          path: ${{ runner.temp }}/tune-x-ui-preview/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Exercise plugin in the official MPC host simulator
         working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
         run: |
