@@ -37,6 +37,12 @@ int main() {
  }
  check(result.confidence<0.35f,"rejects 10 Hz modulation rather than its 5 Hz subharmonic");
  detector.reset();
+ for(int i=0;i<220;++i) {
+  const float cents=16.0f*std::sin(2.0f*3.14159265358979323846f*10.0f*static_cast<float>(i)*0.010f);
+  result=detector.process(cents,10.0f);
+ }
+ check(result.confidence<0.35f,"rejects 10 Hz subharmonic alias with a 10 ms analysis frame");
+ detector.reset();
  for(int i=0;i<320;++i) {
   const float cents=16.0f*std::sin(2.0f*3.14159265358979323846f*2.0f*static_cast<float>(i)*0.005f);
   result=detector.process(cents,5.0f);
