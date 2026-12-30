@@ -288,7 +288,7 @@ int main()
         if (polarityProcessed)
         {
             const float polarityPitch = estimatePeak(
-                polarityLeft.data() + 8192, 3072, kRate, 195.0f, 235.0f);
+                polarityLeft.data() + 8192, 4096, kRate, 195.0f, 235.0f);
             std::printf("polarity-corrected pitch: %.2f Hz\\n", polarityPitch);
             check(polarityPitch > 216.0f && polarityPitch < 224.0f,
                   "retains pitch correction with opposite channel polarity");
