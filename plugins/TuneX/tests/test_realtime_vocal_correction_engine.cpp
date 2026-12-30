@@ -329,6 +329,62 @@ int main()
               "preserves the exact delayed-dry impulse during analysis failure");
     }
 
+
+    // Recover from repeated invalid analysis blocks without restarting the
+    // delayed dry path or shifting the host timeline.
+    tunex::RealtimeVocalCorrectionEngine switchEngine;
+    const bool switchPrepared = switchEngine.prepare(kRate, blockSize);
+    check(switchPrepared, "prepares an engine for invalid-to-valid analysis recovery");
+    if (switchPrepared)
+    {
+        auto switchInvalid = analysis;
+        switchInvalid.maxFrequencyHz = 30.0f;
+        auto switchMix = mix;
+        switchMix.bypass = true;
+        constexpr int switchImpulseAt = 19;
+        constexpr int switchSamples =
+            tunex::RealtimeVocalCorrectionEngine::LatencySamples + 4096;
+        std::vector<float> switchLeft(switchSamples, 0.0f);
+        std::vector<float> switchRight(switchSamples, 0.0f);
+        switchLeft[switchImpulseAt] = 0.4375f;
+        switchRight[switchImpulseAt] = 0.4375f;
+        bool switchProcessed = true;
+        for (int first = 0; first < switchSamples; first += blockSize)
+        {
+            float inL[blockSize]{};
+            float inR[blockSize]{};
+            float outL[blockSize]{};
+            float outR[blockSize]{};
+            for (int i = 0; i < blockSize; ++i)
+            {
+                inL[i] = switchLeft[static_cast<std::size_t>(first + i)];
+                inR[i] = switchRight[static_cast<std::size_t>(first + i)];
+            }
+            const auto& activeAnalysis = first < 1024 ? switchInvalid : analysis;
+            if (!switchEngine.process(inL, inR, blockSize, activeAnalysis,
+                                      switchMix, outL, outR))
+            {
+                switchProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+            {
+                switchLeft[static_cast<std::size_t>(first + i)] = outL[i];
+                switchRight[static_cast<std::size_t>(first + i)] = outR[i];
+            }
+        }
+        check(switchProcessed,
+              "continues processing while analysis recovers from invalid to valid settings");
+        const auto switchPeak = std::max_element(
+            switchLeft.begin(), switchLeft.end(),
+            [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        check(static_cast<int>(switchPeak - switchLeft.begin()) ==
+                  switchImpulseAt +
+                      tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
+              std::fabs(*switchPeak - 0.4375f) < 1.0e-5f,
+              "keeps dry latency and impulse amplitude continuous across analysis recovery");
+    }
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
