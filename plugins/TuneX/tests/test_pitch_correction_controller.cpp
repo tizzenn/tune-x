@@ -112,6 +112,39 @@ int main()
                   reducedVibrato.correctionCents + 20.0f,
           "Humanize preserves source pitch movement around the corrected note");
 
+    tunex::PitchCorrectionController noVibratoController;
+    tunex::PitchCorrectionController vibratoAwareController;
+    settings.scale = tunex::ScaleType::Major;
+    settings.strengthPercent = 100.0f;
+    settings.speedPercent = 100.0f;
+    settings.humanizePercent = 0.0f;
+    settings.vibratoPercent = 0.0f;
+    settings.frameDurationMs = 5.0f;
+    noVibratoController.process(220.0f, settings);
+    settings.vibratoPercent = 100.0f;
+    vibratoAwareController.process(220.0f, settings);
+    double plainCorrectionEnergy = 0.0;
+    double vibratoPreservedCorrectionEnergy = 0.0;
+    for (int i = 0; i < 260; ++i)
+    {
+        const float cents = 18.0f * std::sin(
+            2.0f * 3.14159265358979323846f * 5.0f *
+            static_cast<float>(i) * 0.005f);
+        const float inputHz = 220.0f * std::exp2(cents / 1200.0f);
+        settings.vibratoPercent = 0.0f;
+        const auto plain = noVibratoController.process(inputHz, settings);
+        settings.vibratoPercent = 100.0f;
+        const auto aware = vibratoAwareController.process(inputHz, settings);
+        if (i > 220)
+        {
+            plainCorrectionEnergy += plain.correctionCents * plain.correctionCents;
+            vibratoPreservedCorrectionEnergy +=
+                aware.correctionCents * aware.correctionCents;
+        }
+    }
+    check(vibratoPreservedCorrectionEnergy < plainCorrectionEnergy * 0.75,
+          "Vibrato control preserves periodic modulation independently of Humanize");
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
