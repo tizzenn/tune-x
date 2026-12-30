@@ -246,6 +246,8 @@ int main()
     check(monoPrepared, "prepares the engine for mono host routing");
     if (monoPrepared)
     {
+        tunex::CorrectionMixStage::Settings monoBypass = mix;
+        monoBypass.bypass = true;
         constexpr int monoImpulseAt = 31;
         std::vector<float> mono(
             static_cast<std::size_t>(tunex::RealtimeVocalCorrectionEngine::LatencySamples +
@@ -256,7 +258,7 @@ int main()
         {
             float* channel = mono.data() + first;
             if (!monoEngine.process(channel, channel, blockSize, analysis,
-                                    latencyBypass, channel, channel))
+                                    monoBypass, channel, channel))
             {
                 monoProcessed = false;
                 break;
