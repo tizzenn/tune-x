@@ -232,6 +232,40 @@ int main()
                 third ? 1 : 0);
         }
     }
+    // Negative controls for the diagnostic order sweep: higher LPC orders
+    // must not turn broadband or low-pass noise into a stack of resonances.
+    std::vector<float> whiteNoise(4096);
+    std::vector<float> coloredNoise(4096);
+    std::uint32_t noiseState = 0x51A7C0DEu;
+    float lowpass = 0.0f;
+    for (std::size_t i = 0; i < whiteNoise.size(); ++i)
+    {
+        noiseState = noiseState * 1664525u + 1013904223u;
+        const float noise = static_cast<float>((noiseState >> 8) & 0x00FFFFFFu) /
+                            8388607.5f - 1.0f;
+        whiteNoise[i] = noise;
+        lowpass += 0.12f * (noise - lowpass);
+        coloredNoise[i] = lowpass;
+    }
+    for (const int order : {16, 24, 32, 40, 48})
+    {
+        const auto whiteResult = analyzer.process(
+            whiteNoise.data(), static_cast<int>(whiteNoise.size()),
+            kDefaultRate, 0.95f, 46000u + static_cast<std::uint64_t>(order),
+            order);
+        const auto coloredResult = analyzer.process(
+            coloredNoise.data(), static_cast<int>(coloredNoise.size()),
+            kDefaultRate, 0.95f, 47000u + static_cast<std::uint64_t>(order),
+            order);
+        std::printf(
+            "FORMANT_ORDER_NOISE order=%d white=%d colored=%d\\n",
+            order, whiteResult.formantCount, coloredResult.formantCount);
+        char label[112]{};
+        std::snprintf(label, sizeof(label),
+                      "keeps order %d noise candidates bounded", order);
+        check(whiteResult.formantCount <= 1 &&
+              coloredResult.formantCount <= 1, label);
+    }
     const auto invalidLowOrder = analyzer.process(
         vowel.data(), static_cast<int>(vowel.size()), kDefaultRate,
         0.95f, 9001, 7);
