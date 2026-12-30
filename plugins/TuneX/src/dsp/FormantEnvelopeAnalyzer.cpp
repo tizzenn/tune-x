@@ -2,12 +2,14 @@
 #include <algorithm>
 #include <cmath>
 namespace tunex {
-namespace { constexpr float Pi=3.14159265358979323846f, Pre=0.97f, MinRms=1.0e-4f; }
+namespace { constexpr float Pi=3.14159265358979323846f, MinRms=1.0e-4f; }
 FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(const float* samples,int n,float rate,float voiced,std::uint64_t center) const noexcept {
  Result out; out.centerSample=center;
  if(!samples||n<256||n>MaxFrameSize||!std::isfinite(rate)||rate<8000||rate>96000||!std::isfinite(voiced)||voiced<0||voiced>1||voiced<0.35f) return out;
+ const int orderCount=std::max(16,std::min(LpcOrder,static_cast<int>(std::lround(16.0f*rate/16000.0f))));
+ const float preEmphasis=std::pow(0.97f,16000.0f/rate);
  float frame[MaxFrameSize]{},r[LpcOrder+1]{},a[LpcOrder+1]{},prev[LpcOrder+1]{};
- double energy=0; float prior=samples[0];
+ double energy=0; float prior=0.0f;
  for(int i=0;i<n;++i){float x=samples[i];if(!std::isfinite(x))return out;float emph=x-preEmphasis*prior;prior=x;float w=0.54f-0.46f*std::cos(2*Pi*i/(n-1));frame[i]=emph*w;energy+=double(x)*x;}
  out.rms=std::sqrt(energy/n);if(!std::isfinite(out.rms)||out.rms<MinRms)return out;
  for(int lag=0;lag<=orderCount;++lag){double sum=0;for(int i=lag;i<n;++i)sum+=double(frame[i])*frame[i-lag];r[lag]=float(sum);}
