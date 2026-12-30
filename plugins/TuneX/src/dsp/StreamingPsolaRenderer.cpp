@@ -253,9 +253,12 @@ bool StreamingPsolaRenderer::safeOutputEndExclusive(
     PsolaPendingGrainQueue::Event event;
     if (pendingQueue_.peek(event))
     {
-        const double halfWidth = std::ceil(
+        const double synthesisPeriod =
             static_cast<double>(event.sourcePeriodSamples) /
-            static_cast<double>(event.pitchRatio));
+            static_cast<double>(event.pitchRatio);
+        const double halfWidth = std::ceil(std::max(
+            0.5 * static_cast<double>(event.sourcePeriodSamples),
+            synthesisPeriod));
         if (halfWidth > static_cast<double>(event.synthesisSample))
             return false;
         const std::uint64_t pendingStart = event.synthesisSample -
