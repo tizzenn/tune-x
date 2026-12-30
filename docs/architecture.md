@@ -257,5 +257,6 @@ The earlier module-by-module status above records the design history and contain
 - At ratios within 0.5 cents of unity, the wet contribution is suppressed to preserve already-correct audio exactly.
 - PSOLA changes pitch through synthesis-mark spacing. Grains must retain the original source samples; time-scaling each grain would also shift the spectral envelope and formants. The current grain generator uses a cosine window over a bounded source region and overlap-add normalization.
 - CI also checks synthetic note correction, vibrato stability, note glides and harmonic balance under active correction. These tests are objective engineering gates, not a substitute for recorded-vocal listening.
+- A long-stream regression now processes 1,024 consecutive callbacks at 48 kHz while cycling 64/128/256/512-sample block sizes, moving through four pitch regions and inserting brief unvoiced gaps. It checks finite/bounded stereo output and exact absolute-sample accounting; it is a deterministic stress test, not a substitute for profiling on ARM32 hardware.
 
 The current path remains experimental. Formant stability during correction, unvoiced/transient quality on real speech, octave-error recovery, worst-case ARM32 CPU use and actual MPC Live II operation remain release gates. A passing desktop or host-simulator build does not establish hardware readiness.
