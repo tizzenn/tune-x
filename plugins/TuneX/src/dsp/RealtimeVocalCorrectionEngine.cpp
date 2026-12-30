@@ -164,7 +164,9 @@ bool RealtimeVocalCorrectionEngine::process(
         const float right = std::isfinite(inputRight[i]) ? inputRight[i] : 0.0f;
         inputLeftScratch_[static_cast<std::size_t>(i)] = left;
         inputRightScratch_[static_cast<std::size_t>(i)] = right;
-        const float mono = 0.5f * (left + right);
+        // Halve before adding: two large finite channels must not overflow
+        // merely while forming the linked analysis signal.
+        const float mono = 0.5f * left + 0.5f * right;
         monoScratch_[static_cast<std::size_t>(i)] = mono;
         leftEnergy += static_cast<double>(left) * left;
         rightEnergy += static_cast<double>(right) * right;
