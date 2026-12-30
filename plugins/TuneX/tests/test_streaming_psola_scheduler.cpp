@@ -41,6 +41,14 @@ int main()
           "2x ratio doubles synthesis landmark density");
 
     scheduler.reset();
+    result = scheduler.process(upInput, 3, 2.0f, output, 64,
+                               sourceCenters, sourcePeriods);
+    check(result.valid && result.markCount == 4 &&
+          sourceCenters[0] == 100 && sourceCenters[1] == 200 &&
+          sourceCenters[2] == 200 && sourceCenters[3] == 300,
+          "selects the nearest source epoch for each 2x synthesis mark");
+
+    scheduler.reset();
     const std::uint64_t downInput[] = {100, 200, 300, 400, 500};
     result = scheduler.process(downInput, 5, 0.5f, output, 64);
     check(result.valid && result.markCount == 2 &&
