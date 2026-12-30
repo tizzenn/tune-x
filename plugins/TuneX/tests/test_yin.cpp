@@ -1,6 +1,7 @@
 #include "../src/dsp/YinDetector.h"
 
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <vector>
 
