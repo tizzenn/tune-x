@@ -23,6 +23,36 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate plugin metadata and active UI controls
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          plugin = json.loads(Path("plugins/TuneX/plugin.json").read_text())
+          ui = json.loads(Path("plugins/TuneX/ui.json").read_text())
+          assert plugin["numInputs"] == 2 and plugin["numOutputs"] == 2
+          pages = {page["name"]: page for page in ui["pages"]}
+          assert {"MAIN", "ADVANCED"} <= pages.keys()
+          visible = {
+              control["param"]
+              for page in ui["pages"]
+              for control in page["controls"]
+          }
+          reserved = {"Formant", "Formant Shift"}
+          assert not (visible & reserved), "Unimplemented formant parameters must remain hidden"
+          required_main = {
+              "Mode", "Preset", "Strength", "Speed", "Humanize",
+              "Mix", "Output", "Key", "Scale", "Bypass",
+          }
+          required_advanced = {
+              "Transition", "Vibrato", "Detection Profile", "Detection",
+              "Tracking", "Vocal Range", "Reference", "Fine Tune",
+          }
+          assert required_main <= {item["param"] for item in pages["MAIN"]["controls"]}
+          assert required_advanced <= {item["param"] for item in pages["ADVANCED"]["controls"]}
+          print("PASS: plugin metadata and active UI controls are valid")
+          PY
       - name: Run DSP unit tests
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
