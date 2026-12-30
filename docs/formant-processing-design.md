@@ -85,6 +85,12 @@ Use recorded, consented voices across registers, phonation types and syllable sp
 
 No claim of professional formant preservation, AIR parity or MPC Live II readiness until recorded-vocal listening, ARM32 worst-case timing and actual MPC hardware tests pass.
 
+## Initial analyzer prototype
+
+A standalone fixed-memory LPC spectral-envelope analyzer has now been added at `plugins/TuneX/src/dsp/FormantEnvelopeAnalyzer.*`. It accepts a bounded frame and voiced-confidence value, applies pre-emphasis and a Hamming window, computes autocorrelation LPC coefficients with bounded Levinson–Durbin recursion, samples the inverse prediction-filter magnitude on a fixed frequency grid, and returns up to four broad resonance candidates with approximate -3 dB bandwidths. Results retain the supplied absolute center-sample timestamp.
+
+The analyzer uses stack-fixed work arrays, performs no dynamic allocation, and is not connected to the plugin callback or user-facing Formant controls. Its resonance candidates are coarse spectral-envelope features, not validated anatomical formants; the current prominence and bandwidth heuristics need broader test coverage. The CI synthetic resonator test is an initial numerical check only.
+
 ## Current known status
 
 - A synthetic harmonic-rich 210 Hz to 220 Hz regression estimates three broad spectral peaks. Its F2 estimate moves close to the current tolerance.
