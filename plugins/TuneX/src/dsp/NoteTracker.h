@@ -20,7 +20,8 @@ public:
     Result process(float frequencyHz,
                    float confidence,
                    bool voiced,
-                   float frameDurationMs);
+                   float frameDurationMs,
+                   float trackingPercent = 50.0f);
 
     void reset();
 
