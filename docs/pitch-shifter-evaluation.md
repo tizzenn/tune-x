@@ -140,6 +140,12 @@ The CI suite currently exercises synthetic 210 Hz to 220 Hz correction, stereo-l
 
 A new active-correction timbre check measures the second- and third-harmonic balance after shifting a harmonic-rich 210 Hz source toward 220 Hz. Its thresholds are intentionally broad enough to catch severe spectral-envelope damage without pretending to define subjective vocal quality. CI must establish whether the current renderer passes; do not weaken thresholds just to obtain a green build.
 
+## Synthetic spectral-envelope regression result
+
+The current deterministic regression uses a harmonic-rich 210 Hz voiced signal with three broad synthetic resonances, corrected toward A (220 Hz). The latest passing run measured F0 at 220.8 Hz and estimated source/output envelope peaks at F1 715.5/743.0 Hz, F2 1189.0/1103.8 Hz and F3 2599.8/2571.8 Hz. This catches gross envelope displacement, but the F2 estimate moves by about 85 Hz and is close to the current 90 Hz tolerance.
+
+The estimator samples amplitudes at harmonics and interpolates the peak; it is not an LPC or continuous spectral-envelope estimator. These figures are therefore a narrow regression signal, not proof of formant preservation. A real-vocal corpus and a stronger envelope estimator are still required before selecting or claiming a formant-preservation algorithm.
+
 ## Known gaps and release gates
 
 - Formant preservation under real pitch movement is not yet demonstrated. The current grain generator copies source-rate samples into pitch-synchronous windows and changes synthesis-mark spacing; it does not yet estimate, track or warp a vocal spectral envelope. Harmonic-balance checks on synthetic periodic signals are only an early regression guard, not a formant test.
