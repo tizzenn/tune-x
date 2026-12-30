@@ -3,6 +3,7 @@
 #include "NoteTracker.h"
 #include "PitchCorrectionEngine.h"
 #include "PitchRatioMapper.h"
+#include "VibratoDetector.h"
 
 namespace tunex
 {
@@ -23,6 +24,7 @@ public:
         float pitchConfidence = 1.0f;
         float humanizePercent = 0.0f;
         float trackingPercent = 50.0f;
+        float vibratoPercent = 50.0f;
         float referenceHz = 440.0f;
         float fineTuneCents = 0.0f;
         unsigned short customMask = 0x0FFF;
@@ -45,6 +47,7 @@ public:
 
 private:
     NoteTracker tracker_;
+    VibratoDetector vibratoDetector_;
     PitchCorrectionEngine engine_;
     PitchRatioMapper ratioMapper_;
 };

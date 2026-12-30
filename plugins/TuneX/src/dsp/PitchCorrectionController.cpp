@@ -16,10 +16,12 @@ PitchCorrectionController::Output PitchCorrectionController::process(
     if (!std::isfinite(detectedFrequencyHz) ||
         !std::isfinite(settings.pitchConfidence) ||
         !std::isfinite(settings.humanizePercent) ||
+        !std::isfinite(settings.vibratoPercent) ||
         !std::isfinite(settings.frameDurationMs) ||
         detectedFrequencyHz <= 0.0f || settings.pitchConfidence < 0.0f ||
         settings.pitchConfidence > 1.0f ||
         settings.humanizePercent < 0.0f || settings.humanizePercent > 100.0f ||
+        settings.vibratoPercent < 0.0f || settings.vibratoPercent > 100.0f ||
         settings.frameDurationMs <= 0.0f)
     {
         reset();
@@ -58,8 +60,14 @@ PitchCorrectionController::Output PitchCorrectionController::process(
     const float strength = std::max(0.0f,
         std::min(100.0f, settings.strengthPercent)) / 100.0f;
     const float humanize = settings.humanizePercent / 100.0f;
+    const auto vibrato = vibratoDetector_.process(
+        residualCents, settings.frameDurationMs);
+    const float vibratoPreservation =
+        (settings.vibratoPercent / 100.0f) * vibrato.confidence;
+    const float preservedMovement = humanize +
+        (1.0f - humanize) * vibratoPreservation;
     const float effectiveCorrection = correction.correctionCents -
-        residualCents * (1.0f - humanize) * strength;
+        residualCents * (1.0f - preservedMovement) * strength;
 
     const auto ratio = ratioMapper_.fromCorrectionCents(
         effectiveCorrection);
@@ -82,6 +90,7 @@ PitchCorrectionController::Output PitchCorrectionController::process(
 void PitchCorrectionController::reset()
 {
     tracker_.reset();
+    vibratoDetector_.reset();
     engine_.reset();
 }
 
