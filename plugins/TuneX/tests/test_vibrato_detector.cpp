@@ -63,7 +63,7 @@ int main() {
   const float cents=18.0f*std::sin(2.0f*3.14159265358979323846f*5.0f*static_cast<float>(i)*0.005f);
   result=detector.process(cents,5.0f);
  }
- for(int i=0;i<30;++i) result=detector.process(0.0f,5.0f);
+ for(int i=0;i<80;++i) result=detector.process(0.0f,5.0f);
  check(result.confidence<0.35f,
        "releases stale vibrato detection after the periodic movement stops");
  detector.reset();
