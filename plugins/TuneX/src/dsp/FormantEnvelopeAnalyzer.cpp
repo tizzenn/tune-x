@@ -88,7 +88,6 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     float coefficients[LpcOrder + 1]{};
     float previousCoefficients[LpcOrder + 1]{};
 
-    double energy = 0.0;
     float previousInput = 0.0f;
     for (int i = 0; i < analysisSampleCount; ++i)
     {
