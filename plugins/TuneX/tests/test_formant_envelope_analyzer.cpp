@@ -178,6 +178,39 @@ int main()
         check(passed, label);
     }
 
+    // Frame-length sweep: longer voiced context may improve upper-resonance
+    // resolution, but must not be assumed to do so. Record F3 explicitly.
+    for (const float fundamental : {220.0f, 350.0f})
+    {
+        for (const int frameLength : {2048, 3072, 4096})
+        {
+            const auto periodic = makePeriodicVowel(
+                16000.0f, fundamental, frameLength);
+            const auto detected = analyzer.process(
+                periodic.data(), frameLength, 16000.0f, 0.95f,
+                50000u + static_cast<std::uint64_t>(frameLength));
+            bool first = false;
+            bool second = false;
+            bool third = false;
+            for (int i = 0; i < detected.formantCount; ++i)
+            {
+                const float frequency = detected.formants[i].frequencyHz;
+                first = first || std::fabs(frequency - 700.0f) < 260.0f;
+                second = second || std::fabs(frequency - 1300.0f) < 360.0f;
+                third = third || std::fabs(frequency - 2700.0f) < 560.0f;
+            }
+            std::printf(
+                "FORMANT_FRAME_SWEEP f0=%.0f samples=%d count=%d f1=%d f2=%d f3=%d\\n",
+                fundamental, frameLength, detected.formantCount,
+                first ? 1 : 0, second ? 1 : 0, third ? 1 : 0);
+            char label[128]{};
+            std::snprintf(label, sizeof(label),
+                          "retains F1/F2 at %.0f Hz with %d-sample frame",
+                          fundamental, frameLength);
+            check(detected.valid && first && second, label);
+        }
+    }
+
     const float sampleRates[] = {
         8000.0f, 44100.0f, 48000.0f
     };
