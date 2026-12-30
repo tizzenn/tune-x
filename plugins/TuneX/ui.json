@@ -27,7 +27,7 @@
         { "param": "Tracking", "widget": "knob" },
         { "param": "Vocal Range", "widget": "knob", "overlay": "menu" },
         { "param": "Reference", "widget": "knob" },
-        { "param": "Fine Tune", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Fine Tune", "widget": "knob", "polarity": "bipolar" }
       ]
     }
   ]
