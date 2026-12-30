@@ -88,6 +88,19 @@ int main()
               confidenceRise.confidence < 1.0f,
           "confidence follows a time-smoothed response instead of jumping per frame");
 
+    tunex::NoteTracker fiveMsTracker;
+    tunex::NoteTracker tenMsTracker;
+    fiveMsTracker.process(220.0f, 0.20f, true, 5.0f);
+    tenMsTracker.process(220.0f, 0.20f, true, 10.0f);
+    tunex::NoteTracker::Result fiveMsResult;
+    tunex::NoteTracker::Result tenMsResult;
+    for (int i = 0; i < 4; ++i)
+        fiveMsResult = fiveMsTracker.process(220.0f, 1.0f, true, 5.0f);
+    for (int i = 0; i < 2; ++i)
+        tenMsResult = tenMsTracker.process(220.0f, 1.0f, true, 10.0f);
+    check(std::fabs(fiveMsResult.confidence - tenMsResult.confidence) < 1.0e-5f,
+          "confidence smoothing is invariant to host analysis frame duration");
+
     tracker.reset();
     const auto invalidConfidence = tracker.process(
         220.0f, std::numeric_limits<float>::quiet_NaN(), true, 5.0f);
