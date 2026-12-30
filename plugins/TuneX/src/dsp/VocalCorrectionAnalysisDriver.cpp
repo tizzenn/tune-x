@@ -17,7 +17,9 @@ bool VocalCorrectionAnalysisDriver::configure(
     configured_ = false;
     if (!std::isfinite(settings.minFrequencyHz) ||
         !std::isfinite(settings.maxFrequencyHz) ||
-        settings.minFrequencyHz < 40.0f ||
+        !std::isfinite(settings.detectionPercent) ||
+        settings.detectionPercent < 0.0f || settings.detectionPercent > 100.0f ||
+        settings.minFrequencyHz < 40.0f,
         settings.maxFrequencyHz <= settings.minFrequencyHz ||
         settings.maxFrequencyHz > 2000.0f ||
         !pipeline_.configure(controlSamples, controlRatios, controlWet,
@@ -188,8 +190,6 @@ VocalCorrectionAnalysisDriver::processBlock(
         auto regionSettings = settings.region;
         regionSettings.minPitchConfidence =
             0.72f - 0.0018f * settings.detectionPercent;
-        auto pitchSettings = settings.pitch;
-        pitchSettings.trackingPercent = settings.pitch.trackingPercent;
         const auto frame = pipeline_.process(
             analysisWindow_, scheduler_.windowSize(), sampleRate,
             pitch, timing, before, after,
