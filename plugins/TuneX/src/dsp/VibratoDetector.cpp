@@ -89,7 +89,8 @@ VibratoDetector::Result VibratoDetector::process(float residualCents,float frame
  // vibrato merely because it contains a faster secondary modulation.
  if(bestLag>=4) {
   const double halfLagCorrelation=correlations[bestLag/2];
-  if(halfLagCorrelation>0.65 && halfLagCorrelation>bestCorrelation+0.10)
+  if(halfLagCorrelation>0.85 &&
+     halfLagCorrelation>bestCorrelation-0.05)
    bestLag=0;
  }
  if(bestLag>0) {
