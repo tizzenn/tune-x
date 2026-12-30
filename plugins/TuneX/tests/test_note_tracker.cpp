@@ -150,6 +150,7 @@ int main()
     transitionConfidenceTracker.process(440.0f, 1.00f, true, 5.0f);
     transitionConfidenceTracker.process(440.0f, 1.00f, true, 5.0f);
     transitionConfidenceTracker.process(440.0f, 1.00f, true, 5.0f);
+    transitionConfidenceTracker.process(440.0f, 1.00f, true, 5.0f);
     const auto transitionConfidence = transitionConfidenceTracker.process(
         440.0f, 1.00f, true, 5.0f);
     check(transitionConfidence.changed &&
