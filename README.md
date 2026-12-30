@@ -11,7 +11,7 @@ Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starti
 - Three distinct correction behaviours: **Musical**, **Melodic**, and **Hard Tune**.
 - Five starting-point presets within each mode: **Natural**, **Tight**, **Strong**, **Extreme**, and **Robot**.
 - Touchscreen controls using rotary knobs, with Q-Link assignments.
-- Adjustable key and scale, formant handling, dry/wet mix, and output level.
+- Adjustable key and scale, dry/wet mix, and output level; formant controls are present in the interface but formant processing is not implemented yet.
 - Low latency, predictable CPU use, and stable operation on MPC Live II.
 
 ## Target platform
