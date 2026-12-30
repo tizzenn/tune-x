@@ -251,7 +251,7 @@ The prototype must remain separate from the MPC callback until it passes determi
 
 The earlier module-by-module status above records the design history and contains outdated statements about callback integration. The current code now connects analysis, pitch correction control, streaming PSOLA rendering and latency-aligned mixing through `RealtimeVocalCorrectionEngine`, called by the MPC plugin callback.
 
-- The engine uses linked stereo analysis and independent L/R render paths, preallocated in `prepare()`.
+- The engine uses linked stereo analysis and independent L/R render paths, preallocated in `prepare()`. The linked mono analysis sample halves each sanitized channel before addition so two large finite same-polarity samples cannot overflow during averaging.
 - Dry and corrected audio are aligned to a fixed 2048-sample latency. CI covers impulse timing, multiple block sizes/sample rates, mono routing, in-place buffers, analysis-failure recovery and stereo polarity inversion.
 - The engine also advances an independent preallocated 2048-sample dry safety line on every callback. If a channel pipeline rejects a block before updating its own delayed-dry scratch, the engine can emit current, correctly aligned dry audio instead of stale scratch data or an undelayed host fallback. This path is covered indirectly by latency/input-sanitization regression tests; deliberately fault-injecting an internal pipeline rejection remains a separate test opportunity.
 - At ratios within 0.5 cents of unity, the wet contribution is suppressed to preserve already-correct audio exactly.
