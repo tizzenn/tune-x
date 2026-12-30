@@ -137,6 +137,60 @@ int main()
     check(stereoLinked, "applies one linked pitch decision consistently to L/R");
 
 
+
+    // A voiced harmonic signal with natural vibrato should remain centred
+    // on the selected scale tone instead of reproducing the input wobble.
+    tunex::RealtimeVocalCorrectionEngine vibratoEngine;
+    const bool vibratoPrepared = vibratoEngine.prepare(kRate, blockSize);
+    check(vibratoPrepared, "prepares an engine for vibrato-stability testing");
+    if (vibratoPrepared)
+    {
+        constexpr int vibratoSamples = 32768;
+        constexpr float vibratoDepthHz = 4.0f;
+        constexpr float vibratoRateHz = 5.0f;
+        std::vector<float> vibratoOutput(vibratoSamples, 0.0f);
+        bool vibratoProcessed = true;
+        for (int first = 0; first < vibratoSamples; first += blockSize)
+        {
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const float t = static_cast<float>(first + i) / kRate;
+                const float phase = 2.0f * kPi *
+                    (kInputHz * t + vibratoDepthHz /
+                     (2.0f * kPi * vibratoRateHz) *
+                     (1.0f - std::cos(2.0f * kPi * vibratoRateHz * t)));
+                inputLeft[i] = 0.65f * std::sin(phase) +
+                    0.2f * std::sin(2.0f * phase) +
+                    0.1f * std::sin(3.0f * phase);
+                inputRight[i] = inputLeft[i];
+            }
+            if (!vibratoEngine.process(inputLeft, inputRight, blockSize,
+                                       analysis, mix,
+                                       blockOutLeft, blockOutRight))
+            {
+                vibratoProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                vibratoOutput[static_cast<std::size_t>(first + i)] =
+                    blockOutLeft[i];
+        }
+        check(vibratoProcessed, "processes a vibrato-bearing harmonic vocal signal");
+        if (vibratoProcessed)
+        {
+            const float pitchA = estimatePeak(
+                vibratoOutput.data() + 12288, 4096, kRate, 215.0f, 225.0f);
+            const float pitchB = estimatePeak(
+                vibratoOutput.data() + 20480, 4096, kRate, 215.0f, 225.0f);
+            std::printf("vibrato-corrected pitch windows: %.2f / %.2f Hz\\n",
+                        pitchA, pitchB);
+            check(pitchA > 216.0f && pitchA < 224.0f &&
+                  pitchB > 216.0f && pitchB < 224.0f &&
+                  std::fabs(pitchA - pitchB) < 2.0f,
+                  "holds a stable A target across input vibrato");
+        }
+    }
+
     // Verify the actual bypass impulse delay, not only the metadata value.
     tunex::RealtimeVocalCorrectionEngine latencyEngine;
     const bool latencyPrepared = latencyEngine.prepare(kRate, blockSize);
