@@ -30,7 +30,7 @@ double normalizedCorrelation(const float* history,
 }
 void VibratoDetector::reset() {
  for(float& sample:history_) sample=0.0f;
- writeIndex_=0; count_=0; baselineCents_=0.0f; baselineReady_=false;
+ writeIndex_=0; count_=0; baselineCents_=0.0f; quietDurationMs_=0.0f; baselineReady_=false;
 }
 VibratoDetector::Result VibratoDetector::process(float residualCents,float frameDurationMs) {
  Result result;
@@ -43,7 +43,23 @@ VibratoDetector::Result VibratoDetector::process(float residualCents,float frame
   const float alpha=1.0f-std::exp(-frameDurationMs/180.0f);
   baselineCents_+=alpha*(residualCents-baselineCents_);
  }
- history_[writeIndex_]=residualCents-baselineCents_;
+ const float residual=residualCents-baselineCents_;
+ // Discard stale periodic history after a sustained near-zero residual.
+ // A vibrato crosses its centre briefly, but cannot remain this quiet for
+ // 100 ms; this avoids preserving a stopped vibrato for the full ring span.
+ if(std::fabs(residual)<1.25f) {
+  quietDurationMs_+=frameDurationMs;
+  if(quietDurationMs_>=100.0f) {
+   for(float& sample:history_) sample=0.0f;
+   writeIndex_=0;
+   count_=0;
+   quietDurationMs_=0.0f;
+   return result;
+  }
+ } else {
+  quietDurationMs_=0.0f;
+ }
+ history_[writeIndex_]=residual;
  writeIndex_=(writeIndex_+1)%HistorySize;
  count_=std::min(count_+1,HistorySize);
  if(static_cast<float>(count_)*frameDurationMs<2.0f*1000.0f/3.0f) return result;
