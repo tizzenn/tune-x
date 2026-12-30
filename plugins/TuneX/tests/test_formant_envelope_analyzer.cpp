@@ -82,7 +82,6 @@ std::vector<float> makePeriodicVowel(float sampleRate, float fundamentalHz,
     }
     return output;
 }
-}
 
 int main()
 {
