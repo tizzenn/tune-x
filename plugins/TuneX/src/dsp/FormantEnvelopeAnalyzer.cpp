@@ -41,17 +41,11 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     if (!std::isfinite(result.rms) || result.rms < kMinimumRms)
         return result;
 
-    float analysisInput[MaxFrameSize]{};
-    const int analysisSampleCount = sampleCount;
-    const float analysisRate = sampleRate;
-    for (int i = 0; i < analysisSampleCount; ++i)
-        analysisInput[i] = samples[i];
-
     const int requestedOrder = static_cast<int>(
-        std::ceil(16.0f * analysisRate / 16000.0f));
+        std::ceil(16.0f * sampleRate / 16000.0f));
     const int orderCount = std::max(
         16, std::min(LpcOrder, requestedOrder));
-    const float preEmphasis = std::pow(0.97f, 16000.0f / analysisRate);
+    const float preEmphasis = std::pow(0.97f, 16000.0f / sampleRate);
 
     float frame[MaxFrameSize]{};
     float autocorrelation[LpcOrder + 1]{};
@@ -59,21 +53,21 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     float previousCoefficients[LpcOrder + 1]{};
 
     float previousInput = 0.0f;
-    for (int i = 0; i < analysisSampleCount; ++i)
+    for (int i = 0; i < sampleCount; ++i)
     {
-        const float input = analysisInput[i];
+        const float input = samples[i];
         const float emphasized = input - preEmphasis * previousInput;
         previousInput = input;
         const float window = 0.54f - 0.46f *
             std::cos(2.0f * kPi * static_cast<float>(i) /
-                     static_cast<float>(analysisSampleCount - 1));
+                     static_cast<float>(sampleCount - 1));
         frame[i] = emphasized * window;
     }
 
     for (int lag = 0; lag <= orderCount; ++lag)
     {
         double sum = 0.0;
-        for (int i = lag; i < analysisSampleCount; ++i)
+        for (int i = lag; i < sampleCount; ++i)
             sum += static_cast<double>(frame[i]) * frame[i - lag];
         autocorrelation[lag] = static_cast<float>(sum);
     }
@@ -109,14 +103,14 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     }
 
     const float analysisMaximumHz = std::min(
-        analysisRate * 0.5f, kMaximumFormantHz);
+        sampleRate * 0.5f, kMaximumFormantHz);
     const float binHz = analysisMaximumHz /
                         static_cast<float>(SpectrumBins - 1);
 
     for (int bin = 0; bin < SpectrumBins; ++bin)
     {
         const float frequency = binHz * static_cast<float>(bin);
-        const float omega = 2.0f * kPi * frequency / analysisRate;
+        const float omega = 2.0f * kPi * frequency / sampleRate;
         double real = 1.0;
         double imaginary = 0.0;
 
