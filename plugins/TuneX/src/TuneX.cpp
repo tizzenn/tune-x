@@ -69,7 +69,7 @@ public:
         addParam(floatParam("humanize", "Humanize", 0.0f, 100.0f, 75.0f, "%", 0));
 
         // 50% is the neutral point for the eventual formant-preservation control.
-        addParam(floatParam("formant", "Formant", 0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam("formant", "Formant (reserved)", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(floatParam("mix", "Mix", 0.0f, 100.0f, 100.0f, "%", 0));
         addParam(floatParam("output", "Output", -24.0f, 12.0f, 0.0f, "dB", 1));
 
@@ -89,7 +89,7 @@ public:
             {"Very Low", "Low", "Mid", "Mid High", "Very High"}, 2));
         addParam(floatParam("reference", "Reference", 420.0f, 460.0f, 440.0f, "Hz", 1));
         addParam(floatParam("finetune", "Fine Tune", -100.0f, 100.0f, 0.0f, "cents", 0));
-        addParam(floatParam("formantshift", "Formant Shift", -12.0f, 12.0f, 0.0f, "st", 1));
+        addParam(floatParam("formantshift", "Formant Shift (reserved)", -12.0f, 12.0f, 0.0f, "st", 1));
 
         if (numParams() != kNumParams)
             mpc::log("TUNE-X: parameter count mismatch");
