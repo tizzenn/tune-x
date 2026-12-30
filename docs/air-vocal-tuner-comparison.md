@@ -104,9 +104,9 @@ The current code uses logarithmic interpolation between these endpoints as Speed
 
 | Mode | Speed 0% | Speed 25% | Speed 50% | Speed 75% | Speed 100% |
 |---|---:|---:|---:|---:|---:|
-| Musical | 220 | 87.0 | 42.0 | 20.3 | 8 |
-| Melodic | 120 | 42.9 | 15.5 | 5.6 | 2 |
-| Hard Tune | 45 | 14.0 | 4.2 | 1.3 | 0.5 |
+| Musical | 220 | 96.1 | 42.0 | 18.3 | 8 |
+| Melodic | 120 | 43.1 | 15.5 | 5.6 | 2 |
+| Hard Tune | 45 | 14.6 | 4.7 | 1.5 | 0.5 |
 
 For a one-pole smoother, approximately 90% of a step response is reached after 2.3 time constants. The actual vocal result also depends on analysis hop, note tracking, PSOLA scheduling and pitch-mark availability. These numbers must not be presented as AIR-compatible millisecond settings until the A/B protocol measures equivalent settling behaviour.
 
