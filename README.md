@@ -116,7 +116,7 @@ Committed:
 
 Not yet done:
 - Production-quality pitch shifting and formant processing; streaming PSOLA is now connected but remains experimental. Its grain generator retains source-rate samples and changes synthesis-mark spacing, but there is no dedicated spectral-envelope analysis or formant-shift stage.
-- Full audible differentiation of modes, formant preservation/shift, vibrato handling, and mapping of the remaining Advanced controls (Transition is connected to wet-envelope smoothing; Detection, Tracking, and periodic Vibrato preservation are now connected).
+- Full audible differentiation of modes, formant preservation/shift, and mapping of the remaining Advanced controls (Transition is connected to wet-envelope smoothing; Detection, Tracking, and periodic Vibrato preservation are now connected; Vibrato uses a conservative 3–9 Hz periodicity detector and still needs real-vocal validation).
 - Preset editing and persistent user preset storage.
 - ARM32 runtime profiling, worst-case callback timing, measured end-to-end latency and real-vocal listening tests.
 - Installation and testing on an actual MPC Live II.
