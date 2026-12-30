@@ -5,7 +5,8 @@
 int main() {
  int failures=0;
  const auto check=[&failures](bool ok,const char* label) {
-  std::printf("%s %s\n",ok?"PASS":"FAIL",label); if(!ok) ++failures;
+  std::printf("%s %s\n",ok?"PASS":"FAIL",label);
+  if(!ok) ++failures;
  };
  tunex::VibratoDetector detector;
  tunex::VibratoDetector::Result result;
@@ -15,11 +16,19 @@ int main() {
  }
  check(result.confidence>0.55f&&result.frequencyHz>=4.0f&&result.frequencyHz<=6.0f&&result.amplitudeCents>10.0f,"detects sustained 5 Hz, 18-cent vibrato");
  detector.reset();
+ for(int i=0;i<220;++i) {
+  const float cents=12.0f*std::sin(2.0f*3.14159265358979323846f*3.5f*static_cast<float>(i)*0.010f);
+  result=detector.process(cents,10.0f);
+ }
+ check(result.confidence>0.55f&&result.frequencyHz>=3.0f&&result.frequencyHz<=4.0f,"detects lower-rate vibrato with a 10 ms analysis frame");
+ detector.reset();
  for(int i=0;i<260;++i) result=detector.process(0.12f*static_cast<float>(i),5.0f);
  check(result.confidence<0.35f,"does not classify a slow pitch glide as vibrato");
  detector.reset();
+ unsigned int randomState=0x13579BDFu;
  for(int i=0;i<260;++i) {
-  const float noise=static_cast<float>((i*37)%101)/50.0f-1.0f;
+  randomState=randomState*1664525u+1013904223u;
+  const float noise=static_cast<float>((randomState>>8)&0x00FFFFFFu)/8388607.5f-1.0f;
   result=detector.process(noise*5.0f,5.0f);
  }
  check(result.confidence<0.65f,"does not confidently classify deterministic aperiodic modulation");
