@@ -894,6 +894,86 @@ int main()
               "preserves exact delayed-dry timing and amplitude after input sanitization");
     }
 
+
+    // Long-running stream stress: vary legal host callback sizes while the
+    // voice moves through several notes and brief unvoiced gaps. This guards
+    // absolute sample accounting, fixed-buffer bounds and finite output over
+    // many consecutive real-time callbacks.
+    tunex::RealtimeVocalCorrectionEngine streamEngine;
+    constexpr int streamMaxBlock = 512;
+    const bool streamPrepared = streamEngine.prepare(48000.0f, streamMaxBlock);
+    check(streamPrepared, "prepares a long-stream engine at 48 kHz");
+    if (streamPrepared)
+    {
+        constexpr int streamBlocks = 1024;
+        const int blockSizes[] = {64, 128, 256, 512};
+        float streamInLeft[streamMaxBlock]{};
+        float streamInRight[streamMaxBlock]{};
+        float streamOutLeft[streamMaxBlock]{};
+        float streamOutRight[streamMaxBlock]{};
+        std::uint64_t expectedSample = 0;
+        bool streamProcessed = true;
+        bool streamFinite = true;
+        float streamPeak = 0.0f;
+        auto streamAnalysis = analysis;
+        streamAnalysis.maxFrequencyHz = 1200.0f;
+
+        for (int block = 0; block < streamBlocks; ++block)
+        {
+            const int count = blockSizes[block % 4];
+            const float frequency = block < 256 ? 185.0f
+                : block < 512 ? 210.0f
+                : block < 768 ? 230.0f : 245.0f;
+            for (int i = 0; i < count; ++i)
+            {
+                const std::uint64_t absolute = expectedSample +
+                    static_cast<std::uint64_t>(i);
+                const float phase = 2.0f * kPi * frequency *
+                    static_cast<float>(absolute) / 48000.0f;
+                const bool unvoicedGap = (block % 193) == 192;
+                const float sample = unvoicedGap ? 0.0f
+                    : 0.55f * std::sin(phase) +
+                      0.18f * std::sin(2.0f * phase) +
+                      0.08f * std::sin(3.0f * phase);
+                streamInLeft[i] = sample;
+                streamInRight[i] = sample;
+            }
+
+            if (!streamEngine.process(
+                    streamInLeft, streamInRight, count, streamAnalysis,
+                    mix, streamOutLeft, streamOutRight))
+            {
+                streamProcessed = false;
+                break;
+            }
+
+            for (int i = 0; i < count; ++i)
+            {
+                const float left = streamOutLeft[i];
+                const float right = streamOutRight[i];
+                streamFinite = streamFinite &&
+                    std::isfinite(left) && std::isfinite(right);
+                streamPeak = std::max(streamPeak,
+                    std::max(std::fabs(left), std::fabs(right)));
+            }
+            expectedSample += static_cast<std::uint64_t>(count);
+            if (streamEngine.nextInputSample() != expectedSample)
+            {
+                streamProcessed = false;
+                break;
+            }
+        }
+
+        check(streamProcessed,
+              "processes 1024 consecutive callbacks with changing block sizes and pitch");
+        check(streamFinite,
+              "keeps both channels finite throughout the long stream");
+        check(streamPeak < 8.0f,
+              "keeps long-stream output within a bounded peak level");
+        check(streamEngine.nextInputSample() == expectedSample,
+              "keeps absolute sample accounting exact across variable callback sizes");
+    }
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
