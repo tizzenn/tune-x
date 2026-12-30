@@ -1,35 +1,107 @@
 {
   "kit": "mpc-red",
-  "qlinkGroups": "rows",
+  "qlinkGroups": "columns",
   "pages": [
     {
       "name": "MAIN",
       "controls": [
-        { "param": "Strength", "widget": "knob" },
-        { "param": "Speed", "widget": "knob" },
-        { "param": "Humanize", "widget": "knob" },
-        { "param": "Mix", "widget": "fader" },
-        { "param": "Key", "widget": "knob", "overlay": "menu" },
-        { "param": "Scale", "widget": "knob", "overlay": "menu" },
-        { "param": "Mode", "widget": "switch" },
+        {
+          "param": "Strength",
+          "widget": "knob"
+        },
+        {
+          "param": "Key",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Output",
+          "widget": "fader"
+        },
         "empty",
-        { "param": "Output", "widget": "fader" },
-        { "param": "Preset", "widget": "knob", "overlay": "menu" },
-        { "param": "Bypass", "widget": "switch" },
+        {
+          "param": "Speed",
+          "widget": "knob"
+        },
+        {
+          "param": "Scale",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Preset",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        "empty",
+        {
+          "param": "Humanize",
+          "widget": "knob"
+        },
+        {
+          "param": "Mode",
+          "widget": "switch"
+        },
+        {
+          "param": "Bypass",
+          "widget": "switch"
+        },
+        "empty",
+        {
+          "param": "Mix",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
         "empty"
       ]
     },
     {
       "name": "ADVANCED",
       "controls": [
-        { "param": "Transition", "widget": "knob" },
-        { "param": "Vibrato", "widget": "knob" },
-        { "param": "Detect Prof", "widget": "knob", "overlay": "menu" },
-        { "param": "Detection", "widget": "knob" },
-        { "param": "Tracking", "widget": "knob" },
-        { "param": "Vocal Range", "widget": "knob", "overlay": "menu" },
-        { "param": "Reference", "widget": "knob" },
-        { "param": "Fine Tune", "widget": "knob", "polarity": "bipolar" }
+        {
+          "param": "Transition",
+          "widget": "knob"
+        },
+        {
+          "param": "Tracking",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Vibrato",
+          "widget": "knob"
+        },
+        {
+          "param": "Vocal Range",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Detect Prof",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Reference",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Detection",
+          "widget": "knob"
+        },
+        {
+          "param": "Fine Tune",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        "empty",
+        "empty"
       ]
     }
   ]
