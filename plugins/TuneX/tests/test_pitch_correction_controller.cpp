@@ -148,6 +148,36 @@ int main()
     check(vibratoPreservedCorrectionEnergy < plainCorrectionEnergy * 0.98,
           "Vibrato control preserves periodic modulation independently of Humanize");
 
+    tunex::PitchCorrectionController noAliasController;
+    tunex::PitchCorrectionController aliasGuardController;
+    settings.vibratoPercent = 0.0f;
+    noAliasController.process(220.0f, settings);
+    settings.vibratoPercent = 100.0f;
+    aliasGuardController.process(220.0f, settings);
+    double noAliasEnergy = 0.0;
+    double aliasGuardEnergy = 0.0;
+    for (int i = 0; i < 260; ++i)
+    {
+        const float cents = 16.0f * std::sin(
+            2.0f * 3.14159265358979323846f * 10.0f *
+            static_cast<float>(i) * 0.005f);
+        const float inputHz = 220.0f * std::exp2(cents / 1200.0f);
+        settings.vibratoPercent = 0.0f;
+        const auto plain = noAliasController.process(inputHz, settings);
+        settings.vibratoPercent = 100.0f;
+        const auto guarded = aliasGuardController.process(inputHz, settings);
+        if (i > 220)
+        {
+            noAliasEnergy += plain.correctionCents * plain.correctionCents;
+            aliasGuardEnergy += guarded.correctionCents * guarded.correctionCents;
+        }
+    }
+    const double aliasEnergyRatio = aliasGuardEnergy / noAliasEnergy;
+    std::printf("10 Hz alias-guard correction energy ratio: %.3f\n",
+                aliasEnergyRatio);
+    check(aliasEnergyRatio > 0.98 && aliasEnergyRatio < 1.02,
+          "Vibrato control does not preserve a false 5 Hz subharmonic from 10 Hz modulation");
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
