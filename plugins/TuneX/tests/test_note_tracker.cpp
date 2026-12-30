@@ -57,6 +57,27 @@ int main()
     check(slowTransition.changed && near(slowTransition.frequencyHz, 440.0f, 2.0f),
           "high tracking requires more agreement for large note changes");
 
+    tunex::NoteTracker looseTracker;
+    tunex::NoteTracker stableTracker;
+    looseTracker.process(220.0f, 0.98f, true, 5.0f, 0.0f);
+    stableTracker.process(220.0f, 0.98f, true, 5.0f, 100.0f);
+    double looseDeviation = 0.0;
+    double stableDeviation = 0.0;
+    for (int i = 0; i < 40; ++i)
+    {
+        const float vibratoCents = 20.0f *
+            std::sin(2.0f * 3.14159265358979323846f * 5.0f * i * 0.005f);
+        const float inputHz = 220.0f * std::exp2(vibratoCents / 1200.0f);
+        const auto loose = looseTracker.process(inputHz, 0.98f, true, 5.0f, 0.0f);
+        const auto stable = stableTracker.process(inputHz, 0.98f, true, 5.0f, 100.0f);
+        const float looseCents = 1200.0f * std::log2(loose.frequencyHz / 220.0f);
+        const float stableCents = 1200.0f * std::log2(stable.frequencyHz / 220.0f);
+        looseDeviation += static_cast<double>(looseCents) * looseCents;
+        stableDeviation += static_cast<double>(stableCents) * stableCents;
+    }
+    check(stableDeviation < looseDeviation,
+          "high tracking smooths more rapid vibrato than low tracking");
+
     auto gap = tracker.process(0.0f, 0.0f, false, 20.0f);
     check(gap.voiced, "short unvoiced gap bridged");
 
