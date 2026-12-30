@@ -1,0 +1,30 @@
+#include "../src/dsp/VibratoDetector.h"
+#include <cmath>
+#include <cstdio>
+#include <limits>
+int main() {
+ int failures=0;
+ const auto check=[&failures](bool ok,const char* label) {
+  std::printf("%s %s\n",ok?"PASS":"FAIL",label); if(!ok) ++failures;
+ };
+ tunex::VibratoDetector detector;
+ tunex::VibratoDetector::Result result;
+ for(int i=0;i<260;++i) {
+  const float cents=18.0f*std::sin(2.0f*3.14159265358979323846f*5.0f*static_cast<float>(i)*0.005f);
+  result=detector.process(cents,5.0f);
+ }
+ check(result.confidence>0.55f&&result.frequencyHz>=4.0f&&result.frequencyHz<=6.0f&&result.amplitudeCents>10.0f,"detects sustained 5 Hz, 18-cent vibrato");
+ detector.reset();
+ for(int i=0;i<260;++i) result=detector.process(0.12f*static_cast<float>(i),5.0f);
+ check(result.confidence<0.35f,"does not classify a slow pitch glide as vibrato");
+ detector.reset();
+ for(int i=0;i<260;++i) {
+  const float noise=static_cast<float>((i*37)%101)/50.0f-1.0f;
+  result=detector.process(noise*5.0f,5.0f);
+ }
+ check(result.confidence<0.65f,"does not confidently classify deterministic aperiodic modulation");
+ const auto invalid=detector.process(10.0f,std::numeric_limits<float>::quiet_NaN());
+ check(invalid.confidence==0.0f,"invalid frame duration resets detector safely");
+ std::printf("\n%d failure(s)\n",failures);
+ return failures==0?0:1;
+}

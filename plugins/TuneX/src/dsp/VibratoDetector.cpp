@@ -1,0 +1,62 @@
+#include "VibratoDetector.h"
+#include <algorithm>
+#include <cmath>
+namespace tunex {
+void VibratoDetector::reset() {
+ for(float& sample:history_) sample=0.0f;
+ writeIndex_=0; count_=0; baselineCents_=0.0f; baselineReady_=false;
+}
+VibratoDetector::Result VibratoDetector::process(float residualCents,float frameDurationMs) {
+ Result result;
+ if(!std::isfinite(residualCents)||!std::isfinite(frameDurationMs)||
+    frameDurationMs<1.0f||frameDurationMs>40.0f||std::fabs(residualCents)>2400.0f) {
+  reset(); return result;
+ }
+ if(!baselineReady_) { baselineCents_=residualCents; baselineReady_=true; }
+ else {
+  const float alpha=1.0f-std::exp(-frameDurationMs/180.0f);
+  baselineCents_+=alpha*(residualCents-baselineCents_);
+ }
+ history_[writeIndex_]=residualCents-baselineCents_;
+ writeIndex_=(writeIndex_+1)%HistorySize;
+ count_=std::min(count_+1,HistorySize);
+ if(static_cast<float>(count_)*frameDurationMs<2.0f*1000.0f/3.0f) return result;
+ double mean=0.0;
+ for(int i=0;i<count_;++i) {
+  const int index=(writeIndex_-count_+i+HistorySize)%HistorySize;
+  mean+=history_[index];
+ }
+ mean/=static_cast<double>(count_);
+ double energy=0.0;
+ for(int i=0;i<count_;++i) {
+  const int index=(writeIndex_-count_+i+HistorySize)%HistorySize;
+  const double value=history_[index]-mean; energy+=value*value;
+ }
+ const double rms=std::sqrt(energy/static_cast<double>(count_));
+ result.amplitudeCents=static_cast<float>(rms*1.41421356237);
+ if(result.amplitudeCents<2.5f) return result;
+ const int minLag=std::max(2,static_cast<int>(std::ceil(1000.0f/(9.0f*frameDurationMs))));
+ const int maxLag=std::min(count_/2,static_cast<int>(std::floor(1000.0f/(3.0f*frameDurationMs))));
+ double bestCorrelation=-1.0; int bestLag=0;
+ for(int lag=minLag;lag<=maxLag;++lag) {
+  double cross=0.0,leftEnergy=0.0,rightEnergy=0.0;
+  const int pairs=count_-lag;
+  for(int i=0;i<pairs;++i) {
+   const int leftIndex=(writeIndex_-count_+i+HistorySize)%HistorySize;
+   const int rightIndex=(leftIndex+lag)%HistorySize;
+   const double left=history_[leftIndex]-mean;
+   const double right=history_[rightIndex]-mean;
+   cross+=left*right; leftEnergy+=left*left; rightEnergy+=right*right;
+  }
+  const double denominator=std::sqrt(leftEnergy*rightEnergy);
+  if(denominator<=1.0e-12) continue;
+  const double correlation=cross/denominator;
+  if(correlation>bestCorrelation) { bestCorrelation=correlation; bestLag=lag; }
+ }
+ if(bestLag>0) {
+  result.frequencyHz=1000.0f/(static_cast<float>(bestLag)*frameDurationMs);
+  result.confidence=static_cast<float>(std::max(0.0,std::min(1.0,(bestCorrelation-0.35)/0.45)));
+ }
+ return result;
+}
+}
