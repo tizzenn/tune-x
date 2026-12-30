@@ -17,7 +17,13 @@ std::vector<float> makeVowel(float sampleRate = kDefaultRate)
     float y1[3]{};
     float y2[3]{};
     const float frequencies[3] = {700.0f, 1300.0f, 2700.0f};
-    const float radii[3] = {0.94f, 0.94f, 0.92f};
+    // Preserve each resonator bandwidth in Hz as the sample rate changes.
+    // Fixed pole radii would broaden the synthetic formants at higher rates.
+    const float radii[3] = {
+        std::exp(-kPi * 315.0f / sampleRate),
+        std::exp(-kPi * 315.0f / sampleRate),
+        std::exp(-kPi * 424.0f / sampleRate)
+    };
 
     for (int i = 0; i < static_cast<int>(output.size()); ++i)
     {
