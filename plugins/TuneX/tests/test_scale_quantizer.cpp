@@ -55,8 +55,8 @@ int main()
         {tunex::ScaleType::Locrian, 415.3047f, "Locrian excludes A and selects Ab"},
         {tunex::ScaleType::Pentatonic, 440.0f, "major pentatonic includes A"},
         {tunex::ScaleType::MajorTriad, 392.0f, "major triad excludes A and selects G"},
-        {tunex::ScaleType::MinorTriad, 415.3047f, "minor triad excludes A and selects G"},
-        {tunex::ScaleType::Root, 261.6256f, "root-only scale quantizes to C"}
+        {tunex::ScaleType::MinorTriad, 392.0f, "minor triad excludes A and selects G"},
+        {tunex::ScaleType::Root, 523.251f, "root-only scale quantizes to the nearest C octave"}
     };
     for (const auto& test : airScales)
     {
