@@ -80,7 +80,7 @@ int main()
     check(nearF1 && nearF2 && nearF3,
           "resonance candidates remain near the three synthetic vocal peaks");
 
-    const float sampleRates[] = {8000.0f, 44100.0f, 48000.0f, 96000.0f};
+    const float sampleRates[] = {8000.0f, 44100.0f, 48000.0f, 88200.0f, 96000.0f};
     for (const float sampleRate : sampleRates)
     {
         const auto multiRateVowel = makeVowel(sampleRate);
