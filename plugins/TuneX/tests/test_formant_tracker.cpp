@@ -102,6 +102,22 @@ std::vector<float> makeWhiteNoise(int sampleCount)
     return output;
 }
 
+std::vector<float> makeColoredNoise(int sampleCount)
+{
+    std::uint32_t state = 0xC001D00Du;
+    float lowpass = 0.0f;
+    std::vector<float> output(static_cast<std::size_t>(sampleCount));
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        state = state * 1664525u + 1013904223u;
+        const float white = static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+                            8388607.5f - 1.0f;
+        lowpass += 0.12f * (white - lowpass);
+        output[static_cast<std::size_t>(i)] = lowpass;
+    }
+    return output;
+}
+
 int main()
 {
     int failures = 0;
@@ -249,6 +265,24 @@ int main()
         std::printf("\n");
         check(noiseTracks.formantCount <= 1,
               "does not turn broadband noise into multiple tracks across sample rates");
+    }
+
+    // A colored, low-pass noise bed is a harder negative control than white
+    // noise because its broad spectral tilt can create LPC envelope curvature.
+    for (const float noiseRate : noiseSampleRates)
+    {
+        tunex::FormantEnvelopeAnalyzer coloredAnalyzer;
+        tunex::FormantTracker coloredTracker;
+        coloredTracker.configure(noiseRate);
+        const auto coloredNoise = makeColoredNoise(4096);
+        const auto coloredAnalysis = coloredAnalyzer.process(
+            coloredNoise.data(), static_cast<int>(coloredNoise.size()), noiseRate,
+            0.95f, 70000);
+        const auto coloredTracks = coloredTracker.process(coloredAnalysis);
+        std::printf("FORMANT_COLORED_NOISE_DIAGNOSTIC rate=%.0f analyzer=%d tracker=%d\n",
+                    noiseRate, coloredAnalysis.formantCount, coloredTracks.formantCount);
+        check(coloredTracks.formantCount <= 1,
+              "does not turn low-pass colored noise into multiple formant tracks");
     }
 
     tunex::FormantTracker duplicateTimestampTracker;
