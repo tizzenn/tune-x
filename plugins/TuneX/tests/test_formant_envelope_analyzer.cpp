@@ -173,7 +173,7 @@ int main()
             for (int i = 0; i < detected.formantCount; ++i)
                 std::printf(" %.1fHz/%.2f", detected.formants[i].frequencyHz,
                             detected.formants[i].confidence);
-            std::printf("\\n");
+            std::printf("\n");
         }
         check(passed, label);
     }
@@ -200,7 +200,7 @@ int main()
                 third = third || std::fabs(frequency - 2700.0f) < 560.0f;
             }
             std::printf(
-                "FORMANT_FRAME_SWEEP f0=%.0f samples=%d count=%d f1=%d f2=%d f3=%d\\n",
+                "FORMANT_FRAME_SWEEP f0=%.0f samples=%d count=%d f1=%d f2=%d f3=%d\n",
                 fundamental, frameLength, detected.formantCount,
                 first ? 1 : 0, second ? 1 : 0, third ? 1 : 0);
             char label[128]{};
