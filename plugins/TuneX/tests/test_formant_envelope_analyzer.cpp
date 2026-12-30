@@ -1,4 +1,5 @@
 #include "../src/dsp/FormantEnvelopeAnalyzer.h"
+#include "../src/dsp/FormantTracker.h"
 
 #include <cmath>
 #include <cstdint>
@@ -293,6 +294,28 @@ int main()
         0.95f, 9003);
     check(defaultOrderResult.valid && defaultOrderResult.formantCount == result.formantCount,
           "keeps the production LPC order unchanged when no override is supplied");
+
+    // Analyzer candidates are not automatically accepted as tracks: the
+    // current confidence gate intentionally drops weak peaks.
+    for (const float fundamental : {220.0f, 350.0f})
+    {
+        const auto periodic = makePeriodicVowel(16000.0f, fundamental, 4096);
+        const auto detected = analyzer.process(
+            periodic.data(), static_cast<int>(periodic.size()),
+            16000.0f, 0.95f, 49000u +
+            static_cast<std::uint64_t>(fundamental), 20);
+        tunex::FormantTracker tracker;
+        tracker.configure(16000.0f);
+        const auto tracked = tracker.process(detected);
+        std::printf("FORMANT_ORDER_TRACK f0=%.0f analyzer=%d tracker=%d\\n",
+                    fundamental, detected.formantCount, tracked.formantCount);
+        const int expectedTracks = fundamental < 300.0f ? 1 : 3;
+        char label[112]{};
+        std::snprintf(label, sizeof(label),
+                      "order 20 confidence gate retains %d tracks at %.0f Hz F0",
+                      expectedTracks, fundamental);
+        check(tracked.formantCount == expectedTracks, label);
+    }
 
     // A real source has no fixed harmonic phase pattern. Check that the
     // promising order-20 result is not tied to the one synthetic phase seed.
