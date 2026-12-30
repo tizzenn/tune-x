@@ -147,6 +147,25 @@ int main()
     check(!dcOnlyResult.valid && dcOnlyResult.formantCount == 0,
           "rejects a DC-only frame after mean removal");
 
+    auto gainScaledVowel = vowel;
+    for (float& sample : gainScaledVowel)
+        sample *= 0.25f;
+    const auto gainScaledResult = analyzer.process(
+        gainScaledVowel.data(), static_cast<int>(gainScaledVowel.size()),
+        kDefaultRate, 0.95f, 9005);
+    bool gainInvariant = gainScaledResult.valid &&
+                         gainScaledResult.formantCount == result.formantCount;
+    for (int i = 0; gainInvariant && i < result.formantCount; ++i)
+    {
+        gainInvariant = std::fabs(
+            gainScaledResult.formants[i].frequencyHz -
+            result.formants[i].frequencyHz) < 2.0f &&
+            std::fabs(gainScaledResult.formants[i].confidence -
+                      result.formants[i].confidence) < 0.02f;
+    }
+    check(gainInvariant,
+          "keeps resonance frequency and confidence stable under input gain scaling");
+
     const float alternateFrequencies[3] = {500.0f, 1700.0f, 3200.0f};
     const auto alternateVowel = makeVowel(
         kDefaultRate, 2048, alternateFrequencies);
