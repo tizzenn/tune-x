@@ -69,7 +69,7 @@ The following modules form the current real-time analysis and correction path. T
 - Speed maps exponentially to response time.
 - Musical, Melodic and Hard Tune have distinct provisional response curves; Hard Tune is fastest.
 - Humanize independently preserves fast residual pitch movement around the stabilized note; 0% removes it and 100% retains it.
-- Vibrato analyses the residual pitch with a fixed-memory autocorrelation detector targeting 3–9 Hz. Its control preserves only the detected periodic component, independently of Humanize; the detector remains provisional and needs recorded-vocal validation.
+- Vibrato analyses the residual pitch with a fixed-memory autocorrelation detector targeting 3–9 Hz. Its control preserves only the detected periodic component, independently of Humanize; the detector remains provisional and needs recorded-vocal validation. A sustained residual below 1.25 cents for 100 ms expires the history so stopped vibrato is not held for the full analysis ring.
 - Positive correction raises pitch; negative correction lowers it.
 
 The correction time ranges and Humanize response are starting points and still need listening tests on real vocal material.
