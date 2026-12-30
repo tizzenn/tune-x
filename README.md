@@ -48,12 +48,13 @@ The following modules form the current real-time analysis and correction path. T
 - Fixed-capacity scratch arrays; no heap allocation in the estimator.
 - Configurable minimum/maximum frequency and threshold.
 - Frequency estimate, periodicity, confidence, and voiced/unvoiced result.
+- Detection adjusts the YIN periodicity threshold and the minimum confidence for opening correction.
 - Parabolic interpolation around the selected period.
 - Range-aware factor-4/factor-2 low-pass decimation when the requested maximum pitch retains at least eight samples per cycle; otherwise full-rate analysis is used.
 
 ### Note tracker
-- Smooths small pitch movements in log-frequency space.
-- Requires three agreeing frames before accepting a large pitch jump.
+- Smooths small pitch movements in log-frequency space; the Tracking control adjusts the response time.
+- Tracking adjusts smoothing and requires two to four agreeing frames before accepting a large pitch jump.
 - Rejects isolated octave jumps and bridges short unvoiced gaps.
 - Releases stale pitch state after a bounded unvoiced interval.
 
@@ -108,14 +109,14 @@ Committed:
 - MPC VST2 effect manifest and initial UI.
 - C++ effect entry point and parameter definitions.
 - Stereo-linked real-time vocal correction engine connected to the MPC callback, with separate L/R PSOLA rendering and a 2048-sample declared latency.
-- Independent YIN detector with range-aware decimation, note tracker, sample-driven analysis driver, timed feature alignment, correction-region protection, scale quantizer, correction smoother and Strength/Speed/Humanize correction-control stage.
+- Independent YIN detector with range-aware decimation, note tracker, sample-driven analysis driver, timed feature alignment, correction-region protection, scale quantizer, correction smoother, Detection and Tracking controls, and Strength/Speed/Humanize correction-control stage.
 - Experimental streaming PSOLA scheduler, history, grain generator, pending queue, overlap-add buffer, latency-aligned block pipeline and synthetic end-to-end analysis-to-audio path.
 - Independent Mode/Preset selectors and 15 factory preset combinations.
 - Synthetic unit tests and GitHub Actions for DSP tests, real-time wrapper, native/ARM builds and MPC Host Simulator.
 
 Not yet done:
 - Production-quality pitch shifting and formant processing; streaming PSOLA is now connected but remains experimental.
-- Full audible differentiation of modes, formant preservation/shift, vibrato handling, and mapping of every Advanced control.
+- Full audible differentiation of modes, formant preservation/shift, vibrato handling, and mapping of the remaining Advanced controls (Transition is connected to wet-envelope smoothing; Detection and Tracking are now connected).
 - Preset editing and persistent user preset storage.
 - ARM32 runtime profiling, worst-case callback timing, measured end-to-end latency and real-vocal listening tests.
 - Installation and testing on an actual MPC Live II.
