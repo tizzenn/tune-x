@@ -40,7 +40,11 @@ PsolaGrainGenerator::Result PsolaGrainGenerator::generate(
     // grain by pitchRatio shifts the spectral envelope/formants along with
     // the fundamental. Pitch is changed by the spacing of synthesis marks,
     // not by time-scaling the waveform inside a grain.
-    const float grainHalfWidth = std::max(sourcePeriodSamples, synthesisPeriod);
+    // A grain must contain at least one full source cycle, while also
+    // spanning enough output time to overlap its neighbours when shifting
+    // down. This bounds the window without resampling the source waveform.
+    const float grainHalfWidth = std::max(
+        0.5f * sourcePeriodSamples, synthesisPeriod);
     if (grainHalfWidth > static_cast<float>((capacity - 1) / 2))
         return result;
     const int halfWidth = static_cast<int>(std::ceil(grainHalfWidth));
