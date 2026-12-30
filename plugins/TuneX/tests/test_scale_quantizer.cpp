@@ -45,6 +45,26 @@ int main()
     check(harmonic.valid && near(harmonic.targetFrequencyHz, 493.8833f),
           "harmonic minor includes its raised seventh");
 
+
+    struct ScaleCase { tunex::ScaleType type; float expectedHz; const char* label; };
+    const ScaleCase airScales[] = {
+        {tunex::ScaleType::Dorian, 440.0f, "Dorian includes A in C Dorian"},
+        {tunex::ScaleType::Phrygian, 415.3047f, "Phrygian excludes A and selects Ab"},
+        {tunex::ScaleType::Lydian, 440.0f, "Lydian includes A in C Lydian"},
+        {tunex::ScaleType::Mixolydian, 440.0f, "Mixolydian includes A in C Mixolydian"},
+        {tunex::ScaleType::Locrian, 415.3047f, "Locrian excludes A and selects Ab"},
+        {tunex::ScaleType::Pentatonic, 440.0f, "major pentatonic includes A"},
+        {tunex::ScaleType::MajorTriad, 392.0f, "major triad excludes A and selects G"},
+        {tunex::ScaleType::MinorTriad, 415.3047f, "minor triad excludes A and selects G"},
+        {tunex::ScaleType::Root, 261.6256f, "root-only scale quantizes to C"}
+    };
+    for (const auto& test : airScales)
+    {
+        const auto result = quantizer.quantize(440.0f, 0, test.type);
+        check(result.valid && near(result.targetFrequencyHz, test.expectedHz, 0.3f),
+              test.label);
+    }
+
     const auto custom = quantizer.quantize(440.0f, 0, tunex::ScaleType::Custom,
                                            440.0f, 0.0f, static_cast<unsigned short>(1u << 9));
     check(custom.valid && near(custom.targetFrequencyHz, 440.0f),
