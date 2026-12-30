@@ -53,6 +53,41 @@ std::vector<float> makeChangingVowelStream(int sampleCount, int transitionSample
     return output;
 }
 
+std::vector<float> makePeriodicVowel(float sampleRate, float fundamentalHz,
+                                     int sampleCount)
+{
+    constexpr float pi = 3.14159265358979323846f;
+    const float frequencies[3] = {700.0f, 1300.0f, 2700.0f};
+    const float radii[3] = {0.94f, 0.94f, 0.92f};
+    float y1[3]{};
+    float y2[3]{};
+    std::vector<float> output(static_cast<std::size_t>(sampleCount));
+    const int harmonicCount = static_cast<int>(sampleRate * 0.5f / fundamentalHz);
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        float value = 0.0f;
+        for (int harmonic = 1; harmonic <= harmonicCount; ++harmonic)
+        {
+            const float phase = 2.0f * pi * fundamentalHz *
+                static_cast<float>(harmonic * i) / sampleRate;
+            value += 0.01f * std::sin(phase + 0.17f * harmonic) /
+                     static_cast<float>(harmonic);
+        }
+        for (int formant = 0; formant < 3; ++formant)
+        {
+            const float angle = 2.0f * pi * frequencies[formant] / sampleRate;
+            const float a1 = 2.0f * radii[formant] * std::cos(angle);
+            const float a2 = -radii[formant] * radii[formant];
+            const float filtered = value + a1 * y1[formant] + a2 * y2[formant];
+            y2[formant] = y1[formant];
+            y1[formant] = filtered;
+            value = filtered;
+        }
+        output[static_cast<std::size_t>(i)] = value;
+    }
+    return output;
+}
+
 int main()
 {
     int failures = 0;
@@ -145,6 +180,40 @@ int main()
     check(firstIntegratedCount >= 2 && lastIntegratedCount >= 2 &&
           lastIntegratedF1 < firstIntegratedF1 - 50.0f,
           "tracks the lower first resonance through overlapping windows and a vowel transition");
+
+
+    // Exercise analyzer-to-tracker admission with periodic, harmonic-rich
+    // excitation. Record weak higher-resonance confidence rather than
+    // loosening the tracker gate without evidence.
+    const float periodicFundamentals[3] = {100.0f, 220.0f, 350.0f};
+    for (const float fundamental : periodicFundamentals)
+    {
+        tunex::FormantEnvelopeAnalyzer periodicAnalyzer;
+        tunex::FormantTracker periodicTracker;
+        periodicTracker.configure(16000.0f);
+        const auto signal = makePeriodicVowel(16000.0f, fundamental, 4096);
+        const auto analyzed = periodicAnalyzer.process(
+            signal.data(), static_cast<int>(signal.size()), 16000.0f,
+            0.95f, 50000u + static_cast<std::uint64_t>(fundamental));
+        const auto tracked = periodicTracker.process(analyzed);
+        bool trackedF1 = false;
+        bool trackedF2 = false;
+        for (int i = 0; i < tracked.formantCount; ++i)
+        {
+            trackedF1 = trackedF1 ||
+                std::fabs(tracked.formants[i].frequencyHz - 700.0f) < 260.0f;
+            trackedF2 = trackedF2 ||
+                std::fabs(tracked.formants[i].frequencyHz - 1300.0f) < 360.0f;
+        }
+        std::printf("FORMANT_TRACK_DIAGNOSTIC f0=%.0f analyzer=%d tracker=%d candidates:",
+                    fundamental, analyzed.formantCount, tracked.formantCount);
+        for (int i = 0; i < analyzed.formantCount; ++i)
+            std::printf(" %.1fHz/%.3f", analyzed.formants[i].frequencyHz,
+                        analyzed.formants[i].confidence);
+        std::printf("\n");
+        check(trackedF1 && trackedF2,
+              "tracker retains first two periodic-vocal resonances");
+    }
 
     tunex::FormantTracker duplicateTimestampTracker;
     duplicateTimestampTracker.configure(48000.0f);
