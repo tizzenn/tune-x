@@ -46,6 +46,13 @@ int main()
 
     float block[256]{};
     std::uint64_t marks[256]{};
+    auto invalidDetection = settings;
+    invalidDetection.detectionPercent = 101.0f;
+    fill(block, 256, 0, true);
+    const auto rejectedDetection = driver.processBlock(
+        block, 256, 0, kRate, invalidDetection, marks, 256);
+    check(!rejectedDetection.valid,
+          "rejects out-of-range detection sensitivity without advancing the stream");
     int totalMarks = 0;
     int totalFrames = 0;
     bool ordered = true;
