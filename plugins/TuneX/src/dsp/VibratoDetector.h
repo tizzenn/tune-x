@@ -11,6 +11,7 @@ private:
  int writeIndex_=0;
  int count_=0;
  float baselineCents_=0.0f;
+ float quietDurationMs_=0.0f;
  bool baselineReady_=false;
 };
 }
