@@ -47,10 +47,12 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
 
     if (sampleRate > 64000.0f)
     {
-        // Symmetric 7-tap half-band low-pass before fixed-factor decimation.
-        constexpr float taps[7] = {
-            -0.0456359f, 0.0f, 0.283829f, 0.523614f,
-             0.283829f, 0.0f, -0.0456359f
+        // Symmetric 15-tap half-band low-pass before fixed-factor decimation.
+        constexpr float taps[15] = {
+            -0.003651454f, 0.0f, 0.016179253f, 0.0f,
+            -0.068411777f, 0.0f, 0.304947517f, 0.501872920f,
+             0.304947517f, 0.0f, -0.068411777f, 0.0f,
+             0.016179253f, 0.0f, -0.003651454f
         };
         analysisSampleCount = (sampleCount + 1) / 2;
         analysisRate = sampleRate * 0.5f;
@@ -59,10 +61,10 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
         {
             const int center = i * 2;
             double filtered = 0.0;
-            for (int tap = 0; tap < 7; ++tap)
+            for (int tap = 0; tap < 15; ++tap)
             {
                 const int sourceIndex = std::max(
-                    0, std::min(sampleCount - 1, center + tap - 3));
+                    0, std::min(sampleCount - 1, center + tap - 7));
                 filtered += static_cast<double>(taps[tap]) * samples[sourceIndex];
             }
             analysisInput[i] = static_cast<float>(filtered);
