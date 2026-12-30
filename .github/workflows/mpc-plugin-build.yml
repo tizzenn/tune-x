@@ -81,8 +81,13 @@ jobs:
           }
           assert controls_by_name["Mix"]["widget"] == "fader"
           assert controls_by_name["Output"]["widget"] == "fader"
+          assert controls_by_name["Mode"]["widget"] == "switch"
+          assert controls_by_name["Bypass"]["widget"] == "switch"
+          for name in ("Key", "Scale", "Preset", "Detect Prof", "Vocal Range"):
+              assert controls_by_name[name]["widget"] == "knob", name
+              assert controls_by_name[name].get("overlay") == "menu", name
           assert controls_by_name["Fine Tune"].get("polarity") == "bipolar"
-          print("PASS: plugin metadata, active controls and Q-Link layout are valid")
+          print("PASS: plugin metadata, active controls, widget semantics and Q-Link layout are valid")
           PY
       - name: Run DSP unit tests
         run: |
