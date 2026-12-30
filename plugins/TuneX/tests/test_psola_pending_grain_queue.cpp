@@ -24,16 +24,16 @@ int main()
           "queues ordered synthesis events without allocation");
 
     tunex::PsolaPendingGrainQueue::Event event;
-    check(!queue.popReady(239, event) && queue.size() == 3,
+    check(!queue.popReady(219, event) && queue.size() == 3,
           "waits until the complete right-hand source grain is available");
-    check(queue.popReady(240, event) && event.synthesisSample == 150 &&
+    check(queue.popReady(220, event) && event.synthesisSample == 150 &&
           event.sourceCenter == 200,
           "releases the first event at its exact lookahead boundary");
     check(queue.popReady(240, event) && event.synthesisSample == 200,
           "preserves FIFO order for events sharing a source grain");
-    check(!queue.popReady(339, event),
+    check(!queue.popReady(319, event),
           "holds the next event until its own source lookahead is ready");
-    check(queue.popReady(340, event) && event.synthesisSample == 250,
+    check(queue.popReady(320, event) && event.synthesisSample == 250,
           "releases the next source grain when its lookahead arrives");
 
     const tunex::PsolaPendingGrainQueue::Event unordered[] = {
