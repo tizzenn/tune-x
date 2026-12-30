@@ -64,7 +64,10 @@ VibratoDetector::Result VibratoDetector::process(float residualCents,float frame
  const int minLag=std::max(2,static_cast<int>(std::ceil(1000.0f/(9.0f*frameDurationMs))));
  const int maxLag=std::min(count_/2,static_cast<int>(std::floor(1000.0f/(3.0f*frameDurationMs))));
  double correlations[98]{};
- for(int lag=1;lag<=maxLag+1;++lag)
+ // Candidate lags are bounded by the 3–9 Hz search band. Compute only
+ // that interval plus its neighbours; the half-period alias is evaluated
+ // separately for the winning candidate below.
+ for(int lag=std::max(1,minLag-1);lag<=maxLag+1;++lag)
   correlations[lag]=normalizedCorrelation(
       history_,writeIndex_,count_,lag,mean);
  double bestCorrelation=-1.0;
@@ -88,7 +91,8 @@ VibratoDetector::Result VibratoDetector::process(float residualCents,float frame
  // (for example, 10 Hz reported as 5 Hz). Do not reject a genuine slower
  // vibrato merely because it contains a faster secondary modulation.
  if(bestLag>=4) {
-  const double halfLagCorrelation=correlations[bestLag/2];
+  const double halfLagCorrelation=normalizedCorrelation(
+      history_,writeIndex_,count_,bestLag/2,mean);
   if(halfLagCorrelation>0.85 &&
      halfLagCorrelation>bestCorrelation-0.05)
    bestLag=0;
