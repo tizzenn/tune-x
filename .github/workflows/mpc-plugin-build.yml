@@ -40,14 +40,14 @@ jobs:
               for control in page["controls"]
               if isinstance(control, dict) and "param" in control
           }
-          reserved = {"Formant", "Formant Shift"}
+          reserved = {"Formant Res", "Formant Shft"}
           assert not (visible & reserved), "Unimplemented formant parameters must remain hidden"
           required_main = {
               "Mode", "Preset", "Strength", "Speed", "Humanize",
               "Mix", "Output", "Key", "Scale", "Bypass",
           }
           required_advanced = {
-              "Transition", "Vibrato", "Detection Profile", "Detection",
+              "Transition", "Vibrato", "Detect Prof", "Detection",
               "Tracking", "Vocal Range", "Reference", "Fine Tune",
           }
           assert required_main <= {
@@ -70,7 +70,7 @@ jobs:
               "Output", "Preset", "Bypass", "empty",
           ]
           assert [slot(item) for item in pages["ADVANCED"]["controls"]] == [
-              "Transition", "Vibrato", "Detection Profile", "Detection",
+              "Transition", "Vibrato", "Detect Prof", "Detection",
               "Tracking", "Vocal Range", "Reference", "Fine Tune",
           ]
           controls_by_name = {
