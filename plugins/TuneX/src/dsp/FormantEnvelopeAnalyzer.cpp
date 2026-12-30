@@ -14,9 +14,11 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(const float* sa
  if(!std::isfinite(r[0])||r[0]<=1e-12f)return out;
  float error=r[0];
  for(int order=1;order<=LpcOrder;++order){double residual=r[order];for(int j=1;j<order;++j)residual+=double(a[j])*r[order-j];float k=float(-residual/error);if(!std::isfinite(k)||std::fabs(k)>=0.995f)return out;for(int j=1;j<order;++j)prev[j]=a[j];a[order]=k;for(int j=1;j<order;++j)a[j]=prev[j]+k*prev[order-j];error*=1-k*k;if(!std::isfinite(error)||error<=1e-12f)return out;}
- const float analysisMaximumHz=std::min(rate*0.5f,4500.0f);\n const float binHz=analysisMaximumHz/(SpectrumBins-1);
+ const float analysisMaximumHz=std::min(rate*0.5f,4500.0f);
+ const float binHz=analysisMaximumHz/(SpectrumBins-1);
  for(int bin=0;bin<SpectrumBins;++bin){float hz=binHz*bin,omega=2*Pi*hz/rate;double re=1,im=0;for(int k=1;k<=LpcOrder;++k){re+=double(a[k])*std::cos(omega*k);im-=double(a[k])*std::sin(omega*k);}out.envelopeDb[bin]=float(-10*std::log10(std::max(re*re+im*im,1e-12)));}
- const int prominenceRadius=std::max(2,std::min(SpectrumBins/8,static_cast<int>(std::lround(120.0f/binHz))));\n for(int bin=prominenceRadius;bin<SpectrumBins-prominenceRadius;++bin){float hz=binHz*bin;if(hz<180||hz>analysisMaximumHz)continue;float prominence=out.envelopeDb[bin]-0.5f*(out.envelopeDb[bin-prominenceRadius]+out.envelopeDb[bin+prominenceRadius]);if(prominence<0.5f||out.envelopeDb[bin]<out.envelopeDb[bin-1]||out.envelopeDb[bin]<=out.envelopeDb[bin+1])continue;
+ const int prominenceRadius=std::max(2,std::min(SpectrumBins/8,static_cast<int>(std::lround(120.0f/binHz))));
+ for(int bin=prominenceRadius;bin<SpectrumBins-prominenceRadius;++bin){float hz=binHz*bin;if(hz<180||hz>analysisMaximumHz)continue;float prominence=out.envelopeDb[bin]-0.5f*(out.envelopeDb[bin-prominenceRadius]+out.envelopeDb[bin+prominenceRadius]);if(prominence<0.5f||out.envelopeDb[bin]<out.envelopeDb[bin-1]||out.envelopeDb[bin]<=out.envelopeDb[bin+1])continue;
  const float curvature=out.envelopeDb[bin-1]-2.0f*out.envelopeDb[bin]+out.envelopeDb[bin+1];if(curvature>=-1.0e-5f)continue;const float halfWidthBins=std::sqrt(std::max(1.0f,prominence/std::max(1.0e-5f,-curvature)));const float bandwidth=2.0f*halfWidthBins*binHz;if(bandwidth<40||bandwidth>1200)continue;
  float refined=float(bin),y0=out.envelopeDb[bin-1],y1=out.envelopeDb[bin],y2=out.envelopeDb[bin+1],den=y0-2*y1+y2;if(std::fabs(den)>1e-6f)refined+=0.5f*(y0-y2)/den;
  float confidence=std::max(0.0f,std::min(1.0f,(prominence-0.5f)/6))*voiced;
