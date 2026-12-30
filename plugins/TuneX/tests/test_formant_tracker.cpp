@@ -135,6 +135,21 @@ int main()
     check(firstIntegratedCount >= 2 && lastIntegratedCount >= 2,
           "keeps LPC resonance tracks through overlapping windows and a vowel transition");
 
+    tunex::FormantTracker duplicateTimestampTracker;
+    duplicateTimestampTracker.configure(48000.0f);
+    auto duplicateState = duplicateTimestampTracker.process(
+        frame(1000, 700.0f, 1300.0f, 2700.0f));
+    duplicateState = duplicateTimestampTracker.process(
+        frame(1000, 820.0f, 1550.0f, 3100.0f));
+    check(duplicateState.formantCount == 3 &&
+          std::fabs(duplicateState.formants[0].frequencyHz - 700.0f) < 0.01f,
+          "does not treat duplicate source timestamps as elapsed smoothing time");
+    duplicateState = duplicateTimestampTracker.process(
+        frame(1480, 820.0f, 1550.0f, 3100.0f));
+    check(duplicateState.formantCount == 3 &&
+          duplicateState.formants[0].frequencyHz > 700.0f,
+          "resumes timestamp-based smoothing on the next distinct frame");
+
     tunex::FormantTracker tracker;
     check(tracker.configure(48000.0f), "accepts the analyzer's validated sample-rate ceiling");
     auto current = tracker.process(frame(0, 700.0f, 1300.0f, 2700.0f));

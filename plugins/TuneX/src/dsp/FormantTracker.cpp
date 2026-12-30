@@ -52,12 +52,14 @@ FormantTracker::Result FormantTracker::process(
     }
 
     bool used[MaxFormants]{};
-    const std::uint64_t elapsedSamples = hasFrameTimestamp_
+    const bool hadFrameTimestamp = hasFrameTimestamp_;
+    const std::uint64_t elapsedSamples = hadFrameTimestamp
         ? frame.centerSample - lastFrameSample_ : 0;
     const float dtMs = static_cast<float>(
         static_cast<double>(elapsedSamples) * 1000.0 / sampleRate_);
     const float alpha = dtMs > 0.0f
-        ? 1.0f - std::exp(-dtMs / kSmoothingMs) : 1.0f;
+        ? 1.0f - std::exp(-dtMs / kSmoothingMs)
+        : (hadFrameTimestamp ? 0.0f : 1.0f);
     lastFrameSample_ = frame.centerSample;
     hasFrameTimestamp_ = true;
     const bool hasCandidates = frame.valid && frame.formantCount > 0;
