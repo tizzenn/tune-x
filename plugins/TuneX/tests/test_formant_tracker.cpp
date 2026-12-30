@@ -52,7 +52,6 @@ std::vector<float> makeChangingVowelStream(int sampleCount, int transitionSample
     }
     return output;
 }
-}
 
 int main()
 {
