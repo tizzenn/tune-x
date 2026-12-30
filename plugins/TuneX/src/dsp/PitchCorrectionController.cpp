@@ -28,7 +28,7 @@ PitchCorrectionController::Output PitchCorrectionController::process(
 
     const auto tracked = tracker_.process(
         detectedFrequencyHz, settings.pitchConfidence, true,
-        settings.frameDurationMs);
+        settings.frameDurationMs, settings.trackingPercent);
     if (!tracked.voiced || tracked.frequencyHz <= 0.0f)
     {
         reset();
