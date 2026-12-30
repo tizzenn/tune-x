@@ -6,6 +6,21 @@ namespace tunex
 // These are TUNE-X starting points using its own detector controls.
 // The labels mirror AIR's published UI terminology; the values do not
 // represent AIR's undocumented internal detection settings.
+constexpr float clampDetectionPercent(float percent) noexcept
+{
+    return percent < 0.0f ? 0.0f : (percent > 100.0f ? 100.0f : percent);
+}
+
+constexpr float yinThresholdForDetectionPercent(float percent) noexcept
+{
+    return 0.08f + 0.0017f * clampDetectionPercent(percent);
+}
+
+constexpr float minPitchConfidenceForDetectionPercent(float percent) noexcept
+{
+    return 0.72f - 0.0018f * clampDetectionPercent(percent);
+}
+
 constexpr float detectionPercentForProfile(int profile) noexcept
 {
     switch (profile)

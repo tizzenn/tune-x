@@ -49,6 +49,11 @@ int main()
     check(tunex::detectionPercentForProfile(-1) == 50.0f &&
               tunex::detectionPercentForProfile(5) == 50.0f,
           "falls back to Default for invalid detection profile indices");
+    check(std::fabs(tunex::yinThresholdForDetectionPercent(0) - 0.08f) < 1.0e-6f &&
+              std::fabs(tunex::yinThresholdForDetectionPercent(100) - 0.25f) < 1.0e-6f &&
+              std::fabs(tunex::minPitchConfidenceForDetectionPercent(0) - 0.72f) < 1.0e-6f &&
+              std::fabs(tunex::minPitchConfidenceForDetectionPercent(100) - 0.54f) < 1.0e-6f,
+          "maps Detection consistently to YIN threshold and voiced-region confidence");
 
     check(driver.configure(controlSamples, controlRatios, controlWet, 32,
                            settings),

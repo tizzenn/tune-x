@@ -1,4 +1,5 @@
 #include "../src/dsp/YinDetector.h"
+#include "../src/dsp/DetectionProfile.h"
 
 #include <cmath>
 #include <cstdint>
@@ -115,17 +116,22 @@ int main()
                 0.4f * std::sin(2.0f * kPi * 220.0f * i / kSampleRate) +
                 noise;
         }
-        const auto conservative = detector.estimate(
+        const float pickyPercent = tunex::detectionPercentForProfile(3);
+        const float blindPercent = tunex::detectionPercentForProfile(4);
+        const auto picky = detector.estimate(
             noisyVoice.data(), static_cast<int>(noisyVoice.size()),
-            kSampleRate, 70.0f, 1000.0f, 0.08f);
-        const auto sensitive = detector.estimate(
+            kSampleRate, 70.0f, 1000.0f,
+            tunex::yinThresholdForDetectionPercent(pickyPercent));
+        const auto blind = detector.estimate(
             noisyVoice.data(), static_cast<int>(noisyVoice.size()),
-            kSampleRate, 70.0f, 1000.0f, 0.25f);
-        const bool ok = !conservative.voiced && sensitive.voiced &&
-                        near(sensitive.frequencyHz, 220.0f, 20.0f);
-        std::printf("%s Detection threshold distinguishes noisy voiced input: %.2f Hz / %.2f Hz\\n",
-                    ok ? "PASS" : "FAIL",
-                    conservative.frequencyHz, sensitive.frequencyHz);
+            kSampleRate, 70.0f, 1000.0f,
+            tunex::yinThresholdForDetectionPercent(blindPercent));
+        const bool ok = !picky.voiced && blind.voiced &&
+                        near(blind.frequencyHz, 220.0f, 20.0f) &&
+                        tunex::minPitchConfidenceForDetectionPercent(pickyPercent) >
+                        tunex::minPitchConfidenceForDetectionPercent(blindPercent);
+        std::printf("%s Picky rejects noisy voice; Blind accepts pitch %.2f Hz\\n",
+                    ok ? "PASS" : "FAIL", blind.frequencyHz);
         if (!ok) ++failures;
     }
 

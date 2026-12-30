@@ -48,7 +48,7 @@ The following modules form the current real-time analysis and correction path. T
 - Fixed-capacity scratch arrays; no heap allocation in the estimator.
 - Configurable minimum/maximum frequency and threshold.
 - Frequency estimate, periodicity, confidence, and voiced/unvoiced result.
-- Detection adjusts the YIN periodicity threshold and the minimum confidence for opening correction.
+- Detection profiles set TUNE-X starting points for the YIN periodicity threshold and the minimum confidence for opening correction; the continuous Detection knob fine-tunes both. Synthetic noisy-voice coverage checks a conservative and permissive profile on a difficult periodic signal.
 - Parabolic interpolation around the selected period.
 - Range-aware factor-4/factor-2 low-pass decimation when the requested maximum pitch retains at least eight samples per cycle; otherwise full-rate analysis is used.
 

@@ -1,4 +1,5 @@
 #include "VocalCorrectionAnalysisDriver.h"
+#include "DetectionProfile.h"
 
 #include <algorithm>
 #include <cmath>
@@ -178,7 +179,7 @@ VocalCorrectionAnalysisDriver::processBlock(
         const auto pitch = yin_.estimate(
             analysisWindow_, scheduler_.windowSize(), sampleRate,
             settings.minFrequencyHz, settings.maxFrequencyHz,
-            0.08f + 0.0017f * settings.detectionPercent);
+            yinThresholdForDetectionPercent(settings.detectionPercent));
 
         CorrectionFeatureExtractor::Features before;
         CorrectionFeatureExtractor::Features after;
@@ -191,7 +192,7 @@ VocalCorrectionAnalysisDriver::processBlock(
 
         auto regionSettings = settings.region;
         regionSettings.minPitchConfidence =
-            0.72f - 0.0018f * settings.detectionPercent;
+            minPitchConfidenceForDetectionPercent(settings.detectionPercent);
         const auto frame = pipeline_.process(
             analysisWindow_, scheduler_.windowSize(), sampleRate,
             pitch, timing, before, after,

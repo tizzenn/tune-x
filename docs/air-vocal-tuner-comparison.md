@@ -110,7 +110,7 @@ The selector offers the same five labels shown in AIR's documented interface, bu
 | Picky | 20% |
 | Blind | 85% |
 
-The profile values are deliberately provisional until they can be evaluated against recorded vocals. The percentage is not a direct probability or a universal measure of pitch confidence.
+The profile values are deliberately provisional until they can be evaluated against recorded vocals. Each value drives both the YIN periodicity threshold (0.08–0.25) and the minimum voiced-region confidence (0.72–0.54). Higher values are more permissive in TUNE-X's current detector. The percentage is not a direct probability or a universal measure of pitch confidence. A synthetic noisy-voice regression now checks that Picky rejects a difficult noisy periodic signal while Blind accepts its 220 Hz fundamental; this is a narrow detector check, not a speech-quality or profile-equivalence test.
 
 ## Current Speed response curves
 
