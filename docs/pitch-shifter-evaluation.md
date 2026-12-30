@@ -1,6 +1,6 @@
 # Pitch-shifter evaluation: TD-PSOLA candidate
 
-**Status:** experimental offline prototype exists; not approved for production and not connected to the MPC audio callback.
+**Status:** experimental streaming PSOLA path is connected to the plugin callback and is under deterministic testing. It is not production-approved; real-voice listening and MPC Live II hardware validation remain mandatory.
 
 ## Decision
 
@@ -67,7 +67,7 @@ Keep the prototype independent of the MPC SDK and audio callback until it passes
 - No unbounded loops or data-dependent work without a strict upper bound.
 - Handle invalid, missing and out-of-range pitch estimates safely.
 - Do not silently clamp a bad pitch-mark sequence into audible output; fall back to dry audio.
-- Keep pitch-shifting state separate from the current pitch-correction control engine, which only produces a cents correction signal.
+- Keep pitch analysis/control, PSOLA rendering and latency-aligned mixing in separate bounded modules; the real-time engine coordinates them in the plugin callback.
 
 ## Test plan and acceptance gates
 
@@ -98,7 +98,7 @@ Listen for buzz, clicks, phasiness, doubled pulses, consonant smearing, pumping 
 
 ### Hardware gate
 
-Do not connect the prototype to the production callback or claim MPC compatibility until:
+Do not claim production readiness or verified MPC Live II compatibility until:
 - native tests pass;
 - ARM32 build and SDK validation pass;
 - worst-case processing time is measured at supported block sizes;
@@ -120,14 +120,23 @@ The ARM32 budget is the deciding constraint. Native desktop timing is not eviden
 
 ## Current implementation status
 
-The following experimental pieces now exist independently of the MPC callback:
+The following path is now connected to the plugin's real-time processing callback:
 
-- Offline TD-PSOLA-style renderer driven by supplied pitch marks.
-- Source-cycle landmark generator using a supplied F0 prior, plus a timed wrapper that converts overlapping analysis-window marks to absolute sample positions.
-- Streaming synthesis-landmark scheduler with phase continuity across blocks.
-- Fixed absolute-index source-audio history with linear interpolation.
-- Windowed PSOLA grain extraction with explicit right-lookahead checks.
-- Fixed-capacity overlap-add accumulation and normalization with a sequential output commitment boundary.
-- A pending-grain FIFO and a block-level coordinator that joins scheduling, source history, lookahead, grain generation and overlap-add.
+- Stereo-linked pitch and correction-region analysis; each output channel has its own PSOLA render history.
+- Streaming pitch-mark scheduling, fixed source history, windowed grain generation, bounded pending-grain scheduling and normalized overlap-add.
+- A fixed 2048-sample latency shared by dry and corrected paths. Tests cover impulse alignment at multiple block sizes and sample rates, plus mono and in-place buffer routing.
+- Invalid analysis has a delayed-dry recovery path; unvoiced/low-confidence regions use the dry contribution rather than forcing PSOLA.
+- At pitch ratios within 0.5 cents of unity, the wet contribution is suppressed so an already-in-tune waveform is not needlessly rewritten.
 
-A synthetic streaming integration test now exercises a 200 Hz source at 8 kHz and verifies approximately doubled output cycle rate at a 2x pitch ratio. This is a useful functional check, not a quality or hardware result. The renderer is still not a production pitch shifter: robust voiced/unvoiced transitions, transient strategy, pitch-glide continuity, octave-error recovery, dry/wet latency integration, long-run stress testing, ARM32 profiling and callback integration remain outstanding. The offline 2x-upshift path also has a known failing synthetic test. None of these components is connected to the MPC audio callback; the plugin remains a transparent pass-through.
+The CI suite currently exercises synthetic 210 Hz to 220 Hz correction, stereo-linked decisions, polarity-inverted stereo, vibrato stability, continuous note glides, latency alignment and unity-ratio transparency. These are deterministic engineering checks, not proof of natural-sounding vocal quality.
+
+A new active-correction timbre check measures the second- and third-harmonic balance after shifting a harmonic-rich 210 Hz source toward 220 Hz. Its thresholds are intentionally broad enough to catch severe spectral-envelope damage without pretending to define subjective vocal quality. CI must establish whether the current renderer passes; do not weaken thresholds just to obtain a green build.
+
+## Known gaps and release gates
+
+- Formant preservation under real pitch movement is not yet demonstrated. The current grain extraction uses bandlimited interpolation and a pitch-synchronous window; this alone does not guarantee formant stability.
+- Real speech has not yet been validated. Consonants, breaths, plosives, creaky voice, octave errors, overlapping voices and rapid transitions still need recorded-vocal tests.
+- The 0.5-cent unity bypass is a transparent-signal safeguard, not a substitute for a high-quality shifter.
+- Worst-case CPU time, memory use over long sessions and ARM32 headroom still need measurement on representative hardware.
+- The official MPC SDK build and host simulator are useful integration checks, but they do not replace testing on an actual MPC Live II.
+- The plugin must not be described as production-ready until native DSP tests, SDK/ARM32 builds, host simulation, real-vocal listening and hardware validation all pass.
