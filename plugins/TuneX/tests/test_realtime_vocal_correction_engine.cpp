@@ -138,6 +138,58 @@ int main()
 
 
 
+    // Some dual-mono recordings arrive polarity-inverted. Analysis must
+    // fall back to the stronger channel instead of losing the centred voice.
+    tunex::RealtimeVocalCorrectionEngine polarityEngine;
+    const bool polarityPrepared = polarityEngine.prepare(kRate, blockSize);
+    check(polarityPrepared, "prepares an engine for polarity-inverted stereo input");
+    if (polarityPrepared)
+    {
+        constexpr int polaritySamples = 12288;
+        std::vector<float> polarityLeft(polaritySamples, 0.0f);
+        std::vector<float> polarityRight(polaritySamples, 0.0f);
+        bool polarityProcessed = true;
+        for (int first = 0; first < polaritySamples; first += blockSize)
+        {
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const float phase = 2.0f * kPi * kInputHz *
+                    static_cast<float>(first + i) / kRate;
+                const float sample = 0.65f * std::sin(phase) +
+                    0.2f * std::sin(2.0f * phase) +
+                    0.1f * std::sin(3.0f * phase);
+                inputLeft[i] = sample;
+                inputRight[i] = -sample;
+            }
+            if (!polarityEngine.process(inputLeft, inputRight, blockSize,
+                                        analysis, mix,
+                                        blockOutLeft, blockOutRight))
+            {
+                polarityProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+            {
+                polarityLeft[static_cast<std::size_t>(first + i)] = blockOutLeft[i];
+                polarityRight[static_cast<std::size_t>(first + i)] = blockOutRight[i];
+            }
+        }
+        check(polarityProcessed, "processes polarity-inverted stereo without losing analysis");
+        if (polarityProcessed)
+        {
+            const float polarityPitch = estimatePeak(
+                polarityLeft.data() + 8192, 3072, kRate, 195.0f, 235.0f);
+            check(polarityPitch > 216.0f && polarityPitch < 224.0f,
+                  "retains pitch correction with opposite channel polarity");
+            bool opposite = true;
+            for (int i = 0; i < polaritySamples; ++i)
+                opposite = opposite &&
+                    std::fabs(polarityLeft[static_cast<std::size_t>(i)] +
+                              polarityRight[static_cast<std::size_t>(i)]) < 1.0e-4f;
+            check(opposite, "keeps the original L/R polarity relationship");
+        }
+    }
+
     // A voiced harmonic signal with natural vibrato should remain centred
     // on the selected scale tone instead of reproducing the input wobble.
     tunex::RealtimeVocalCorrectionEngine vibratoEngine;
