@@ -12,7 +12,7 @@
         { "param": "Key", "widget": "knob", "overlay": "menu" },
         { "param": "Scale", "widget": "knob", "overlay": "menu" },
         { "param": "Mode", "widget": "switch" },
-        { "param": "Detection Profile", "widget": "knob", "overlay": "menu" },
+        "empty",
         { "param": "Output", "widget": "fader" },
         { "param": "Preset", "widget": "knob", "overlay": "menu" },
         { "param": "Bypass", "widget": "switch" },
@@ -24,12 +24,12 @@
       "controls": [
         { "param": "Transition", "widget": "knob" },
         { "param": "Vibrato", "widget": "knob" },
+        { "param": "Detection Profile", "widget": "knob", "overlay": "menu" },
         { "param": "Detection", "widget": "knob" },
         { "param": "Tracking", "widget": "knob" },
         { "param": "Vocal Range", "widget": "knob", "overlay": "menu" },
         { "param": "Reference", "widget": "knob" },
-        { "param": "Fine Tune", "widget": "knob", "polarity": "bipolar" },
-        "empty"
+        { "param": "Fine Tune", "widget": "knob", "polarity": "bipolar" }
       ]
     }
   ]
