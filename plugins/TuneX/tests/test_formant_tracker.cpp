@@ -246,7 +246,7 @@ int main()
         for (int i = 0; i < noiseAnalysis.formantCount; ++i)
             std::printf(" %.1fHz/%.3f", noiseAnalysis.formants[i].frequencyHz,
                         noiseAnalysis.formants[i].confidence);
-        std::printf("\\n");
+        std::printf("\n");
         check(noiseTracks.formantCount <= 1,
               "does not turn broadband noise into multiple tracks across sample rates");
     }
