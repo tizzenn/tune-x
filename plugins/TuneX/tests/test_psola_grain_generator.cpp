@@ -45,13 +45,19 @@ int main()
                     205.0f) < 1.0e-4f,
           "grain preserves the original waveform samples instead of resampling them");
 
+    result = generator.generate(history, 200, 40.0f, 4.0f,
+                                weighted, weights, 257);
+    check(result.valid && result.sampleCount == 41 &&
+          result.halfWidth == 20,
+          "retains one complete source cycle even at the maximum upward ratio");
+
     result = generator.generate(history, 200, 40.0f, 0.5f,
                                 weighted, weights, 257);
     check(result.valid && result.sampleCount == 161 &&
           result.halfWidth == 80,
           "creates a lower-pitch grain with a wider synthesis window");
 
-    result = generator.generate(history, 20, 40.0f, 2.0f,
+    result = generator.generate(history, 19, 40.0f, 2.0f,
                                 weighted, weights, 257);
     check(!result.valid,
           "rejects a grain whose left source history is unavailable");
