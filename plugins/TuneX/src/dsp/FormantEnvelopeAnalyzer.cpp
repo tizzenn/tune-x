@@ -27,11 +27,9 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
         !std::isfinite(sampleRate) || sampleRate < 8000.0f ||
         sampleRate > 48000.0f || !std::isfinite(voicedConfidence) ||
         voicedConfidence < 0.0f || voicedConfidence > 1.0f ||
-        voicedConfidence < 0.35f || lpcOrderOverride < 0 ||
-        lpcOrderOverride == 1 || lpcOrderOverride == 2 ||
-        lpcOrderOverride == 3 || lpcOrderOverride == 4 ||
-        lpcOrderOverride == 5 || lpcOrderOverride == 6 ||
-        lpcOrderOverride == 7 || lpcOrderOverride > LpcOrder)
+        voicedConfidence < 0.35f ||
+        (lpcOrderOverride != 0 &&
+         (lpcOrderOverride < 8 || lpcOrderOverride > LpcOrder)))
         return result;
 
     double inputEnergy = 0.0;
