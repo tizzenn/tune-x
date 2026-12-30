@@ -107,6 +107,8 @@ int main()
     check(!invalidConfidence.voiced,
           "non-finite detector confidence is rejected safely");
 
+    tracker.reset();
+    tracker.process(220.0f, 0.98f, true, 5.0f);
     auto gap = tracker.process(0.0f, 0.0f, false, 20.0f);
     check(gap.voiced, "short unvoiced gap bridged");
 
