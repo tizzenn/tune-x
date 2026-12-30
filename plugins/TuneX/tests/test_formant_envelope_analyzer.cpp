@@ -161,8 +161,18 @@ int main()
         std::snprintf(label, sizeof(label),
                       "finds broad resonances with periodic %.0f Hz excitation",
                       fundamental);
-        check(detected.valid && detected.rms > 0.0001f &&
-              first && second && third, label);
+        const bool passed = detected.valid && detected.rms > 0.0001f &&
+                            first && second && third;
+        if (!passed)
+        {
+            std::printf("DEBUG f0=%.0f rms=%.6f count=%d candidates:",
+                        fundamental, detected.rms, detected.formantCount);
+            for (int i = 0; i < detected.formantCount; ++i)
+                std::printf(" %.1fHz/%.2f", detected.formants[i].frequencyHz,
+                            detected.formants[i].confidence);
+            std::printf("\\n");
+        }
+        check(passed, label);
     }
 
     const float sampleRates[] = {
