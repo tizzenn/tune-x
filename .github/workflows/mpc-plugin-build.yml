@@ -458,6 +458,16 @@ jobs:
         working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
         run: |
           python3 -m pip install Pillow
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          params_path = Path("${{ github.workspace }}/plugins/TuneX/build/params.json")
+          params = json.loads(params_path.read_text())["params"]
+          names = [item["name"] for item in params]
+          long_names = [name for name in names if len(name) > 12]
+          assert not long_names, f"MPC parameter labels exceed 12 characters: {long_names}"
+          PY
           mkdir -p "$RUNNER_TEMP/tune-x-ui-preview"
           python tools/preview_ui.py "$GITHUB_WORKSPACE/plugins/TuneX" --out "$RUNNER_TEMP/tune-x-ui-preview" 2>&1 | tee "$RUNNER_TEMP/tune-x-ui-preview.log"
           grep -Fq '0 problems' "$RUNNER_TEMP/tune-x-ui-preview.log"
