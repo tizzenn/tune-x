@@ -218,7 +218,7 @@ bool StreamingPsolaRenderer::renderReadyGrains(
             static_cast<double>(event.sourcePeriodSamples) /
             static_cast<double>(event.pitchRatio);
         const auto requiredHalfWidth = static_cast<std::uint64_t>(std::ceil(
-            std::max(static_cast<double>(event.sourcePeriodSamples),
+            std::max(0.5 * static_cast<double>(event.sourcePeriodSamples),
                      synthesisPeriod)));
         // At stream startup (or immediately after a discontinuity), a
         // nearest source epoch may not yet have enough left-hand history.
@@ -271,7 +271,7 @@ bool StreamingPsolaRenderer::safeOutputEndExclusive(
             static_cast<double>(event.sourcePeriodSamples) /
             static_cast<double>(event.pitchRatio);
         const double halfWidth = std::ceil(std::max(
-            static_cast<double>(event.sourcePeriodSamples),
+            0.5 * static_cast<double>(event.sourcePeriodSamples),
             synthesisPeriod));
         if (halfWidth > static_cast<double>(event.synthesisSample))
             return false;
