@@ -40,6 +40,28 @@ float estimatePeak(const float* samples, int count, float sampleRate,
     }
     return bestHz;
 }
+
+float estimateAmplitude(const float* samples, int count, float sampleRate,
+                        float frequency)
+{
+    double real = 0.0;
+    double imaginary = 0.0;
+    double windowSum = 0.0;
+    for (int i = 0; i < count; ++i)
+    {
+        const double window = 0.5 - 0.5 *
+            std::cos(2.0 * static_cast<double>(kPi) * i /
+                     static_cast<double>(count - 1));
+        const double phase = 2.0 * static_cast<double>(kPi) * frequency * i /
+                             static_cast<double>(sampleRate);
+        const double value = static_cast<double>(samples[i]) * window;
+        real += value * std::cos(phase);
+        imaginary -= value * std::sin(phase);
+        windowSum += window;
+    }
+    return static_cast<float>(2.0 * std::hypot(real, imaginary) /
+                              std::max(1.0, windowSum));
+}
 }
 
 int main()
@@ -128,6 +150,26 @@ int main()
                 corrected, kInputHz);
     check(corrected > 216.0f && corrected < 224.0f,
           "connects live analysis and streaming PSOLA to correct 210 Hz toward A");
+
+    // Pitch correction must retain the harmonic balance of a voiced source,
+    // not merely move the fundamental to the selected note.
+    const float correctedFundamental = estimateAmplitude(
+        outputLeft.data() + 8192, 4096, kRate, 220.0f);
+    const float correctedSecond = estimateAmplitude(
+        outputLeft.data() + 8192, 4096, kRate, 440.0f);
+    const float correctedThird = estimateAmplitude(
+        outputLeft.data() + 8192, 4096, kRate, 660.0f);
+    const float secondHarmonicRatio = correctedSecond /
+        std::max(1.0e-6f, correctedFundamental);
+    const float thirdHarmonicRatio = correctedThird /
+        std::max(1.0e-6f, correctedFundamental);
+    std::printf("corrected harmonic ratios: %.3f / %.3f (source %.3f / %.3f)\\n",
+                secondHarmonicRatio, thirdHarmonicRatio,
+                0.2f / 0.65f, 0.1f / 0.65f);
+    check(secondHarmonicRatio > 0.15f && secondHarmonicRatio < 0.47f,
+          "preserves the second-harmonic balance during pitch correction");
+    check(thirdHarmonicRatio > 0.07f && thirdHarmonicRatio < 0.24f,
+          "preserves the third-harmonic balance during pitch correction");
 
     bool stereoLinked = true;
     for (int i = 0; i < totalSamples; ++i)
