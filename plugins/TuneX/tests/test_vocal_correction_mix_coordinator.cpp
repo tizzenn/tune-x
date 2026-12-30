@@ -113,6 +113,10 @@ int main()
     const bool positiveOutsideIsWet = complete && wetScratch[0] > 0.99f;
     complete = coordinator.process(outsideTimeline, 200, dry, corrected,
                                    output, 1, 48000.0f, settings);
+    std::printf("unity guard outside wet: positive=%f negative=%f cents=%f/%f\\n",
+                positiveOutsideIsWet ? 1.0f : 0.0f, wetScratch[0],
+                1200.0f * std::log2(outsideRatios[0]),
+                1200.0f * std::log2(outsideRatios[1]));
     check(positiveOutsideIsWet && complete && wetScratch[0] > 0.99f,
           "allows positive and negative PSOLA corrections beyond half a cent");
 
