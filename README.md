@@ -84,6 +84,8 @@ Synthetic tests cover:
 - Correction smoothing, elapsed-time response across different block durations, Strength, Speed and mode response ordering.
 - Timed absolute pitch-mark analysis plus streaming PSOLA scheduling, source history, grain extraction/lookahead, pending-event queue, overlap-add normalization and a block-level renderer coordinator.
 - Vibrato detection at multiple analysis frame durations, with rejection of subharmonic aliases, out-of-band modulation, glides and aperiodic noise; controller-level preservation is checked independently of Humanize.
+- Experimental formant-envelope analysis/tracking on synthetic resonances, DC-offset and gain-invariance checks, harmonic-phase sweeps and white/colored-noise negative controls; these do not replace recorded-speech validation.
+- Delayed-dry/bypass transitions, including a monotonic wet-to-dry bypass fade with the same per-sample envelope path used by the real-time mix stage.
 
 The gating workflow runs the DSP unit tests, the synthetic analysis-to-audio correction test, the stereo-linked real-time engine test, the official SDK native/ARM32/ARM64 builds and the desktop MPC host-simulator check. The host simulator verifies plugin loading, processing, state, parameter changes, in-place operation, silence handling and desktop callback timing; its CPU measurement is not representative of the MPC Live II. The older offline PSOLA prototype tests remain in the repository but are excluded from gating CI because they still have known pitch-accuracy failures. The new real-time wrapper shares pitch/region analysis across stereo channels, renders each channel independently, and declares 2048 samples of latency. Synthetic tests are not real-vocal or hardware validation.
 
@@ -102,7 +104,7 @@ The gating workflow runs the DSP unit tests, the synthetic analysis-to-audio cor
 - MPC Plugin Builder SDK.
 - MPC Live II running MPC OS 3.10.1 or newer, with Enable Enhancements and External Plugin Support enabled.
 
-See [docs/architecture.md](docs/architecture.md), [docs/pitch-shifter-evaluation.md](docs/pitch-shifter-evaluation.md), [docs/air-vocal-tuner-comparison.md](docs/air-vocal-tuner-comparison.md) and [docs/build-and-test.md](docs/build-and-test.md).
+See [docs/architecture.md](docs/architecture.md), [docs/pitch-shifter-evaluation.md](docs/pitch-shifter-evaluation.md), [docs/air-vocal-tuner-comparison.md](docs/air-vocal-tuner-comparison.md), [docs/real-vocal-validation-protocol.md](docs/real-vocal-validation-protocol.md) and [docs/build-and-test.md](docs/build-and-test.md).
 
 ## Current status
 
