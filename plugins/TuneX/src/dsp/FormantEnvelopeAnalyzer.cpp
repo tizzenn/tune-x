@@ -17,7 +17,7 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(const float* sa
  const float binHz=(rate*0.5f)/(SpectrumBins-1);
  for(int bin=0;bin<SpectrumBins;++bin){float hz=binHz*bin,omega=2*Pi*hz/rate;double re=1,im=0;for(int k=1;k<=LpcOrder;++k){re+=double(a[k])*std::cos(omega*k);im-=double(a[k])*std::sin(omega*k);}out.envelopeDb[bin]=float(-10*std::log10(std::max(re*re+im*im,1e-12)));}
  for(int bin=2;bin<SpectrumBins-2;++bin){float hz=binHz*bin;if(hz<180||hz>4500)continue;float prominence=out.envelopeDb[bin]-0.5f*(out.envelopeDb[bin-2]+out.envelopeDb[bin+2]);if(prominence<0.5f||out.envelopeDb[bin]<out.envelopeDb[bin-1]||out.envelopeDb[bin]<=out.envelopeDb[bin+1])continue;
- int left=bin,right=bin;float threshold=out.envelopeDb[bin]-std::max(0.5f,prominence*0.5f);const int maxHalfWidth=std::max(1,static_cast<int>(std::ceil(1200.0f/binHz)));while(left>1&&bin-left<maxHalfWidth&&out.envelopeDb[left-1]>=threshold)--left;while(right<SpectrumBins-2&&right-bin<maxHalfWidth&&out.envelopeDb[right+1]>=threshold)++right;float bandwidth=(right-left)*binHz;if(bandwidth<40||bandwidth>1200)continue;
+ const float curvature=out.envelopeDb[bin-1]-2.0f*out.envelopeDb[bin]+out.envelopeDb[bin+1];if(curvature>=-1.0e-5f)continue;const float halfWidthBins=std::sqrt(std::max(1.0f,prominence/std::max(1.0e-5f,-curvature)));const float bandwidth=2.0f*halfWidthBins*binHz;if(bandwidth<40||bandwidth>1200)continue;
  float refined=float(bin),y0=out.envelopeDb[bin-1],y1=out.envelopeDb[bin],y2=out.envelopeDb[bin+1],den=y0-2*y1+y2;if(std::fabs(den)>1e-6f)refined+=0.5f*(y0-y2)/den;
  float confidence=std::max(0.0f,std::min(1.0f,(prominence-0.5f)/6))*voiced;
  if(out.formantCount<MaxFormants)out.formants[out.formantCount++]={refined*binHz,bandwidth,prominence,confidence};
