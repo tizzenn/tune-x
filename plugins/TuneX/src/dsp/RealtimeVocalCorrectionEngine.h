@@ -76,6 +76,15 @@ private:
     std::vector<float> monoScratch_;
     std::vector<float> inputLeftScratch_;
     std::vector<float> inputRightScratch_;
+    // Independent continuously-running dry delays provide a latency-safe
+    // emergency path if either channel pipeline rejects a block before its
+    // own delay line has advanced.
+    DryDelayLine emergencyDryLeftDelay_;
+    DryDelayLine emergencyDryRightDelay_;
+    std::vector<float> emergencyDryLeftStorage_;
+    std::vector<float> emergencyDryRightStorage_;
+    std::vector<float> emergencyDryLeftScratch_;
+    std::vector<float> emergencyDryRightScratch_;
     Channel left_;
     Channel right_;
 };
