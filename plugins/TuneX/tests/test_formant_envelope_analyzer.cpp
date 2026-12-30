@@ -1,4 +1,5 @@
 #include "../src/dsp/FormantEnvelopeAnalyzer.h"
+#include <limits>
 #include "../src/dsp/FormantTracker.h"
 
 #include <cmath>
@@ -521,6 +522,22 @@ int main()
     const auto nonFinite = analyzer.process(invalid.data(), static_cast<int>(invalid.size()),
                                             kDefaultRate, 0.9f, 11000);
     check(!nonFinite.valid, "rejects non-finite input samples");
+
+    std::vector<float> extremeFinite(1024, 0.0f);
+    for (std::size_t i = 0; i < extremeFinite.size(); ++i)
+        extremeFinite[i] = (i & 1u) == 0u
+            ? std::numeric_limits<float>::max()
+            : -std::numeric_limits<float>::max();
+    const auto extreme = analyzer.process(
+        extremeFinite.data(), static_cast<int>(extremeFinite.size()),
+        kDefaultRate, 0.9f, 11500);
+    bool extremeFiniteMetadata = std::isfinite(extreme.rms) &&
+                                 std::isfinite(extreme.confidence);
+    for (const float value : extreme.envelopeDb)
+        extremeFiniteMetadata = extremeFiniteMetadata && std::isfinite(value);
+    check(!extreme.valid && extreme.formantCount == 0 &&
+          extremeFiniteMetadata,
+          "rejects finite extreme-amplitude frames without emitting non-finite metadata");
 
     const auto shortFrame = analyzer.process(vowel.data(), 128, kDefaultRate, 0.9f, 12000);
     check(!shortFrame.valid, "rejects frames shorter than the analysis minimum");
