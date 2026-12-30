@@ -54,7 +54,7 @@ The following modules form the current real-time analysis and correction path. T
 
 ### Note tracker
 - Smooths small pitch movements in log-frequency space; the Tracking control adjusts the response time.
-- Tracking adjusts smoothing and requires two to four agreeing frames before accepting a large pitch jump.
+- Tracking adjusts pitch smoothing and large-note transition confirmation (at least two agreeing frames plus 10–30 ms elapsed time), keeping response substantially consistent across host frame sizes.
 - Rejects isolated octave jumps and bridges short unvoiced gaps.
 - Releases stale pitch state after a bounded unvoiced interval.
 
