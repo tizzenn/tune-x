@@ -18,12 +18,15 @@ void NoteTracker::reset()
 NoteTracker::Result NoteTracker::process(float frequencyHz,
                                          float confidence,
                                          bool voiced,
-                                         float frameDurationMs)
+                                         float frameDurationMs,
+                                         float trackingPercent)
 {
     Result result;
 
     frameDurationMs = std::max(0.0f, std::min(frameDurationMs, 100.0f));
     confidence = std::max(0.0f, std::min(confidence, 1.0f));
+    trackingPercent = std::isfinite(trackingPercent)
+        ? std::max(0.0f, std::min(trackingPercent, 100.0f)) : 50.0f;
 
     const bool valid = voiced &&
                        std::isfinite(frequencyHz) &&
@@ -73,7 +76,10 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
     // or octave error and require three agreeing analysis frames.
     if (std::fabs(centsFromCurrent) <= 120.0f)
     {
-        const float alpha = 1.0f - std::exp(-frameDurationMs / 12.0f);
+        const float trackingTimeMs = 6.0f +
+            0.18f * trackingPercent;
+        const float alpha = 1.0f -
+            std::exp(-frameDurationMs / trackingTimeMs);
         const float currentLog = std::log(currentHz_);
         const float targetLog = std::log(frequencyHz);
         currentHz_ = std::exp(currentLog + alpha * (targetLog - currentLog));
@@ -103,7 +109,9 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
             candidateFrames_ = 1;
         }
 
-        if (candidateFrames_ >= 3)
+        const int requiredFrames = 2 + static_cast<int>(
+            std::lround(2.0f * trackingPercent / 100.0f));
+        if (candidateFrames_ >= requiredFrames)
         {
             currentHz_ = candidateHz_;
             confidence_ = confidence;
