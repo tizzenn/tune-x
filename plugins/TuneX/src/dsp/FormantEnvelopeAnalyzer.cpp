@@ -1,0 +1,28 @@
+#include "FormantEnvelopeAnalyzer.h"
+#include <algorithm>
+#include <cmath>
+namespace tunex {
+namespace { constexpr float Pi=3.14159265358979323846f, Pre=0.97f, MinRms=1.0e-4f; }
+FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(const float* samples,int n,float rate,float voiced,std::uint64_t center) const noexcept {
+ Result out; out.centerSample=center;
+ if(!samples||n<256||n>MaxFrameSize||!std::isfinite(rate)||rate<8000||rate>96000||!std::isfinite(voiced)||voiced<0||voiced>1||voiced<0.35f) return out;
+ float frame[MaxFrameSize]{},r[LpcOrder+1]{},a[LpcOrder+1]{},prev[LpcOrder+1]{};
+ double energy=0; float prior=samples[0];
+ for(int i=0;i<n;++i){float x=samples[i];if(!std::isfinite(x))return out;float emph=x-Pre*prior;prior=x;float w=0.54f-0.46f*std::cos(2*Pi*i/(n-1));frame[i]=emph*w;energy+=double(x)*x;}
+ out.rms=std::sqrt(energy/n);if(!std::isfinite(out.rms)||out.rms<MinRms)return out;
+ for(int lag=0;lag<=LpcOrder;++lag){double sum=0;for(int i=lag;i<n;++i)sum+=double(frame[i])*frame[i-lag];r[lag]=float(sum);}
+ if(!std::isfinite(r[0])||r[0]<=1e-12f)return out;
+ float error=r[0];
+ for(int order=1;order<=LpcOrder;++order){double residual=r[order];for(int j=1;j<order;++j)residual+=double(a[j])*r[order-j];float k=float(-residual/error);if(!std::isfinite(k)||std::fabs(k)>=0.995f)return out;for(int j=1;j<order;++j)prev[j]=a[j];a[order]=k;for(int j=1;j<order;++j)a[j]=prev[j]+k*prev[order-j];error*=1-k*k;if(!std::isfinite(error)||error<=1e-12f)return out;}
+ const float binHz=(rate*0.5f)/(SpectrumBins-1);
+ for(int bin=0;bin<SpectrumBins;++bin){float hz=binHz*bin,omega=2*Pi*hz/rate;double re=1,im=0;for(int k=1;k<=LpcOrder;++k){re+=double(a[k])*std::cos(omega*k);im-=double(a[k])*std::sin(omega*k);}out.envelopeDb[bin]=float(-10*std::log10(std::max(re*re+im*im,1e-12)));}
+ for(int bin=2;bin<SpectrumBins-2;++bin){float hz=binHz*bin;if(hz<180||hz>4500)continue;float prominence=out.envelopeDb[bin]-0.5f*(out.envelopeDb[bin-2]+out.envelopeDb[bin+2]);if(prominence<2||out.envelopeDb[bin]<out.envelopeDb[bin-1]||out.envelopeDb[bin]<=out.envelopeDb[bin+1])continue;
+ int left=bin,right=bin;float threshold=out.envelopeDb[bin]-3;while(left>1&&out.envelopeDb[left-1]>=threshold)--left;while(right<SpectrumBins-2&&out.envelopeDb[right+1]>=threshold)++right;float bandwidth=(right-left)*binHz;if(bandwidth<40||bandwidth>1200)continue;
+ float refined=float(bin),y0=out.envelopeDb[bin-1],y1=out.envelopeDb[bin],y2=out.envelopeDb[bin+1],den=y0-2*y1+y2;if(std::fabs(den)>1e-6f)refined+=0.5f*(y0-y2)/den;
+ float confidence=std::max(0.0f,std::min(1.0f,(prominence-2)/12))*voiced;
+ if(out.formantCount<MaxFormants)out.formants[out.formantCount++]={refined*binHz,bandwidth,prominence,confidence};
+ else {int weakest=0;for(int i=1;i<MaxFormants;++i)if(out.formants[i].prominenceDb<out.formants[weakest].prominenceDb)weakest=i;if(prominence>out.formants[weakest].prominenceDb)out.formants[weakest]={refined*binHz,bandwidth,prominence,confidence};}}
+ for(int i=0;i<out.formantCount;++i)for(int j=i+1;j<out.formantCount;++j)if(out.formants[j].frequencyHz<out.formants[i].frequencyHz)std::swap(out.formants[i],out.formants[j]);
+ out.confidence=out.formantCount?std::min(1.0f,voiced*out.formantCount/3.0f):0;out.valid=out.formantCount>0;return out;
+}
+}
