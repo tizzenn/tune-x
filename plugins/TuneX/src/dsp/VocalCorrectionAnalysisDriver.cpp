@@ -196,7 +196,7 @@ VocalCorrectionAnalysisDriver::processBlock(
             analysisWindow_, scheduler_.windowSize(), sampleRate,
             pitch, timing, before, after,
             1000.0f * static_cast<float>(scheduler_.hopSize()) / sampleRate,
-            regionSettings, pitchSettings,
+            regionSettings, settings.pitch,
             markScratch_, MaxOutputMarks);
 
         ++output.analysisFrames;
