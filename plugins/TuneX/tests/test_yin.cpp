@@ -117,20 +117,42 @@ int main()
                 noise;
         }
         const float pickyPercent = tunex::detectionPercentForProfile(3);
+        const float selectivePercent = tunex::detectionPercentForProfile(2);
+        const float defaultPercent = tunex::detectionPercentForProfile(1);
+        const float unworriedPercent = tunex::detectionPercentForProfile(0);
         const float blindPercent = tunex::detectionPercentForProfile(4);
         const auto picky = detector.estimate(
             noisyVoice.data(), static_cast<int>(noisyVoice.size()),
             kSampleRate, 70.0f, 1000.0f,
             tunex::yinThresholdForDetectionPercent(pickyPercent));
+        const auto selective = detector.estimate(
+            noisyVoice.data(), static_cast<int>(noisyVoice.size()),
+            kSampleRate, 70.0f, 1000.0f,
+            tunex::yinThresholdForDetectionPercent(selectivePercent));
+        const auto defaultProfile = detector.estimate(
+            noisyVoice.data(), static_cast<int>(noisyVoice.size()),
+            kSampleRate, 70.0f, 1000.0f,
+            tunex::yinThresholdForDetectionPercent(defaultPercent));
+        const auto unworried = detector.estimate(
+            noisyVoice.data(), static_cast<int>(noisyVoice.size()),
+            kSampleRate, 70.0f, 1000.0f,
+            tunex::yinThresholdForDetectionPercent(unworriedPercent));
         const auto blind = detector.estimate(
             noisyVoice.data(), static_cast<int>(noisyVoice.size()),
             kSampleRate, 70.0f, 1000.0f,
             tunex::yinThresholdForDetectionPercent(blindPercent));
-        const bool ok = !picky.voiced && blind.voiced &&
-                        near(blind.frequencyHz, 220.0f, 20.0f) &&
+        const bool ok = !picky.voiced && selective.voiced &&
+                        defaultProfile.voiced && unworried.voiced &&
+                        blind.voiced && near(blind.frequencyHz, 220.0f, 20.0f) &&
                         tunex::minPitchConfidenceForDetectionPercent(pickyPercent) >
+                        tunex::minPitchConfidenceForDetectionPercent(selectivePercent) &&
+                        tunex::minPitchConfidenceForDetectionPercent(selectivePercent) >
+                        tunex::minPitchConfidenceForDetectionPercent(defaultPercent) &&
+                        tunex::minPitchConfidenceForDetectionPercent(defaultPercent) >
+                        tunex::minPitchConfidenceForDetectionPercent(unworriedPercent) &&
+                        tunex::minPitchConfidenceForDetectionPercent(unworriedPercent) >
                         tunex::minPitchConfidenceForDetectionPercent(blindPercent);
-        std::printf("%s Picky rejects noisy voice; Blind accepts pitch %.2f Hz\\n",
+        std::printf("%s Detection profiles: Picky rejects noisy voice; other profiles accept %.2f Hz\\n",
                     ok ? "PASS" : "FAIL", blind.frequencyHz);
         if (!ok) ++failures;
     }
