@@ -110,7 +110,7 @@ int main()
         {
             noiseState = noiseState * 1664525u + 1013904223u;
             const float noise = (static_cast<float>(noiseState >> 8) /
-                                 8388607.5f - 1.0f) * 0.20f;
+                                 8388607.5f - 1.0f) * 0.55f;
             noisyVoice[static_cast<size_t>(i)] =
                 0.4f * std::sin(2.0f * kPi * 220.0f * i / kSampleRate) +
                 noise;
