@@ -178,7 +178,60 @@ int main()
                       outputRight[static_cast<std::size_t>(i)]) < 1.0e-5f;
     check(stereoLinked, "applies one linked pitch decision consistently to L/R");
 
-
+    // Downward correction must retain the same harmonic structure as upward correction.
+    tunex::RealtimeVocalCorrectionEngine downwardEngine;
+    const bool downwardPrepared = downwardEngine.prepare(kRate, blockSize);
+    check(downwardPrepared, "prepares an engine for downward pitch correction");
+    if (downwardPrepared)
+    {
+        std::vector<float> downwardOutput(totalSamples, 0.0f);
+        bool downwardProcessed = true;
+        for (int first = 0; first < totalSamples; first += blockSize)
+        {
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const float phase = 2.0f * kPi * 230.0f *
+                    static_cast<float>(first + i) / kRate;
+                const float sample = 0.65f * std::sin(phase) +
+                    0.2f * std::sin(2.0f * phase) +
+                    0.1f * std::sin(3.0f * phase);
+                inputLeft[i] = sample;
+                inputRight[i] = sample;
+            }
+            if (!downwardEngine.process(inputLeft, inputRight, blockSize,
+                                        analysis, mix,
+                                        blockOutLeft, blockOutRight))
+            {
+                downwardProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                downwardOutput[static_cast<std::size_t>(first + i)] = blockOutLeft[i];
+        }
+        check(downwardProcessed, "processes a downward correction without failure");
+        if (downwardProcessed)
+        {
+            const float downwardPitch = estimatePeak(
+                downwardOutput.data() + 8192, 4096, kRate, 195.0f, 250.0f);
+            const float downwardFundamental = estimateAmplitude(
+                downwardOutput.data() + 8192, 4096, kRate, downwardPitch);
+            const float downwardSecond = estimateAmplitude(
+                downwardOutput.data() + 8192, 4096, kRate, downwardPitch * 2.0f);
+            const float downwardThird = estimateAmplitude(
+                downwardOutput.data() + 8192, 4096, kRate, downwardPitch * 3.0f);
+            const float secondRatio = downwardSecond /
+                std::max(1.0e-6f, downwardFundamental);
+            const float thirdRatio = downwardThird /
+                std::max(1.0e-6f, downwardFundamental);
+            std::printf("downward pitch/harmonics: %.2f Hz, %.3f / %.3f\\n",
+                        downwardPitch, secondRatio, thirdRatio);
+            check(downwardPitch > 216.0f && downwardPitch < 224.0f,
+                  "corrects 230 Hz downward to the selected A note");
+            check(secondRatio > 0.15f && secondRatio < 0.47f &&
+                  thirdRatio > 0.07f && thirdRatio < 0.24f,
+                  "preserves second and third harmonics during downward correction");
+        }
+    }
 
     // An already-in-tune harmonic voice should not be needlessly reshaped.
     // Compare the steady-state wet render with the latency-shifted source.
