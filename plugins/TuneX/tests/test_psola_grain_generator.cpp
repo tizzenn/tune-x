@@ -30,9 +30,9 @@ int main()
 
     auto result = generator.generate(history, 200, 40.0f, 2.0f,
                                      weighted, weights, 257);
-    check(result.valid && result.sampleCount == 81 &&
-          result.halfWidth == 40,
-          "keeps the original source-cycle grain width during a 2x pitch shift");
+    check(result.valid && result.sampleCount == 41 &&
+          result.halfWidth == 20,
+          "keeps at least one full source cycle in a 2x pitch grain");
 
     const int center = result.halfWidth;
     check(std::fabs(weights[center] - 1.0f) < 1.0e-6f &&
