@@ -41,6 +41,9 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic plugins/TuneX/src/dsp/FormantEnvelopeAnalyzer.cpp plugins/TuneX/tests/test_formant_envelope_analyzer.cpp -o "$RUNNER_TEMP/test-formant-envelope-analyzer"
           "$RUNNER_TEMP/test-formant-envelope-analyzer"
 
+          c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic plugins/TuneX/src/dsp/FormantTracker.cpp plugins/TuneX/tests/test_formant_tracker.cpp -o "$RUNNER_TEMP/test-formant-tracker"
+          "$RUNNER_TEMP/test-formant-tracker"
+
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic \
             plugins/TuneX/src/dsp/NoteTracker.cpp \
             plugins/TuneX/tests/test_note_tracker.cpp \
