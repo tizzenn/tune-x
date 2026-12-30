@@ -10,9 +10,9 @@ namespace
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kDefaultRate = 16000.0f;
 
-std::vector<float> makeVowel(float sampleRate = kDefaultRate)
+std::vector<float> makeVowel(float sampleRate = kDefaultRate, int sampleCount = 2048)
 {
-    std::vector<float> output(2048);
+    std::vector<float> output(static_cast<std::size_t>(sampleCount));
     std::uint32_t state = 0x2468ACE1u;
     float y1[3]{};
     float y2[3]{};
@@ -84,7 +84,7 @@ int main()
     const float sampleRates[] = {8000.0f, 44100.0f, 48000.0f, 88200.0f, 96000.0f};
     for (const float sampleRate : sampleRates)
     {
-        const auto multiRateVowel = makeVowel(sampleRate);
+        const int frameSamples = static_cast<int>(std::lround(\n            sampleRate * (2048.0f / 48000.0f)));\n        const auto multiRateVowel = makeVowel(sampleRate, frameSamples);
         const auto detected = analyzer.process(
             multiRateVowel.data(), static_cast<int>(multiRateVowel.size()),
             sampleRate, 0.95f, 16384);
