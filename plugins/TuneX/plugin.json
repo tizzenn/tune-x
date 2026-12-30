@@ -9,6 +9,16 @@
   "numOutputs": 2,
   "category": "Effect",
   "shortName": "TUNE-X",
+  "knobs": [
+    { "parameter": 2, "label": "Strength" },
+    { "parameter": 3, "label": "Speed" },
+    { "parameter": 6, "label": "Mix" }
+  ],
+  "shiftKnobs": [
+    { "parameter": 4, "label": "Humanize" },
+    { "parameter": 7, "label": "Output" },
+    { "parameter": 11, "label": "Transition" }
+  ],
   "file32": "VST/tune-x-arm32.so",
   "file64": "VST/tune-x-arm64.so",
   "description": "Experimental real-time monophonic vocal pitch-correction effect."
