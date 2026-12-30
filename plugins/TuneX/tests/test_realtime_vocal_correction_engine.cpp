@@ -239,6 +239,39 @@ int main()
     testLatencyConfiguration(48000.0f, 512);
     testLatencyConfiguration(44100.0f, 128);
 
+
+    // MPC can expose a mono track with one buffer reused for both channels.
+    tunex::RealtimeVocalCorrectionEngine monoEngine;
+    const bool monoPrepared = monoEngine.prepare(kRate, blockSize);
+    check(monoPrepared, "prepares the engine for mono host routing");
+    if (monoPrepared)
+    {
+        constexpr int monoImpulseAt = 31;
+        std::vector<float> mono(
+            static_cast<std::size_t>(tunex::RealtimeVocalCorrectionEngine::LatencySamples +
+                                     blockSize * 2), 0.0f);
+        mono[monoImpulseAt] = 0.375f;
+        bool monoProcessed = true;
+        for (int first = 0; first < static_cast<int>(mono.size()); first += blockSize)
+        {
+            float* channel = mono.data() + first;
+            if (!monoEngine.process(channel, channel, blockSize, analysis,
+                                    latencyBypass, channel, channel))
+            {
+                monoProcessed = false;
+                break;
+            }
+        }
+        check(monoProcessed, "processes a mono buffer aliased as L/R input and output");
+        const auto peak = std::max_element(
+            mono.begin(), mono.end(),
+            [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        check(static_cast<int>(peak - mono.begin()) ==
+                  monoImpulseAt + tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
+              std::fabs(*peak - 0.375f) < 1.0e-5f,
+              "preserves mono audio and exact latency under full buffer aliasing");
+    }
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
