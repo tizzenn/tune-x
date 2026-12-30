@@ -188,6 +188,71 @@ int main()
               "aligns the actual bypass impulse to exactly 2048 samples");
     }
 
+
+    // Exercise additional supported host rates and callback block sizes.
+    const auto testLatencyConfiguration = [&check](
+        float rate, int block, bool inPlace)
+    {
+        tunex::RealtimeVocalCorrectionEngine candidate;
+        const bool prepared = candidate.prepare(rate, block);
+        check(prepared, "prepares an additional sample-rate/block-size configuration");
+        if (!prepared) return;
+
+        constexpr int impulseSample = 17;
+        const int total = tunex::RealtimeVocalCorrectionEngine::LatencySamples +
+                          block * 3;
+        std::vector<float> left(static_cast<std::size_t>(total), 0.0f);
+        std::vector<float> right(static_cast<std::size_t>(total), 0.0f);
+        if (inPlace)
+        {
+            left[impulseSample] = 0.5f;
+            right[impulseSample] = 0.5f;
+        }
+        bool ok = true;
+        for (int first = 0; first < total; first += block)
+        {
+            if (!inPlace)
+            {
+                for (int i = 0; i < block; ++i)
+                {
+                    const int absolute = first + i;
+                    left[static_cast<std::size_t>(i)] =
+                        absolute == impulseSample ? 0.5f : 0.0f;
+                    right[static_cast<std::size_t>(i)] =
+                        left[static_cast<std::size_t>(i)];
+                }
+            }
+
+            float* outL = inPlace ? left.data() + first : left.data() + first;
+            float* outR = inPlace ? right.data() + first : right.data() + first;
+            const float* inL = inPlace ? outL : left.data() + first;
+            const float* inR = inPlace ? outR : right.data() + first;
+            if (!candidate.process(inL, inR, block, analysis, bypassMix,
+                                   outL, outR))
+            {
+                ok = false;
+                break;
+            }
+        }
+        check(ok, "processes the additional configuration without callback failure");
+        if (!ok) return;
+
+        // For the non-in-place path the test buffers were also used as output
+        // storage; the in-place path explicitly aliases each input/output pair.
+        const auto peak = std::max_element(
+            left.begin(), left.end(),
+            [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        const int peakIndex = static_cast<int>(peak - left.begin());
+        check(peakIndex == impulseSample +
+                  tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
+              std::fabs(*peak - 0.5f) < 1.0e-5f,
+              "preserves exact 2048-sample latency at another callback configuration");
+    };
+
+    testLatencyConfiguration(48000.0f, 64, true);
+    testLatencyConfiguration(48000.0f, 512, true);
+    testLatencyConfiguration(44100.0f, 128, true);
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
