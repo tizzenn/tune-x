@@ -10,13 +10,12 @@ namespace
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kDefaultRate = 16000.0f;
 
-std::vector<float> makeVowel(float sampleRate = kDefaultRate, int sampleCount = 2048)
-{
+std::vector<float> makeVowel(float sampleRate = kDefaultRate, int sampleCount = 2048,\n                             const float* customFrequencies = nullptr)\n{
     std::vector<float> output(static_cast<std::size_t>(sampleCount));
     std::uint32_t state = 0x2468ACE1u;
     float y1[3]{};
     float y2[3]{};
-    const float frequencies[3] = {700.0f, 1300.0f, 2700.0f};
+    const float defaultFrequencies[3] = {700.0f, 1300.0f, 2700.0f};\n    const float* frequencies = customFrequencies != nullptr\n        ? customFrequencies : defaultFrequencies;
     const float baseRadii[3] = {0.94f, 0.94f, 0.92f};
 
     for (int i = 0; i < sampleCount; ++i)
@@ -81,6 +80,25 @@ int main()
     }
     check(nearF1 && nearF2 && nearF3,
           "resonance candidates remain near the three synthetic vocal peaks");
+
+    const float alternateFrequencies[3] = {500.0f, 1700.0f, 3200.0f};
+    const auto alternateVowel = makeVowel(
+        kDefaultRate, 2048, alternateFrequencies);
+    const auto alternateResult = analyzer.process(
+        alternateVowel.data(), static_cast<int>(alternateVowel.size()),
+        kDefaultRate, 0.95f, 12288);
+    bool alternateF1 = false;
+    bool alternateF2 = false;
+    bool alternateF3 = false;
+    for (int i = 0; i < alternateResult.formantCount; ++i)
+    {
+        const float frequency = alternateResult.formants[i].frequencyHz;
+        alternateF1 = alternateF1 || std::fabs(frequency - 500.0f) < 220.0f;
+        alternateF2 = alternateF2 || std::fabs(frequency - 1700.0f) < 350.0f;
+        alternateF3 = alternateF3 || std::fabs(frequency - 3200.0f) < 550.0f;
+    }
+    check(alternateResult.valid && alternateF1 && alternateF2 && alternateF3,
+          "tracks a second synthetic vowel with a different resonance layout");
 
     const float sampleRates[] = {
         8000.0f, 44100.0f, 48000.0f, 88200.0f, 96000.0f
