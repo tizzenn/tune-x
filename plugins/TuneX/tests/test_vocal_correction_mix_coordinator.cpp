@@ -78,6 +78,38 @@ int main()
               std::fabs(output[0] - dry[0]) < 1.0e-5f,
           "routes unity pitch ratio transparently around PSOLA");
 
+    // The transparent unity guard is specified in cents, not raw ratio.
+    std::uint64_t nearSamples[2]{100, 200};
+    float nearRatios[2]{
+        std::exp2(0.49f / 1200.0f),
+        std::exp2(-0.49f / 1200.0f)
+    };
+    float nearWet[2]{1.0f, 1.0f};
+    tunex::PitchRatioTimeline nearTimeline;
+    check(nearTimeline.configure(nearSamples, nearRatios, nearWet, 2) &&
+              nearTimeline.push(100, nearRatios[0], 1.0f) &&
+              nearTimeline.push(200, nearRatios[1], 1.0f),
+          "configures pitch ratios just inside the unity tolerance");
+    settings.bypass = false;
+    complete = coordinator.process(nearTimeline, 120, dry, corrected,
+                                    output, 32, 48000.0f, settings);
+    check(complete && wetScratch[0] == 0.0f,
+          "keeps both sub-half-cent corrections on the transparent dry path");
+
+    float outsideRatios[2]{
+        std::exp2(0.51f / 1200.0f),
+        std::exp2(-0.51f / 1200.0f)
+    };
+    tunex::PitchRatioTimeline outsideTimeline;
+    check(outsideTimeline.configure(nearSamples, outsideRatios, nearWet, 2) &&
+              outsideTimeline.push(100, outsideRatios[0], 1.0f) &&
+              outsideTimeline.push(200, outsideRatios[1], 1.0f),
+          "configures pitch ratios just outside the unity tolerance");
+    complete = coordinator.process(outsideTimeline, 120, dry, corrected,
+                                   output, 32, 48000.0f, settings);
+    check(complete && wetScratch[0] > 0.99f,
+          "allows PSOLA wet processing once correction exceeds half a cent");
+
     settings.bypass = true;
     complete = coordinator.process(timeline, 150, dry, corrected,
                                    output, 64, 48000.0f, settings);
