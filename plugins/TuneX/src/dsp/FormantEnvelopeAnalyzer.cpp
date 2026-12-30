@@ -24,7 +24,7 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
 
     if (samples == nullptr || sampleCount < 256 || sampleCount > MaxFrameSize ||
         !std::isfinite(sampleRate) || sampleRate < 8000.0f ||
-        sampleRate > 96000.0f || !std::isfinite(voicedConfidence) ||
+        sampleRate > 48000.0f || !std::isfinite(voicedConfidence) ||
         voicedConfidence < 0.0f || voicedConfidence > 1.0f ||
         voicedConfidence < 0.35f)
         return result;
