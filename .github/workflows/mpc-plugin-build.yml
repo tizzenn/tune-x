@@ -38,6 +38,7 @@ jobs:
               control["param"]
               for page in ui["pages"]
               for control in page["controls"]
+              if isinstance(control, dict) and "param" in control
           }
           reserved = {"Formant", "Formant Shift"}
           assert not (visible & reserved), "Unimplemented formant parameters must remain hidden"
@@ -49,8 +50,14 @@ jobs:
               "Transition", "Vibrato", "Detection Profile", "Detection",
               "Tracking", "Vocal Range", "Reference", "Fine Tune",
           }
-          assert required_main <= {item["param"] for item in pages["MAIN"]["controls"]}
-          assert required_advanced <= {item["param"] for item in pages["ADVANCED"]["controls"]}
+          assert required_main <= {
+              item["param"] for item in pages["MAIN"]["controls"]
+              if isinstance(item, dict) and "param" in item
+          }
+          assert required_advanced <= {
+              item["param"] for item in pages["ADVANCED"]["controls"]
+              if isinstance(item, dict) and "param" in item
+          }
           print("PASS: plugin metadata and active UI controls are valid")
           PY
       - name: Run DSP unit tests
