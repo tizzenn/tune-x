@@ -167,6 +167,8 @@ public:
         analysis.pitch.strengthPercent = get(kStrength);
         analysis.pitch.speedPercent = get(kSpeed);
         analysis.pitch.humanizePercent = get(kHumanize);
+        analysis.pitch.trackingPercent = get(kTracking);
+        analysis.detectionPercent = get(kDetection);
         analysis.pitch.mode = static_cast<tunex::CorrectionMode>(getInt(kMode));
         analysis.pitch.referenceHz = get(kReference);
         analysis.pitch.fineTuneCents = get(kFineTune);
