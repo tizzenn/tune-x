@@ -118,6 +118,8 @@ int main()
     constexpr int analysisHop = 320;
     int firstIntegratedCount = 0;
     int lastIntegratedCount = 0;
+    float firstIntegratedF1 = 0.0f;
+    float lastIntegratedF1 = 0.0f;
     tunex::FormantTracker::Result integratedResult;
     for (int start = 0; start + analysisFrameSize <=
                         static_cast<int>(changingSignal.size());
@@ -128,12 +130,21 @@ int main()
             0.95f, static_cast<std::uint64_t>(start + analysisFrameSize / 2));
         integratedResult = integratedTracker.process(analysis);
         if (start == 0)
+        {
             firstIntegratedCount = integratedResult.formantCount;
+            if (firstIntegratedCount > 0)
+                firstIntegratedF1 = integratedResult.formants[0].frequencyHz;
+        }
         if (start >= 12000)
+        {
             lastIntegratedCount = integratedResult.formantCount;
+            if (lastIntegratedCount > 0)
+                lastIntegratedF1 = integratedResult.formants[0].frequencyHz;
+        }
     }
-    check(firstIntegratedCount >= 2 && lastIntegratedCount >= 2,
-          "keeps LPC resonance tracks through overlapping windows and a vowel transition");
+    check(firstIntegratedCount >= 2 && lastIntegratedCount >= 2 &&
+          lastIntegratedF1 < firstIntegratedF1 - 50.0f,
+          "tracks the lower first resonance through overlapping windows and a vowel transition");
 
     tunex::FormantTracker duplicateTimestampTracker;
     duplicateTimestampTracker.configure(48000.0f);
