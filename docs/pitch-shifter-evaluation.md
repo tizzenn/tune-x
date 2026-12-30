@@ -123,7 +123,7 @@ The ARM32 budget is the deciding constraint. Native desktop timing is not eviden
 The following path is now connected to the plugin's real-time processing callback:
 
 - Stereo-linked pitch and correction-region analysis; each output channel has its own PSOLA render history.
-- Streaming pitch-mark scheduling, fixed source history, windowed grain generation, bounded pending-grain scheduling and normalized overlap-add.
+- Streaming pitch-mark scheduling selects the nearest source epoch for each synthesis epoch; fixed source history, non-resampled windowed grains, bounded pending-grain scheduling and normalized overlap-add.
 - A fixed 2048-sample latency shared by dry and corrected paths. Tests cover impulse alignment at multiple block sizes and sample rates, plus mono and in-place buffer routing.
 - Invalid analysis has a delayed-dry recovery path; unvoiced/low-confidence regions use the dry contribution rather than forcing PSOLA.
 - At pitch ratios within 0.5 cents of unity, the wet contribution is suppressed so an already-in-tune waveform is not needlessly rewritten.
