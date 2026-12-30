@@ -77,8 +77,10 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     if (analysisSampleCount < 256)
         return result;
 
-    const int requestedOrder = static_cast<int>(
-        std::ceil(16.0f * analysisRate / 16000.0f));
+    const float frameDurationScale =
+        static_cast<float>(analysisSampleCount) / 2048.0f;
+    const int requestedOrder = static_cast<int>(std::ceil(
+        16.0f * analysisRate / 16000.0f * frameDurationScale));
     const int orderCount = std::max(
         16, std::min(LpcOrder, ((requestedOrder + 7) / 8) * 8));
     const float preEmphasis = std::pow(0.97f, 16000.0f / analysisRate);
