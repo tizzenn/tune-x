@@ -73,7 +73,7 @@ PsolaGrainGenerator::Result PsolaGrainGenerator::generate(
         }
 
         const float normalizedOffset =
-            static_cast<float>(offset) / synthesisPeriod;
+            static_cast<float>(offset) / static_cast<float>(halfWidth);
         float window = 0.5f *
             (1.0f + std::cos(kPi * normalizedOffset));
         if (window < 0.0f)
