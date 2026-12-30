@@ -103,6 +103,32 @@ int main()
     }
 
     {
+        std::vector<float> noisyVoice(2048);
+        std::uint32_t noiseState = 0x13579BDFu;
+        for (int i = 0; i < static_cast<int>(noisyVoice.size()); ++i)
+        {
+            noiseState = noiseState * 1664525u + 1013904223u;
+            const float noise = (static_cast<float>(noiseState >> 8) /
+                                 8388607.5f - 1.0f) * 0.20f;
+            noisyVoice[static_cast<size_t>(i)] =
+                0.4f * std::sin(2.0f * kPi * 220.0f * i / kSampleRate) +
+                noise;
+        }
+        const auto conservative = detector.estimate(
+            noisyVoice.data(), static_cast<int>(noisyVoice.size()),
+            kSampleRate, 70.0f, 1000.0f, 0.08f);
+        const auto sensitive = detector.estimate(
+            noisyVoice.data(), static_cast<int>(noisyVoice.size()),
+            kSampleRate, 70.0f, 1000.0f, 0.25f);
+        const bool ok = !conservative.voiced && sensitive.voiced &&
+                        near(sensitive.frequencyHz, 220.0f, 20.0f);
+        std::printf("%s Detection threshold distinguishes noisy voiced input: %.2f Hz / %.2f Hz\\n",
+                    ok ? "PASS" : "FAIL",
+                    conservative.frequencyHz, sensitive.frequencyHz);
+        if (!ok) ++failures;
+    }
+
+    {
         std::vector<float> silence(2048, 0.0f);
         const auto result = detector.estimate(silence.data(),
                                                static_cast<int>(silence.size()),
