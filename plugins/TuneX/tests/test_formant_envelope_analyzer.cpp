@@ -157,13 +157,13 @@ int main()
             second = second || std::fabs(frequency - 1300.0f) < 360.0f;
             third = third || std::fabs(frequency - 2700.0f) < 560.0f;
         }
+        const bool requiresThird = fundamental <= 100.0f;
         char label[128]{};
         std::snprintf(label, sizeof(label),
                       requiresThird
                           ? "finds three broad resonances with periodic %.0f Hz excitation"
                           : "finds the first two broad resonances with periodic %.0f Hz excitation",
                       fundamental);
-        const bool requiresThird = fundamental <= 100.0f;
         const bool passed = detected.valid && detected.rms > 0.0001f &&
                             first && second && (!requiresThird || third);
         if (!passed)
