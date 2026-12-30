@@ -895,6 +895,62 @@ int main()
     }
 
 
+    // Two large but finite stereo channels must not overflow merely
+    // while the linked mono analysis signal is formed. The delayed dry
+    // fallback must remain finite and retain its exact sample alignment.
+    tunex::RealtimeVocalCorrectionEngine largeFiniteEngine;
+    const bool largeFinitePrepared = largeFiniteEngine.prepare(kRate, blockSize);
+    check(largeFinitePrepared, "prepares an engine for large finite stereo input");
+    if (largeFinitePrepared)
+    {
+        auto largeFiniteMix = mix;
+        largeFiniteMix.bypass = true;
+        constexpr int largeFiniteImpulseAt = 23;
+        constexpr int largeFiniteSamples =
+            tunex::RealtimeVocalCorrectionEngine::LatencySamples + blockSize * 2;
+        const float largeValue = 0.75f * std::numeric_limits<float>::max();
+        std::vector<float> largeFiniteOutput(
+            static_cast<std::size_t>(largeFiniteSamples), 0.0f);
+        bool largeFiniteProcessed = true;
+        for (int first = 0; first < largeFiniteSamples; first += blockSize)
+        {
+            float inL[blockSize]{};
+            float inR[blockSize]{};
+            float outL[blockSize]{};
+            float outR[blockSize]{};
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const int absolute = first + i;
+                inL[i] = absolute == largeFiniteImpulseAt ? largeValue : 0.0f;
+                inR[i] = inL[i];
+            }
+            if (!largeFiniteEngine.process(inL, inR, blockSize, analysis,
+                                           largeFiniteMix, outL, outR))
+            {
+                largeFiniteProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                largeFiniteOutput[static_cast<std::size_t>(first + i)] = outL[i];
+        }
+        check(largeFiniteProcessed,
+              "continues processing after very large finite stereo samples");
+        bool largeFiniteClean = true;
+        for (float sample : largeFiniteOutput)
+            largeFiniteClean = largeFiniteClean && std::isfinite(sample);
+        check(largeFiniteClean,
+              "keeps delayed output finite after large finite stereo samples");
+        const auto largeFinitePeak = std::max_element(
+            largeFiniteOutput.begin(), largeFiniteOutput.end(),
+            [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        check(static_cast<int>(largeFinitePeak - largeFiniteOutput.begin()) ==
+                  largeFiniteImpulseAt +
+                      tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
+              *largeFinitePeak == largeValue,
+              "preserves large finite impulse amplitude and exact dry latency");
+    }
+
+
     // Long-running stream stress: vary legal host callback sizes while the
     // voice moves through several notes and brief unvoiced gaps. This guards
     // absolute sample accounting, fixed-buffer bounds and finite output over
