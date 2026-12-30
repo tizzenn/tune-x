@@ -67,16 +67,27 @@ int main()
     float unityRatios[2]{1.0f, 1.0f};
     float unityWet[2]{1.0f, 1.0f};
     tunex::PitchRatioTimeline unityTimeline;
-    check(unityTimeline.configure(unitySamples, unityRatios, unityWet, 2) &&
-              unityTimeline.push(100, 1.0f, 1.0f) &&
-              unityTimeline.push(200, 1.0f, 1.0f),
-          "configures unity-ratio control history");
+    const bool unityConfigured =
+        unityTimeline.configure(unitySamples, unityRatios, unityWet, 2) &&
+        unityTimeline.push(100, 1.0f, 1.0f) &&
+        unityTimeline.push(200, 1.0f, 1.0f);
+    check(unityConfigured, "configures unity-ratio control history");
+
+    tunex::PitchRatioTimeline::Control unityControl;
+    check(unityConfigured && unityTimeline.query(120, unityControl) &&
+              std::fabs(unityControl.pitchRatio - 1.0f) < 1.0e-7f &&
+              std::fabs(unityControl.regionWet - 1.0f) < 1.0e-7f,
+          "unity timeline interpolates the expected ratio and wet permission");
+
     coordinator.reset();
     complete = coordinator.process(unityTimeline, 120, dry, corrected,
                                    output, 32, 48000.0f, settings);
-    check(complete && wetScratch[0] == 0.0f &&
-              std::fabs(output[0] - dry[0]) < 1.0e-5f,
-          "routes unity pitch ratio transparently around PSOLA");
+    check(complete, "unity-ratio coordinator has complete timeline coverage");
+    check(wetScratch[0] == 0.0f && wetScratch[31] == 0.0f,
+          "unity-ratio coordinator suppresses the complete wet envelope");
+    check(std::fabs(output[0] - dry[0]) < 1.0e-5f &&
+              std::fabs(output[31] - dry[31]) < 1.0e-5f,
+          "unity-ratio output remains bit-transparent to the dry path");
 
     settings.bypass = true;
     complete = coordinator.process(timeline, 150, dry, corrected,
