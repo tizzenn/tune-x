@@ -118,7 +118,7 @@ FormantTracker::Result FormantTracker::process(
                 kReleaseMs)
                 track = Track{};
             else
-                track.confidence *= 0.82f;
+                track.confidence *= std::exp(-dtMs / kSmoothingMs);
         }
     }
 

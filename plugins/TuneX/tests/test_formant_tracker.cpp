@@ -84,6 +84,30 @@ int main()
           std::fabs(response5ms - response8k) < 0.1f,
           "uses elapsed source time so smoothing is stable across hop sizes and sample rates");
 
+    const auto dropoutConfidence = [](float sampleRate, int hopSamples)
+    {
+        tunex::FormantTracker local;
+        if (!local.configure(sampleRate))
+            return -1.0f;
+        auto state = local.process(frame(0, 700.0f, 1300.0f, 2700.0f));
+        tunex::FormantEnvelopeAnalyzer::Result missing;
+        for (int position = hopSamples;
+             position <= static_cast<int>(sampleRate * 0.040f);
+             position += hopSamples)
+        {
+            missing.centerSample = static_cast<std::uint64_t>(position);
+            state = local.process(missing);
+        }
+        return state.formantCount > 0 ? state.formants[0].confidence : -1.0f;
+    };
+    const float dropout5ms = dropoutConfidence(48000.0f, 240);
+    const float dropout10ms = dropoutConfidence(48000.0f, 480);
+    const float dropout8k = dropoutConfidence(8000.0f, 40);
+    check(dropout5ms > 0.0f &&
+          std::fabs(dropout5ms - dropout10ms) < 0.002f &&
+          std::fabs(dropout5ms - dropout8k) < 0.002f,
+          "decays confidence by elapsed time rather than frame count");
+
     // Exercise the real LPC analyzer and tracker together on overlapping
     // windows from a continuous synthetic vowel-to-vowel signal.
     tunex::FormantEnvelopeAnalyzer analyzer;
