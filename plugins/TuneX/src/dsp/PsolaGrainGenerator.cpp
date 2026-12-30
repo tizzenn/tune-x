@@ -44,7 +44,7 @@ PsolaGrainGenerator::Result PsolaGrainGenerator::generate(
     // spanning enough output time to overlap its neighbours when shifting
     // down. This bounds the window without resampling the source waveform.
     const float grainHalfWidth = std::max(
-        sourcePeriodSamples, synthesisPeriod);
+        0.5f * sourcePeriodSamples, synthesisPeriod);
     if (grainHalfWidth > static_cast<float>((capacity - 1) / 2))
         return result;
     const int halfWidth = static_cast<int>(std::ceil(grainHalfWidth));
