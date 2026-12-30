@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace tunex
 {
@@ -47,12 +48,16 @@ PsolaGrainGenerator::Result PsolaGrainGenerator::generate(
     if (sampleCount > capacity)
         return result;
 
-    const double sourceRadius = static_cast<double>(halfWidth);
-    const double firstSource = static_cast<double>(sourceCenter) - sourceRadius;
-    const double lastSource = static_cast<double>(sourceCenter) + sourceRadius;
+    const std::uint64_t sourceRadius =
+        static_cast<std::uint64_t>(halfWidth);
+    if (sourceCenter < sourceRadius ||
+        sourceCenter > std::numeric_limits<std::uint64_t>::max() - sourceRadius)
+        return result;
+    const std::uint64_t firstSource = sourceCenter - sourceRadius;
+    const std::uint64_t lastSource = sourceCenter + sourceRadius;
 
-    if (firstSource < static_cast<double>(history.oldestSample()) ||
-        lastSource > static_cast<double>(history.nextSample() - 1))
+    if (firstSource < history.oldestSample() ||
+        lastSource >= history.nextSample())
         return result;
 
     for (int i = 0; i < sampleCount; ++i)
