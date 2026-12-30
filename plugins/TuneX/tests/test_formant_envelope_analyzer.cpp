@@ -17,7 +17,12 @@ std::vector<float> makeVowel(float sampleRate = kDefaultRate)
     float y1[3]{};
     float y2[3]{};
     const float frequencies[3] = {700.0f, 1300.0f, 2700.0f};
-    const float radii[3] = {0.94f, 0.94f, 0.92f};
+    // Keep the synthetic resonator bandwidths constant in Hz across rates.
+    const float radii[3] = {
+        std::exp(-kPi * 315.0f / sampleRate),
+        std::exp(-kPi * 315.0f / sampleRate),
+        std::exp(-kPi * 424.0f / sampleRate)
+    };
 
     for (int i = 0; i < static_cast<int>(output.size()); ++i)
     {
@@ -80,7 +85,7 @@ int main()
     check(nearF1 && nearF2 && nearF3,
           "resonance candidates remain near the three synthetic vocal peaks");
 
-    const float sampleRates[] = {8000.0f, 44100.0f, 48000.0f, 88200.0f, 96000.0f};
+    const float sampleRates[] = {8000.0f, 32000.0f, 44100.0f, 48000.0f, 88200.0f, 96000.0f};
     for (const float sampleRate : sampleRates)
     {
         const auto multiRateVowel = makeVowel(sampleRate);
