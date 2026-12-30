@@ -58,13 +58,10 @@ int main()
 
     auto jumpA = controller.process(440.0f, settings);
     auto jumpB = controller.process(440.0f, settings);
-    auto jumpC = controller.process(440.0f, settings);
-    check(jumpA.valid && jumpB.valid &&
-              jumpA.trackedFrequencyHz < 220.0f &&
-              jumpB.trackedFrequencyHz < 220.0f &&
-              jumpC.valid && jumpC.trackedFrequencyHz > 430.0f &&
-              jumpC.targetFrequencyHz > 430.0f,
-          "requires three agreeing frames before accepting a large pitch jump");
+    check(jumpA.valid && jumpA.trackedFrequencyHz < 220.0f &&
+              jumpB.valid && jumpB.trackedFrequencyHz > 430.0f &&
+              jumpB.targetFrequencyHz > 430.0f,
+          "accepts a large pitch transition after the configured elapsed confirmation time");
 
     controller.reset();
     settings.pitchConfidence = 0.2f;
