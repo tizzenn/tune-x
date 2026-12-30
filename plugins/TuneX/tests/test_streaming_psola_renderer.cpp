@@ -129,8 +129,8 @@ int main()
     fillTone(toneBlock, 80, 80);
     check(renderer.processInputBlock(toneBlock, 80, 80, toneMarks1, 2, 2.0f, stats),
           "renders the first 2x synthesis events");
-    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 336,
-          "waits for source lookahead before committing the 2x output");
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 376,
+          "commits all 2x grains once their complete source windows are available");
     float renderedTonePre[80]{};
     check(renderer.readOutputBlock(80, 80, dryTone, toneOutput) &&
           renderer.readOutputBlock(160, 80, dryTone, toneOutput) &&
@@ -141,7 +141,7 @@ int main()
     fillTone(toneBlock, 80, 160);
     check(renderer.processInputBlock(toneBlock, 80, 160, toneMarks2, 2, 2.0f, stats),
           "continues 2x synthesis across the next input block");
-    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 416,
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 456,
           "advances the 2x output boundary after the next grain lookahead");
 
     float renderedToneA[80]{};
@@ -152,7 +152,7 @@ int main()
     fillTone(toneBlock, 80, 240);
     check(renderer.processInputBlock(toneBlock, 80, 240, toneMarks3, 2, 2.0f, stats),
           "maintains pitch-shift scheduling through another block");
-    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 496,
+    check(renderer.safeOutputEndExclusive(safeEnd) && safeEnd == 536,
           "advances the 2x output boundary after all earlier grains are ready");
 
     float renderedToneB[80]{};
