@@ -203,6 +203,38 @@ int main()
           stats.scheduledEvents > 0,
           "passes per-mark pitch ratios through the renderer event queue");
 
+    // A grain that cannot fit the configured synthesis buffer must fail the
+    // renderer block instead of being silently omitted from the wet stream.
+    float smallHistory[512]{};
+    float smallOverlap[256]{};
+    float smallWeights[256]{};
+    std::uint64_t smallTags[256]{};
+    tunex::PsolaPendingGrainQueue::Event smallQueue[32]{};
+    tunex::PsolaPendingGrainQueue::Event smallScratch[64]{};
+    std::uint64_t smallSynthesis[64]{};
+    std::uint64_t smallCenters[64]{};
+    float smallPeriods[64]{};
+    float smallRatios[64]{};
+    float tinyGrain[3]{};
+    float tinyWindow[3]{};
+    tunex::StreamingPsolaRenderer constrainedRenderer;
+    const bool constrainedReady = constrainedRenderer.configure(
+        smallHistory, 512, smallOverlap, smallWeights, smallTags, 256,
+        smallQueue, 32, smallScratch, smallSynthesis, smallCenters,
+        smallPeriods, smallRatios, 64, tinyGrain, tinyWindow, 3) &&
+        constrainedRenderer.reset(0, 0);
+    check(constrainedReady, "configures a deliberately undersized PSOLA grain buffer");
+    if (constrainedReady)
+    {
+        float constrainedInput[128]{};
+        fillTone(constrainedInput, 128, 0);
+        const std::uint64_t constrainedMarks[] = {40, 80, 120};
+        const bool constrainedResult = constrainedRenderer.processInputBlock(
+            constrainedInput, 128, 0, constrainedMarks, 3, 1.0f, stats);
+        check(!constrainedResult && stats.droppedGrains > 0,
+              "fails a block rather than silently dropping an unrenderable wet grain");
+    }
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
