@@ -30,11 +30,13 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
         return result;
 
     double inputEnergy = 0.0;
+    double inputSum = 0.0;
     for (int i = 0; i < sampleCount; ++i)
     {
         if (!std::isfinite(samples[i]))
             return result;
         inputEnergy += static_cast<double>(samples[i]) * samples[i];
+        inputSum += samples[i];
     }
     result.rms = static_cast<float>(
         std::sqrt(inputEnergy / static_cast<double>(sampleCount)));
@@ -52,10 +54,12 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     float coefficients[LpcOrder + 1]{};
     float previousCoefficients[LpcOrder + 1]{};
 
+    const float dcOffset = static_cast<float>(inputSum /
+                                               static_cast<double>(sampleCount));
     float previousInput = 0.0f;
     for (int i = 0; i < sampleCount; ++i)
     {
-        const float input = samples[i];
+        const float input = samples[i] - dcOffset;
         const float emphasized = input - preEmphasis * previousInput;
         previousInput = input;
         const float window = 0.54f - 0.46f *
