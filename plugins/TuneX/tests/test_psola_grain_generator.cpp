@@ -30,9 +30,9 @@ int main()
 
     auto result = generator.generate(history, 200, 40.0f, 2.0f,
                                      weighted, weights, 257);
-    check(result.valid && result.sampleCount == 41 &&
-          result.halfWidth == 20,
-          "keeps at least one full source cycle in a 2x pitch grain");
+    check(result.valid && result.sampleCount == 81 &&
+          result.halfWidth == 40,
+          "uses a two-cycle source window during a 2x pitch shift");
 
     const int center = result.halfWidth;
     check(std::fabs(weights[center] - 1.0f) < 1.0e-6f &&
@@ -47,9 +47,9 @@ int main()
 
     result = generator.generate(history, 200, 40.0f, 4.0f,
                                 weighted, weights, 257);
-    check(result.valid && result.sampleCount == 41 &&
-          result.halfWidth == 20,
-          "retains one complete source cycle even at the maximum upward ratio");
+    check(result.valid && result.sampleCount == 81 &&
+          result.halfWidth == 40,
+          "retains a two-cycle source window even at the maximum upward ratio");
 
     result = generator.generate(history, 200, 40.0f, 0.5f,
                                 weighted, weights, 257);
@@ -57,7 +57,7 @@ int main()
           result.halfWidth == 80,
           "creates a lower-pitch grain with a wider synthesis window");
 
-    result = generator.generate(history, 19, 40.0f, 2.0f,
+    result = generator.generate(history, 20, 40.0f, 2.0f,
                                 weighted, weights, 257);
     check(!result.valid,
           "rejects a grain whose left source history is unavailable");
