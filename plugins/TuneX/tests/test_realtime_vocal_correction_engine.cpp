@@ -138,6 +138,74 @@ int main()
 
 
 
+    // An already-in-tune harmonic voice should not be needlessly reshaped.
+    // Compare the steady-state wet render with the latency-shifted source.
+    tunex::RealtimeVocalCorrectionEngine unityEngine;
+    const bool unityPrepared = unityEngine.prepare(kRate, blockSize);
+    check(unityPrepared, "prepares an engine for unity-pitch timbre preservation");
+    if (unityPrepared)
+    {
+        constexpr int unitySamples = 16384;
+        std::vector<float> unityInput(unitySamples, 0.0f);
+        std::vector<float> unityOutput(unitySamples, 0.0f);
+        bool unityProcessed = true;
+        for (int first = 0; first < unitySamples; first += blockSize)
+        {
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const float phase = 2.0f * kPi * 220.0f *
+                    static_cast<float>(first + i) / kRate;
+                const float sample = 0.65f * std::sin(phase) +
+                    0.2f * std::sin(2.0f * phase) +
+                    0.1f * std::sin(3.0f * phase);
+                inputLeft[i] = sample;
+                inputRight[i] = sample;
+                unityInput[static_cast<std::size_t>(first + i)] = sample;
+            }
+            if (!unityEngine.process(inputLeft, inputRight, blockSize,
+                                     analysis, mix,
+                                     blockOutLeft, blockOutRight))
+            {
+                unityProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                unityOutput[static_cast<std::size_t>(first + i)] = blockOutLeft[i];
+        }
+        check(unityProcessed, "processes an already-in-tune harmonic voice");
+        if (unityProcessed)
+        {
+            double dot = 0.0;
+            double sourceEnergy = 0.0;
+            double outputEnergy = 0.0;
+            double errorEnergy = 0.0;
+            constexpr int compareStart = 8192;
+            constexpr int compareEnd = 14336;
+            constexpr int latency =
+                tunex::RealtimeVocalCorrectionEngine::LatencySamples;
+            for (int i = compareStart; i < compareEnd; ++i)
+            {
+                const double source = unityInput[static_cast<std::size_t>(i - latency)];
+                const double rendered = unityOutput[static_cast<std::size_t>(i)];
+                dot += source * rendered;
+                sourceEnergy += source * source;
+                outputEnergy += rendered * rendered;
+                const double error = rendered - source;
+                errorEnergy += error * error;
+            }
+            const double correlation = dot /
+                std::sqrt(std::max(1.0e-20, sourceEnergy * outputEnergy));
+            const double relativeError = std::sqrt(
+                errorEnergy / std::max(1.0e-20, sourceEnergy));
+            std::printf("unity-pitch correlation: %.4f, relative error: %.4f\\n",
+                        correlation, relativeError);
+            check(correlation > 0.90,
+                  "keeps an in-tune harmonic voice strongly correlated with its delayed source");
+            check(relativeError < 0.45,
+                  "limits waveform change when no pitch correction is required");
+        }
+    }
+
     // Some dual-mono recordings arrive polarity-inverted. Analysis must
     // fall back to the stronger channel instead of losing the centred voice.
     tunex::RealtimeVocalCorrectionEngine polarityEngine;
