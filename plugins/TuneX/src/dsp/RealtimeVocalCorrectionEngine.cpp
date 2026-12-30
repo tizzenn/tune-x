@@ -90,6 +90,10 @@ bool RealtimeVocalCorrectionEngine::prepare(float sampleRate,
         monoScratch_.assign(static_cast<std::size_t>(maxBlockSize), 0.0f);
         inputLeftScratch_.assign(static_cast<std::size_t>(maxBlockSize), 0.0f);
         inputRightScratch_.assign(static_cast<std::size_t>(maxBlockSize), 0.0f);
+        emergencyDryLeftStorage_.assign(LatencySamples, 0.0f);
+        emergencyDryRightStorage_.assign(LatencySamples, 0.0f);
+        emergencyDryLeftScratch_.assign(static_cast<std::size_t>(maxBlockSize), 0.0f);
+        emergencyDryRightScratch_.assign(static_cast<std::size_t>(maxBlockSize), 0.0f);
     }
     catch (const std::bad_alloc&)
     {
@@ -107,6 +111,16 @@ bool RealtimeVocalCorrectionEngine::prepare(float sampleRate,
                           historyCapacity))
         return false;
 
+    if (!emergencyDryLeftDelay_.configure(
+            emergencyDryLeftStorage_.data(),
+            static_cast<int>(emergencyDryLeftStorage_.size()),
+            LatencySamples) ||
+        !emergencyDryRightDelay_.configure(
+            emergencyDryRightStorage_.data(),
+            static_cast<int>(emergencyDryRightStorage_.size()),
+            LatencySamples))
+        return false;
+
     sampleRate_ = sampleRate;
     maxBlockSize_ = maxBlockSize;
     nextInputSample_ = 0;
@@ -121,6 +135,8 @@ bool RealtimeVocalCorrectionEngine::reset()
     if (!analysis_.reset(0) || !left_.pipeline.reset(0) ||
         !right_.pipeline.reset(0))
         return false;
+    emergencyDryLeftDelay_.reset();
+    emergencyDryRightDelay_.reset();
     nextInputSample_ = 0;
     return true;
 }
@@ -154,6 +170,14 @@ bool RealtimeVocalCorrectionEngine::process(
         rightEnergy += static_cast<double>(right) * right;
         monoEnergy += static_cast<double>(mono) * mono;
     }
+
+    // Keep an independent fixed-latency dry path advancing on every callback.
+    // It is used only if a channel pipeline rejects a block before updating
+    // its own delayed-dry scratch, so no stale or undelayed samples escape.
+    emergencyDryLeftDelay_.process(
+        inputLeftScratch_.data(), emergencyDryLeftScratch_.data(), sampleCount);
+    emergencyDryRightDelay_.process(
+        inputRightScratch_.data(), emergencyDryRightScratch_.data(), sampleCount);
 
     // Avoid losing a centred vocal when stereo channels are polarity-inverted.
     const double strongerChannel = std::max(leftEnergy, rightEnergy);
@@ -238,8 +262,8 @@ bool RealtimeVocalCorrectionEngine::process(
     {
         for (int i = 0; i < sampleCount; ++i)
         {
-            outputLeft[i] = left_.dryScratch[static_cast<std::size_t>(i)];
-            outputRight[i] = right_.dryScratch[static_cast<std::size_t>(i)];
+            outputLeft[i] = emergencyDryLeftScratch_[static_cast<std::size_t>(i)];
+            outputRight[i] = emergencyDryRightScratch_[static_cast<std::size_t>(i)];
         }
         nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
         analysis_.reset(nextInputSample_);
