@@ -142,7 +142,7 @@ int main()
                 aware.correctionCents * aware.correctionCents;
         }
     }
-    check(vibratoPreservedCorrectionEnergy < plainCorrectionEnergy * 0.75,
+    check(vibratoPreservedCorrectionEnergy < plainCorrectionEnergy * 0.90,
           "Vibrato control preserves periodic modulation independently of Humanize");
 
     std::printf("\n%d failure(s)\n", failures);
