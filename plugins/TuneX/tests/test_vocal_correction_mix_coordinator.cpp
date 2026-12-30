@@ -91,10 +91,13 @@ int main()
               nearTimeline.push(200, nearRatios[1], 1.0f),
           "configures pitch ratios just inside the unity tolerance");
     settings.bypass = false;
-    complete = coordinator.process(nearTimeline, 120, dry, corrected,
-                                    output, 32, 48000.0f, settings);
-    check(complete && wetScratch[0] == 0.0f,
-          "keeps both sub-half-cent corrections on the transparent dry path");
+    complete = coordinator.process(nearTimeline, 100, dry, corrected,
+                                    output, 1, 48000.0f, settings);
+    const bool positiveNearIsDry = complete && wetScratch[0] == 0.0f;
+    complete = coordinator.process(nearTimeline, 200, dry, corrected,
+                                    output, 1, 48000.0f, settings);
+    check(positiveNearIsDry && complete && wetScratch[0] == 0.0f,
+          "keeps both positive and negative sub-half-cent corrections dry");
 
     float outsideRatios[2]{
         std::exp2(0.51f / 1200.0f),
@@ -105,10 +108,13 @@ int main()
               outsideTimeline.push(100, outsideRatios[0], 1.0f) &&
               outsideTimeline.push(200, outsideRatios[1], 1.0f),
           "configures pitch ratios just outside the unity tolerance");
-    complete = coordinator.process(outsideTimeline, 120, dry, corrected,
-                                   output, 32, 48000.0f, settings);
-    check(complete && wetScratch[0] > 0.99f,
-          "allows PSOLA wet processing once correction exceeds half a cent");
+    complete = coordinator.process(outsideTimeline, 100, dry, corrected,
+                                   output, 1, 48000.0f, settings);
+    const bool positiveOutsideIsWet = complete && wetScratch[0] > 0.99f;
+    complete = coordinator.process(outsideTimeline, 200, dry, corrected,
+                                   output, 1, 48000.0f, settings);
+    check(positiveOutsideIsWet && complete && wetScratch[0] > 0.99f,
+          "allows positive and negative PSOLA corrections beyond half a cent");
 
     settings.bypass = true;
     complete = coordinator.process(timeline, 150, dry, corrected,
