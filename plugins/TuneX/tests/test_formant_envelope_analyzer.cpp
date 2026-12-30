@@ -307,7 +307,7 @@ int main()
         tunex::FormantTracker tracker;
         tracker.configure(16000.0f);
         const auto tracked = tracker.process(detected);
-        std::printf("FORMANT_ORDER_TRACK f0=%.0f analyzer=%d tracker=%d\\n",
+        std::printf("FORMANT_ORDER_TRACK f0=%.0f analyzer=%d tracker=%d\n",
                     fundamental, detected.formantCount, tracked.formantCount);
         const int expectedTracks = fundamental < 300.0f ? 1 : 3;
         char label[112]{};
