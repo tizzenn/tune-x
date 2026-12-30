@@ -214,6 +214,22 @@ bool StreamingPsolaRenderer::renderReadyGrains(
     PsolaPendingGrainQueue::Event event;
     while (pendingQueue_.popReady(latestInputSample, event))
     {
+        const double synthesisPeriod =
+            static_cast<double>(event.sourcePeriodSamples) /
+            static_cast<double>(event.pitchRatio);
+        const auto requiredHalfWidth = static_cast<std::uint64_t>(std::ceil(
+            std::max(0.5 * static_cast<double>(event.sourcePeriodSamples),
+                     synthesisPeriod)));
+        // At stream startup (or immediately after a discontinuity), a
+        // nearest source epoch may not yet have enough left-hand history.
+        // Leave that initial region dry rather than failing the audio block.
+        if (event.sourceCenter < history_.oldestSample() ||
+            event.sourceCenter - history_.oldestSample() < requiredHalfWidth)
+        {
+            ++stats.droppedGrains;
+            continue;
+        }
+
         const auto grain = grainGenerator_.generate(
             history_, event.sourceCenter, event.sourcePeriodSamples,
             event.pitchRatio, grainWeightedSamples_, grainWindowWeights_,
@@ -225,10 +241,8 @@ bool StreamingPsolaRenderer::renderReadyGrains(
                                   grainWindowWeights_,
                                   grain.sampleCount))
         {
-            // A scheduled grain is part of the continuous wet stream. Silently
-            // skipping it creates a dry hole inside corrected audio and can
-            // produce a discontinuity. Fail the block so the caller can reset
-            // the wet renderer and keep the latency-aligned dry path.
+            // A scheduled grain that cannot be rendered despite having
+            // sufficient history indicates a real renderer error.
             ++stats.droppedGrains;
             return false;
         }
