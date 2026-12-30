@@ -193,8 +193,8 @@ bool RealtimeVocalCorrectionEngine::process(
             // returning false (which would make the plugin copy undelayed
             // input in its host-level emergency fallback).
             if (!analysis_.reset(nextInputSample_) ||
-                !left_.pipeline.reset(nextInputSample_) ||
-                !right_.pipeline.reset(nextInputSample_))
+                !left_.pipeline.resetRendererAt(nextInputSample_) ||
+                !right_.pipeline.resetRendererAt(nextInputSample_))
                 return false;
 
             const auto leftDry = left_.pipeline.processBlock(
