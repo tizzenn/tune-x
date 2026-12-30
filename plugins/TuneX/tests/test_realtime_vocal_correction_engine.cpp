@@ -210,9 +210,12 @@ int main()
             {
                 const float t = static_cast<float>(first + i) / kRate;
                 const float slope = (glideEndHz - glideStartHz) / glideDuration;
-                const float phase = 2.0f * kPi *
-                    (glideStartHz * t + 0.5f * slope *
-                     std::min(t, glideDuration) * std::min(t, glideDuration));
+                const float glidePhaseCycles = t <= glideDuration
+                    ? glideStartHz * t + 0.5f * slope * t * t
+                    : glideStartHz * glideDuration +
+                      0.5f * slope * glideDuration * glideDuration +
+                      glideEndHz * (t - glideDuration);
+                const float phase = 2.0f * kPi * glidePhaseCycles;
                 inputLeft[i] = 0.65f * std::sin(phase) +
                     0.2f * std::sin(2.0f * phase) +
                     0.1f * std::sin(3.0f * phase);
