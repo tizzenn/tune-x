@@ -134,7 +134,7 @@ Evaluate:
 
 ### Formant processing
 
-The staged engineering specification is in [`docs/formant-processing-design.md`](formant-processing-design.md). A standalone fixed-memory LPC spectral-envelope analyzer now exists as an experimental analysis primitive: it estimates autocorrelation coefficients, evaluates a fixed spectral grid and returns coarse resonance candidates with source-time timestamps. It is not connected to the callback or Formant controls, and its synthetic resonator test does not establish real-vocal formant preservation. A separate bounded envelope-warp prototype remains a later stage.
+The staged engineering specification is in [`docs/formant-processing-design.md`](formant-processing-design.md). A standalone fixed-memory LPC spectral-envelope analyzer now exists as an experimental analysis primitive: it estimates autocorrelation coefficients, evaluates a fixed spectral grid and returns coarse resonance candidates with source-time timestamps. Its current validated input ceiling is 48 kHz; higher rates are rejected rather than guessed. It is not connected to the callback or Formant controls, and its synthetic resonator tests do not establish real-vocal formant preservation. A separate bounded envelope-warp prototype remains a later stage.
 
 Pitch and formant control must be treated separately. The neutral setting should preserve the original vocal timbre. The UI's Formant control will have a clearly marked neutral position; the mapping and range will be finalized after the chosen pitch-shifter is evaluated.
 
