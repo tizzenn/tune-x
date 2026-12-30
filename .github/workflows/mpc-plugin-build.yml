@@ -460,7 +460,7 @@ jobs:
           python3 -m pip install Pillow
           mkdir -p "$RUNNER_TEMP/tune-x-ui-preview"
           python tools/preview_ui.py "$GITHUB_WORKSPACE/plugins/TuneX" --out "$RUNNER_TEMP/tune-x-ui-preview" 2>&1 | tee "$RUNNER_TEMP/tune-x-ui-preview.log"
-          grep -Eq '^0 problems
+          grep -Fq '0 problems' "$RUNNER_TEMP/tune-x-ui-preview.log"
         working-directory: ${{ runner.temp }}/mpc-plugin-builder-sdk
         run: |
           set -euo pipefail
@@ -479,7 +479,6 @@ jobs:
           name: tune-x-host-simulator-render
           path: ${{ runner.temp }}/tune-x-host-sim.wav
           if-no-files-found: ignore
- "$RUNNER_TEMP/tune-x-ui-preview.log"
 
       - name: Upload MPC touch UI preview
         uses: actions/upload-artifact@v4
