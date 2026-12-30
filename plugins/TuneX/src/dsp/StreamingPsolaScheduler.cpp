@@ -129,7 +129,7 @@ StreamingPsolaScheduler::Result StreamingPsolaScheduler::processInternal(
                 // epoch. Reusing the interval's right-hand mark for every
                 // crossing can duplicate grain phase and cancel upper
                 // harmonics when adjacent grains overlap.
-                sourceCenters[written] = boundedFraction < 0.5
+                sourceCenters[written] = boundedFraction <= 0.5
                     ? previousSourceMark_ : currentMark;
                 sourcePeriods[written] = static_cast<float>(interval);
             }
