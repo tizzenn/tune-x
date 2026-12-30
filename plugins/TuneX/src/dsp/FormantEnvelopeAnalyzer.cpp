@@ -42,49 +42,15 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
         return result;
 
     float analysisInput[MaxFrameSize]{};
-    int analysisSampleCount = sampleCount;
-    float analysisRate = sampleRate;
+    const int analysisSampleCount = sampleCount;
+    const float analysisRate = sampleRate;
+    for (int i = 0; i < analysisSampleCount; ++i)
+        analysisInput[i] = samples[i];
 
-    if (sampleRate > 56000.0f)
-    {
-        // Symmetric 15-tap half-band low-pass before fixed-factor decimation.
-        constexpr float taps[15] = {
-            -0.003651454f, 0.0f, 0.016179253f, 0.0f,
-            -0.068411777f, 0.0f, 0.304947517f, 0.501872920f,
-             0.304947517f, 0.0f, -0.068411777f, 0.0f,
-             0.016179253f, 0.0f, -0.003651454f
-        };
-        analysisSampleCount = (sampleCount + 1) / 2;
-        analysisRate = sampleRate * 0.5f;
-
-        for (int i = 0; i < analysisSampleCount; ++i)
-        {
-            const int center = i * 2;
-            double filtered = 0.0;
-            for (int tap = 0; tap < 15; ++tap)
-            {
-                const int sourceIndex = std::max(
-                    0, std::min(sampleCount - 1, center + tap - 7));
-                filtered += static_cast<double>(taps[tap]) * samples[sourceIndex];
-            }
-            analysisInput[i] = static_cast<float>(filtered);
-        }
-    }
-    else
-    {
-        for (int i = 0; i < sampleCount; ++i)
-            analysisInput[i] = samples[i];
-    }
-
-    if (analysisSampleCount < 256)
-        return result;
-
-    const float frameDurationScale =
-        static_cast<float>(analysisSampleCount) / 2048.0f;
-    const int requestedOrder = static_cast<int>(std::ceil(
-        16.0f * analysisRate / 16000.0f * frameDurationScale));
+    const int requestedOrder = static_cast<int>(
+        std::ceil(16.0f * analysisRate / 16000.0f));
     const int orderCount = std::max(
-        16, std::min(LpcOrder, ((requestedOrder + 7) / 8) * 8));
+        16, std::min(LpcOrder, requestedOrder));
     const float preEmphasis = std::pow(0.97f, 16000.0f / analysisRate);
 
     float frame[MaxFrameSize]{};
