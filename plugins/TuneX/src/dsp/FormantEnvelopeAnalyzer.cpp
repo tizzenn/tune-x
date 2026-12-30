@@ -29,11 +29,59 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
         voicedConfidence < 0.35f)
         return result;
 
+    double inputEnergy = 0.0;
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        if (!std::isfinite(samples[i]))
+            return result;
+        inputEnergy += static_cast<double>(samples[i]) * samples[i];
+    }
+    result.rms = static_cast<float>(
+        std::sqrt(inputEnergy / static_cast<double>(sampleCount)));
+    if (!std::isfinite(result.rms) || result.rms < kMinimumRms)
+        return result;
+
+    float analysisInput[MaxFrameSize]{};
+    int analysisSampleCount = sampleCount;
+    float analysisRate = sampleRate;
+
+    if (sampleRate > 64000.0f)
+    {
+        // Symmetric 7-tap half-band low-pass before fixed-factor decimation.
+        constexpr float taps[7] = {
+            -0.0456359f, 0.0f, 0.283829f, 0.523614f,
+             0.283829f, 0.0f, -0.0456359f
+        };
+        analysisSampleCount = (sampleCount + 1) / 2;
+        analysisRate = sampleRate * 0.5f;
+
+        for (int i = 0; i < analysisSampleCount; ++i)
+        {
+            const int center = i * 2;
+            double filtered = 0.0;
+            for (int tap = 0; tap < 7; ++tap)
+            {
+                const int sourceIndex = std::max(
+                    0, std::min(sampleCount - 1, center + tap - 3));
+                filtered += static_cast<double>(taps[tap]) * samples[sourceIndex];
+            }
+            analysisInput[i] = static_cast<float>(filtered);
+        }
+    }
+    else
+    {
+        for (int i = 0; i < sampleCount; ++i)
+            analysisInput[i] = samples[i];
+    }
+
+    if (analysisSampleCount < 256)
+        return result;
+
     const int requestedOrder = static_cast<int>(
-        std::ceil(16.0f * sampleRate / 16000.0f));
+        std::ceil(16.0f * analysisRate / 16000.0f));
     const int orderCount = std::max(
         16, std::min(LpcOrder, ((requestedOrder + 7) / 8) * 8));
-    const float preEmphasis = std::pow(0.97f, 16000.0f / sampleRate);
+    const float preEmphasis = std::pow(0.97f, 16000.0f / analysisRate);
 
     float frame[MaxFrameSize]{};
     float autocorrelation[LpcOrder + 1]{};
@@ -42,30 +90,21 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
 
     double energy = 0.0;
     float previousInput = 0.0f;
-    for (int i = 0; i < sampleCount; ++i)
+    for (int i = 0; i < analysisSampleCount; ++i)
     {
-        const float input = samples[i];
-        if (!std::isfinite(input))
-            return result;
-
+        const float input = analysisInput[i];
         const float emphasized = input - preEmphasis * previousInput;
         previousInput = input;
         const float window = 0.54f - 0.46f *
             std::cos(2.0f * kPi * static_cast<float>(i) /
-                     static_cast<float>(sampleCount - 1));
+                     static_cast<float>(analysisSampleCount - 1));
         frame[i] = emphasized * window;
-        energy += static_cast<double>(input) * input;
     }
-
-    result.rms = static_cast<float>(
-        std::sqrt(energy / static_cast<double>(sampleCount)));
-    if (!std::isfinite(result.rms) || result.rms < kMinimumRms)
-        return result;
 
     for (int lag = 0; lag <= orderCount; ++lag)
     {
         double sum = 0.0;
-        for (int i = lag; i < sampleCount; ++i)
+        for (int i = lag; i < analysisSampleCount; ++i)
             sum += static_cast<double>(frame[i]) * frame[i - lag];
         autocorrelation[lag] = static_cast<float>(sum);
     }
@@ -101,14 +140,14 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     }
 
     const float analysisMaximumHz = std::min(
-        sampleRate * 0.5f, kMaximumFormantHz);
+        analysisRate * 0.5f, kMaximumFormantHz);
     const float binHz = analysisMaximumHz /
                         static_cast<float>(SpectrumBins - 1);
 
     for (int bin = 0; bin < SpectrumBins; ++bin)
     {
         const float frequency = binHz * static_cast<float>(bin);
-        const float omega = 2.0f * kPi * frequency / sampleRate;
+        const float omega = 2.0f * kPi * frequency / analysisRate;
         double real = 1.0;
         double imaginary = 0.0;
 
