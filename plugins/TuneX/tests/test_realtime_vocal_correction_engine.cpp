@@ -209,7 +209,6 @@ int main()
             for (int i = 0; i < blockSize; ++i)
             {
                 const float t = static_cast<float>(first + i) / kRate;
-                const float bounded = std::min(1.0f, t / glideDuration);
                 const float slope = (glideEndHz - glideStartHz) / glideDuration;
                 const float phase = 2.0f * kPi *
                     (glideStartHz * t + 0.5f * slope *
