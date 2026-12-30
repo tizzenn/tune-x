@@ -19,7 +19,7 @@ bool VocalCorrectionAnalysisDriver::configure(
         !std::isfinite(settings.maxFrequencyHz) ||
         !std::isfinite(settings.detectionPercent) ||
         settings.detectionPercent < 0.0f || settings.detectionPercent > 100.0f ||
-        settings.minFrequencyHz < 40.0f,
+        settings.minFrequencyHz < 40.0f ||
         settings.maxFrequencyHz <= settings.minFrequencyHz ||
         settings.maxFrequencyHz > 2000.0f ||
         !pipeline_.configure(controlSamples, controlRatios, controlWet,
@@ -124,6 +124,8 @@ VocalCorrectionAnalysisDriver::processBlock(
         sampleRate > 192000.0f ||
         !std::isfinite(settings.minFrequencyHz) ||
         !std::isfinite(settings.maxFrequencyHz) ||
+        !std::isfinite(settings.detectionPercent) ||
+        settings.detectionPercent < 0.0f || settings.detectionPercent > 100.0f ||
         settings.minFrequencyHz < 40.0f ||
         settings.maxFrequencyHz <= settings.minFrequencyHz ||
         settings.maxFrequencyHz > 2000.0f ||
