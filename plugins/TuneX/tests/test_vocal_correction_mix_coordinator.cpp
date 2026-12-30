@@ -72,6 +72,8 @@ int main()
     coordinator.reset();
     complete = coordinator.process(unityTimeline, 120, dry, corrected,
                                    output, 32, 48000.0f, settings);
+    std::printf("unity mix diagnostic: complete=%d wet=%.6f out=%.6f dry=%.6f\\n",
+                complete ? 1 : 0, wetScratch[0], output[0], dry[0]);
     check(complete && wetScratch[0] == 0.0f &&
               std::fabs(output[0] - dry[0]) < 1.0e-5f,
           "routes unity pitch ratio transparently around PSOLA");
