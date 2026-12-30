@@ -47,7 +47,7 @@ VibratoDetector::Result VibratoDetector::process(float residualCents,float frame
  // Discard stale periodic history after a sustained near-zero residual.
  // A vibrato crosses its centre briefly, but cannot remain this quiet for
  // 100 ms; this avoids preserving a stopped vibrato for the full ring span.
- if(std::fabs(residual)<1.25f) {
+ if(std::fabs(residual)<2.5f) {
   quietDurationMs_+=frameDurationMs;
   if(quietDurationMs_>=100.0f) {
    for(float& sample:history_) sample=0.0f;
