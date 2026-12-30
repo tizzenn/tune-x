@@ -95,5 +95,12 @@ The analyzer uses stack-fixed work arrays, performs no dynamic allocation, and i
 
 - A synthetic harmonic-rich 210 Hz to 220 Hz regression estimates three broad spectral peaks. Its F2 estimate moves close to the current tolerance.
 - That test samples harmonic amplitudes; it is not LPC and does not estimate a continuous spectral envelope.
-- There is currently no formant-envelope tracker or independent formant-shift stage in the production callback.
+- A standalone fixed-memory FormantTracker now follows up to four resonance candidates using source-sample timestamps, nearest-frequency association, bounded 35 ms smoothing and an 80 ms stale-release window. It tolerates short invalid/dropout frames without overwriting the last valid estimate. It is not connected to the production callback or Formant controls.
 - This document defines the next measurable step; it does not claim that step is implemented.
+
+
+## Temporal tracker prototype
+
+`plugins/TuneX/src/dsp/FormantTracker.*` adds a fixed-capacity tracker after the LPC analyzer. It associates each active resonance with the nearest unused candidate inside a bounded frequency gate, smooths frequency, bandwidth and confidence using elapsed source-sample time, and retains missing tracks for at most 80 ms. Candidate confidence and finite-value checks prevent malformed estimates from entering the state. Invalid frames age existing tracks but do not create or overwrite candidates. The tracker accepts only the analyzer's validated 8–48 kHz range.
+
+This is a continuity heuristic, not phoneme-aware formant identity tracking. A large vowel transition can legitimately move or replace resonances; the current gate may release and reacquire a track rather than preserve a semantic F1/F2 identity. The unit test covers synthetic jitter, one-frame dropout, a bounded stale release, a vowel-like frequency transition and unsupported sample-rate rejection. It does not establish robustness on recorded speech.
