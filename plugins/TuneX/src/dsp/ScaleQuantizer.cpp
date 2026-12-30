@@ -26,6 +26,15 @@ unsigned short ScaleQuantizer::maskFor(ScaleType scale)
         case ScaleType::Minor:         return 0x05AD; // C D Eb F G Ab Bb
         case ScaleType::HarmonicMinor: return 0x09AD; // C D Eb F G Ab B
         case ScaleType::MelodicMinor:  return 0x0AAD; // C D Eb F G A B
+        case ScaleType::Dorian:        return 0x06AD; // C D Eb F G A Bb
+        case ScaleType::Phrygian:      return 0x05AB; // C Db Eb F G Ab Bb
+        case ScaleType::Lydian:        return 0x0AD5; // C D E F# G A B
+        case ScaleType::Mixolydian:    return 0x06B5; // C D E F G A Bb
+        case ScaleType::Locrian:       return 0x056B; // C Db Eb F Gb Ab Bb
+        case ScaleType::Pentatonic:    return 0x0295; // C D E G A
+        case ScaleType::MajorTriad:    return 0x0091; // C E G
+        case ScaleType::MinorTriad:    return 0x0089; // C Eb G
+        case ScaleType::Root:           return 0x0001; // C only
         case ScaleType::Custom:        return 0;
     }
     return 0;
