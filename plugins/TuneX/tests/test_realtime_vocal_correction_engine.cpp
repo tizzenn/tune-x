@@ -154,11 +154,11 @@ int main()
     // Pitch correction must retain the harmonic balance of a voiced source,
     // not merely move the fundamental to the selected note.
     const float correctedFundamental = estimateAmplitude(
-        outputLeft.data() + 8192, 4096, kRate, 220.0f);
+        outputLeft.data() + 8192, 4096, kRate, corrected);
     const float correctedSecond = estimateAmplitude(
-        outputLeft.data() + 8192, 4096, kRate, 440.0f);
+        outputLeft.data() + 8192, 4096, kRate, corrected * 2.0f);
     const float correctedThird = estimateAmplitude(
-        outputLeft.data() + 8192, 4096, kRate, 660.0f);
+        outputLeft.data() + 8192, 4096, kRate, corrected * 3.0f);
     const float secondHarmonicRatio = correctedSecond /
         std::max(1.0e-6f, correctedFundamental);
     const float thirdHarmonicRatio = correctedThird /
