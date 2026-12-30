@@ -323,10 +323,10 @@ int main()
                 tunex::RealtimeVocalCorrectionEngine::LatencySamples;
             const float sourceF1 = estimateFormantPeak(
                 formantInput.data() + compareStart - latency, compareLength,
-                kRate, sourceFundamental, 500.0f, 900.0f);
+                kRate, sourceFundamental, 400.0f, 1000.0f);
             const float sourceF2 = estimateFormantPeak(
                 formantInput.data() + compareStart - latency, compareLength,
-                kRate, sourceFundamental, 900.0f, 1600.0f);
+                kRate, sourceFundamental, 1000.0f, 1800.0f);
             const float sourceF3 = estimateFormantPeak(
                 formantInput.data() + compareStart - latency, compareLength,
                 kRate, sourceFundamental, 2000.0f, 3400.0f);
@@ -335,10 +335,10 @@ int main()
                 kRate, 195.0f, 235.0f);
             const float outputF1 = estimateFormantPeak(
                 formantOutput.data() + compareStart, compareLength,
-                kRate, outputPitch, 500.0f, 900.0f);
+                kRate, outputPitch, 400.0f, 1000.0f);
             const float outputF2 = estimateFormantPeak(
                 formantOutput.data() + compareStart, compareLength,
-                kRate, outputPitch, 900.0f, 1600.0f);
+                kRate, outputPitch, 1000.0f, 1800.0f);
             const float outputF3 = estimateFormantPeak(
                 formantOutput.data() + compareStart, compareLength,
                 kRate, outputPitch, 2000.0f, 3400.0f);
