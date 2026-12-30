@@ -88,6 +88,20 @@ std::vector<float> makePeriodicVowel(float sampleRate, float fundamentalHz,
     return output;
 }
 
+std::vector<float> makeWhiteNoise(int sampleCount)
+{
+    std::uint32_t state = 0xA5A5F00Du;
+    std::vector<float> output(static_cast<std::size_t>(sampleCount));
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        state = state * 1664525u + 1013904223u;
+        output[static_cast<std::size_t>(i)] =
+            static_cast<float>((state >> 8) & 0x00FFFFFFu) /
+            8388607.5f - 1.0f;
+    }
+    return output;
+}
+
 int main()
 {
     int failures = 0;
@@ -214,6 +228,24 @@ int main()
         check(trackedF1 && trackedF2,
               "tracker retains first two periodic-vocal resonances");
     }
+
+
+    tunex::FormantEnvelopeAnalyzer noiseAnalyzer;
+    tunex::FormantTracker noiseTracker;
+    noiseTracker.configure(16000.0f);
+    const auto noise = makeWhiteNoise(4096);
+    const auto noiseAnalysis = noiseAnalyzer.process(
+        noise.data(), static_cast<int>(noise.size()), 16000.0f,
+        0.95f, 60000);
+    const auto noiseTracks = noiseTracker.process(noiseAnalysis);
+    std::printf("FORMANT_NOISE_DIAGNOSTIC analyzer=%d tracker=%d candidates:",
+                noiseAnalysis.formantCount, noiseTracks.formantCount);
+    for (int i = 0; i < noiseAnalysis.formantCount; ++i)
+        std::printf(" %.1fHz/%.3f", noiseAnalysis.formants[i].frequencyHz,
+                    noiseAnalysis.formants[i].confidence);
+    std::printf("\n");
+    check(noiseTracks.formantCount <= 1,
+          "does not turn broadband noise into multiple stable formant tracks");
 
     tunex::FormantTracker duplicateTimestampTracker;
     duplicateTimestampTracker.configure(48000.0f);
