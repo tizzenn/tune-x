@@ -73,7 +73,7 @@ Do not use a single synthetic sine or harmonic test as a quality verdict.
 ## TUNE-X engineering gates against AIR
 
 ### Gate 1 — parity of essential controls
-- Verify the expanded scale choices in the MPC host UI and validate their musical behaviour with recorded vocals.
+- Verify the expanded scale and five-range choices in the MPC host UI and validate their behaviour with recorded vocals.
 - Define and document how Detection settings relate to AIR's five behaviours. Prefer named profiles over a vague percentage if that proves clearer in use.
 - Calibrate Speed against measured retune times; publish the response curve rather than claiming direct equivalence.
 - Keep Key, Scale and Reference independent of preset selection.
