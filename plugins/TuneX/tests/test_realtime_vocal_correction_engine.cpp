@@ -191,9 +191,11 @@ int main()
 
 
     // Exercise additional supported host rates and callback block sizes.
-    const auto testLatencyConfiguration = [&check, &analysis, &bypassMix](
+    const auto testLatencyConfiguration = [&check, &analysis, &mix](
         float rate, int block)
     {
+        tunex::CorrectionMixStage::Settings latencyBypass = mix;
+        latencyBypass.bypass = true;
         tunex::RealtimeVocalCorrectionEngine candidate;
         const bool prepared = candidate.prepare(rate, block);
         check(prepared, "prepares an additional sample-rate/block-size configuration");
@@ -214,7 +216,7 @@ int main()
             float* channelL = left.data() + first;
             float* channelR = right.data() + first;
             if (!candidate.process(channelL, channelR, block, analysis,
-                                   bypassMix, channelL, channelR))
+                                   latencyBypass, channelL, channelR))
             {
                 ok = false;
                 break;
