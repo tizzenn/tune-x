@@ -318,7 +318,7 @@ int main()
                 third = third || std::fabs(frequency - 2700.0f) < 560.0f;
             }
             std::printf(
-                "FORMANT_PHASE_SWEEP f0=%.0f phase=%.2f count=%d f1=%d f2=%d f3=%d\\n",
+                "FORMANT_PHASE_SWEEP f0=%.0f phase=%.2f count=%d f1=%d f2=%d f3=%d\n",
                 fundamental, phaseOffset, detected.formantCount,
                 first ? 1 : 0, second ? 1 : 0, third ? 1 : 0);
             char label[120]{};
