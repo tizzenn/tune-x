@@ -100,7 +100,7 @@ The gating workflow runs the DSP unit tests, the synthetic analysis-to-audio cor
 - MPC Plugin Builder SDK.
 - MPC Live II running MPC OS 3.10.1 or newer, with Enable Enhancements and External Plugin Support enabled.
 
-See [docs/architecture.md](docs/architecture.md), [docs/pitch-shifter-evaluation.md](docs/pitch-shifter-evaluation.md) and [docs/build-and-test.md](docs/build-and-test.md).
+See [docs/architecture.md](docs/architecture.md), [docs/pitch-shifter-evaluation.md](docs/pitch-shifter-evaluation.md), [docs/air-vocal-tuner-comparison.md](docs/air-vocal-tuner-comparison.md) and [docs/build-and-test.md](docs/build-and-test.md).
 
 ## Current status
 
