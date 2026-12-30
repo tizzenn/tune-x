@@ -103,7 +103,7 @@ std::uint64_t PsolaPendingGrainQueue::requiredLastSourceSample(
         static_cast<double>(event.sourcePeriodSamples) /
         static_cast<double>(event.pitchRatio);
     const double halfWidth = std::ceil(std::max(
-        0.5 * static_cast<double>(event.sourcePeriodSamples),
+        static_cast<double>(event.sourcePeriodSamples),
         synthesisPeriod));
     if (halfWidth >= static_cast<double>(
                          std::numeric_limits<std::uint64_t>::max() -
