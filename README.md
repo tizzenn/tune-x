@@ -11,7 +11,7 @@ Real-time vocal pitch-correction effect for standalone Akai MPC hardware, starti
 - Three distinct correction behaviours: **Musical**, **Melodic**, and **Hard Tune**.
 - Five starting-point presets within each mode: **Natural**, **Tight**, **Strong**, **Extreme**, and **Robot**.
 - Touchscreen controls using rotary knobs, with Q-Link assignments.
-- Adjustable key and scale, dry/wet mix, and output level; formant controls are present in the interface but formant processing is not implemented yet.
+- Adjustable key and scale, dry/wet mix, and output level; formant processing is not implemented; reserved Formant and Formant Shift parameters are hidden from the custom UI until the DSP is ready.
 - Low latency, predictable CPU use, and stable operation on MPC Live II.
 
 ## Target platform
@@ -22,9 +22,9 @@ The SDK requires MPC OS 3.10.1 or later with External Plugin Support enabled.
 
 ## User interface principles
 
-- Main page: Mode, Preset, Strength, Speed, Humanize, Formant, Mix, Output, Key, Scale, and Bypass.
+- Main page: Mode, Preset, Strength, Speed, Humanize, Mix, Output, Key, Scale, and Bypass.
 - Percentage-based parameters use rotary knobs rather than slider bars.
-- Advanced page: Detection Profile and Detection fine adjustment, tracking, transition, vibrato, vocal range, reference tuning, fine tuning, and detailed formant controls.
+- Advanced page: Detection Profile and Detection fine adjustment, tracking, transition, vibrato, vocal range, reference tuning and fine tuning. Formant controls remain hidden until validated DSP is available.
 - The Mode and Preset selectors are implemented independently; selecting a preset applies its starting values without changing Mode.
 - The 15 factory combinations update Strength, Speed and Humanize. User preset editing, modified-state tracking and persistent user preset storage are not implemented yet.
 
