@@ -431,6 +431,27 @@ int main()
         std::snprintf(label, sizeof(label),
                       "tracks synthetic resonance bands at %.0f Hz", sampleRate);
         check(detected.valid && first && second && third, label);
+
+        auto gainScaled = multiRateVowel;
+        for (float& sample : gainScaled)
+            sample *= 0.25f;
+        const auto gainScaledDetection = analyzer.process(
+            gainScaled.data(), static_cast<int>(gainScaled.size()),
+            sampleRate, 0.95f, 16385);
+        bool gainStable = gainScaledDetection.valid &&
+                          gainScaledDetection.formantCount == detected.formantCount;
+        for (int i = 0; gainStable && i < detected.formantCount; ++i)
+        {
+            gainStable =
+                std::fabs(gainScaledDetection.formants[i].frequencyHz -
+                          detected.formants[i].frequencyHz) < 2.0f &&
+                std::fabs(gainScaledDetection.formants[i].confidence -
+                          detected.formants[i].confidence) < 0.02f;
+        }
+        std::snprintf(label, sizeof(label),
+                      "preserves resonance estimates under gain scaling at %.0f Hz",
+                      sampleRate);
+        check(gainStable, label);
     }
 
     const auto badLowRate = analyzer.process(vowel.data(), static_cast<int>(vowel.size()),
