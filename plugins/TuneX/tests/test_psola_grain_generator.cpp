@@ -30,9 +30,9 @@ int main()
 
     auto result = generator.generate(history, 200, 40.0f, 2.0f,
                                      weighted, weights, 257);
-    check(result.valid && result.sampleCount == 41 &&
-          result.halfWidth == 20,
-          "creates a 2x pitch grain with the expected synthesis width");
+    check(result.valid && result.sampleCount == 81 &&
+          result.halfWidth == 40,
+          "keeps the original source-cycle grain width during a 2x pitch shift");
 
     const int center = result.halfWidth;
     check(std::fabs(weights[center] - 1.0f) < 1.0e-6f &&
@@ -42,8 +42,8 @@ int main()
     const int offset = 5;
     check(weights[center + offset] > 0.0f &&
           std::fabs(weighted[center + offset] / weights[center + offset] -
-                    210.0f) < 1.0e-4f,
-          "grain samples source audio at the pitch-scaled offset");
+                    205.0f) < 1.0e-4f,
+          "grain preserves the original waveform samples instead of resampling them");
 
     result = generator.generate(history, 200, 40.0f, 0.5f,
                                 weighted, weights, 257);
