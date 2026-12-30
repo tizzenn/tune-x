@@ -140,12 +140,15 @@ int main()
     }
     check(dcOffsetResult.valid && dcF1 && dcF2 && dcF3,
           "rejects DC offset influence on synthetic resonance candidates");
+    check(std::fabs(dcOffsetResult.rms - result.rms) < 1.0e-5f,
+          "reports AC RMS consistently when a DC offset is present");
     std::vector<float> dcOnly(vowel.size(), 0.25f);
     const auto dcOnlyResult = analyzer.process(
         dcOnly.data(), static_cast<int>(dcOnly.size()), kDefaultRate,
         0.95f, 9004);
-    check(!dcOnlyResult.valid && dcOnlyResult.formantCount == 0,
-          "rejects a DC-only frame after mean removal");
+    check(!dcOnlyResult.valid && dcOnlyResult.formantCount == 0 &&
+          dcOnlyResult.rms == 0.0f,
+          "rejects a DC-only frame and reports zero AC RMS");
 
     auto gainScaledVowel = vowel;
     for (float& sample : gainScaledVowel)
