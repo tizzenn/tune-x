@@ -18,4 +18,4 @@ The Humanize control retains the fast pitch movement around the stabilized F0. T
 
 ## Confidence smoothing
 
-The note tracker smooths detector confidence with a 20 ms one-pole response using elapsed frame time. Confidence is updated once per frame and the returned value is the smoothed state, not the raw YIN confidence. Non-finite confidence or frame duration is handled safely. This avoids frame-rate-dependent double updates and gives downstream region decisions a steadier confidence signal.
+The note tracker smooths detector confidence with a 20 ms one-pole response using elapsed frame time. Confidence is updated once per frame and the returned value is the smoothed state, not the raw YIN confidence. Non-finite confidence or frame duration is handled safely. This avoids frame-rate-dependent double updates. The smoothed confidence is exposed in the tracker result; the current correction controller does not yet use it as a region gate.
