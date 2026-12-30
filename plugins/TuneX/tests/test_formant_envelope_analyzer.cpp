@@ -272,7 +272,7 @@ int main()
             kDefaultRate, 0.95f, 47000u + static_cast<std::uint64_t>(order),
             order);
         std::printf(
-            "FORMANT_ORDER_NOISE order=%d white=%d colored=%d\\n",
+            "FORMANT_ORDER_NOISE order=%d white=%d colored=%d\n",
             order, whiteResult.formantCount, coloredResult.formantCount);
         char label[112]{};
         std::snprintf(label, sizeof(label),
