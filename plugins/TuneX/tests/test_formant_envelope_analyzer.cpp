@@ -128,6 +128,12 @@ int main()
             third = third || std::fabs(frequency - 2700.0f) < 550.0f;
         }
 
+        if (sampleRate >= 96000.0f)
+        {
+            std::printf("DBG valid=%d count=%d ", detected.valid, detected.formantCount);
+            for (int i = 0; i < detected.formantCount; ++i)
+                std::printf("%.0f ", detected.formants[i].frequencyHz);
+        }
         char label[128]{};
         std::snprintf(label, sizeof(label),
                       "tracks synthetic resonance bands at %.0f Hz", sampleRate);
