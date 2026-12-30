@@ -59,7 +59,7 @@ The following modules form the current real-time analysis and correction path. T
 - Releases stale pitch state after a bounded unvoiced interval.
 
 ### Scale quantizer
-- Supports chromatic, major, natural minor, harmonic minor, melodic minor and custom 12-note masks.
+- Supports chromatic, major, natural minor, harmonic minor, melodic minor, Dorian, Phrygian, Lydian, Mixolydian, Locrian, major pentatonic, major/minor triads, root-only and custom 12-note masks.
 - Applies Key, reference tuning and Fine Tune.
 - Returns target frequency and a signed correction offset in cents.
 
