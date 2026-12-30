@@ -136,7 +136,7 @@ Evaluate:
 
 The staged engineering specification is in [`docs/formant-processing-design.md`](formant-processing-design.md). A standalone fixed-memory LPC spectral-envelope analyzer now exists as an experimental analysis primitive: it estimates autocorrelation coefficients, evaluates a fixed spectral grid and returns coarse resonance candidates with source-time timestamps. Its current validated input ceiling is 48 kHz; higher rates are rejected rather than guessed. A standalone fixed-memory FormantTracker now associates candidates across source-time frames with bounded smoothing and stale release. Its provisional candidate-confidence floor is 0.10 (reduced from 0.18 after periodic-excitation tests showed weak but repeatable second resonances); a deterministic white-noise negative control guards against admitting multiple spurious tracks. Neither stage is connected to the callback or Formant controls, and their synthetic tests do not establish real-vocal formant preservation. A separate bounded envelope-warp prototype remains a later stage.
 
-Pitch and formant control must be treated separately. The neutral setting should preserve the original vocal timbre. The UI's Formant control will have a clearly marked neutral position; the mapping and range will be finalized after the chosen pitch-shifter is evaluated.
+Pitch and formant control must be treated separately. The neutral setting should preserve the original vocal timbre. The reserved Formant and Formant Shift parameters are currently hidden from the custom UI and must remain inactive until a validated processor and control mapping exist.
 
 ## 3. Modes
 
@@ -194,7 +194,7 @@ Key and Scale are selection parameters, not percentage knobs.
 - Vocal Range: expected low/high F0 bounds.
 - Reference: tuning reference in Hz (default candidate: 440 Hz).
 - Fine Tune: global offset in cents.
-- Formant Shift: manual formant offset, if supported by the selected shifter.
+- Formant Shift: reserved host parameter; hidden and inactive until a validated formant-warp stage exists.
 
 Avoid exposing multiple controls that do the same thing. Advanced parameters should have documented interactions with the main controls.
 
