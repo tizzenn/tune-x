@@ -170,6 +170,38 @@ int main()
     check(gainInvariant,
           "keeps resonance frequency and confidence stable under input gain scaling");
 
+    // Exercise gain invariance over a wide but representable amplitude range.
+    // The analyzer must not silently change its resonance model merely because
+    // a host supplies a much hotter or quieter floating-point signal.
+    bool wideGainInvariant = true;
+    for (const float gain : {0.01f, 0.1f, 10.0f, 1000.0f,
+                             100000.0f, 1.0e8f, 1.0e12f, 1.0e15f})
+    {
+        auto scaled = vowel;
+        for (float& sample : scaled)
+            sample *= gain;
+        const auto scaledResult = analyzer.process(
+            scaled.data(), static_cast<int>(scaled.size()),
+            kDefaultRate, 0.95f, 9050);
+        wideGainInvariant = wideGainInvariant && scaledResult.valid &&
+                            scaledResult.formantCount == result.formantCount &&
+                            std::isfinite(scaledResult.rms);
+        for (int i = 0; wideGainInvariant && i < result.formantCount; ++i)
+        {
+            wideGainInvariant =
+                std::isfinite(scaledResult.formants[i].frequencyHz) &&
+                std::isfinite(scaledResult.formants[i].bandwidthHz) &&
+                std::isfinite(scaledResult.formants[i].prominenceDb) &&
+                std::isfinite(scaledResult.formants[i].confidence) &&
+                std::fabs(scaledResult.formants[i].frequencyHz -
+                          result.formants[i].frequencyHz) < 2.0f &&
+                std::fabs(scaledResult.formants[i].confidence -
+                          result.formants[i].confidence) < 0.02f;
+        }
+    }
+    check(wideGainInvariant,
+          "keeps LPC resonance estimates stable across a wide input-gain range");
+
     const float alternateFrequencies[3] = {500.0f, 1700.0f, 3200.0f};
     const auto alternateVowel = makeVowel(
         kDefaultRate, 2048, alternateFrequencies);
