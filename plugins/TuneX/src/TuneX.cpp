@@ -5,6 +5,7 @@
 #include "mpc_plugin.h"
 #include "dsp/CorrectionPresetBank.h"
 #include "dsp/RealtimeVocalCorrectionEngine.h"
+#include "dsp/DetectionProfile.h"
 
 #include <atomic>
 #include <cmath>
@@ -28,6 +29,7 @@ public:
         kTransition,
         kVibrato,
         kDetection,
+        kDetectionProfile,
         kTracking,
         kVocalRange,
         kReference,
@@ -79,6 +81,8 @@ public:
         addParam(floatParam("transition", "Transition", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(floatParam("vibrato", "Vibrato", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(floatParam("detection", "Detection", 0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(choiceParam("detectionprofile", "Detection Profile",
+            {"Unworried", "Default", "Selective", "Picky", "Blind", "Custom"}, 1));
         addParam(floatParam("tracking", "Tracking", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(choiceParam("vocalrange", "Vocal Range",
             {"Very Low", "Low", "Mid", "Mid High", "Very High"}, 2));
@@ -93,6 +97,32 @@ public:
     void parameterChanged(int index, float plainValue) override
     {
         (void)plainValue;
+        if (index == kDetectionProfile)
+        {
+            bool expected = false;
+            if (!applyingPreset_.compare_exchange_strong(
+                    expected, true, std::memory_order_acq_rel))
+                return;
+
+            const int profile = getInt(kDetectionProfile);
+            if (profile >= 0 && profile < 5)
+                set(kDetection, tunex::detectionPercentForProfile(profile));
+
+            applyingPreset_.store(false, std::memory_order_release);
+            return;
+        }
+
+        if (index == kDetection)
+        {
+            bool expected = false;
+            if (!applyingPreset_.compare_exchange_strong(
+                    expected, true, std::memory_order_acq_rel))
+                return;
+            set(kDetectionProfile, 5); // Manual adjustment becomes Custom.
+            applyingPreset_.store(false, std::memory_order_release);
+            return;
+        }
+
         if (index != kMode && index != kPreset)
             return;
 

@@ -24,7 +24,7 @@ The SDK requires MPC OS 3.10.1 or later with External Plugin Support enabled.
 
 - Main page: Mode, Preset, Strength, Speed, Humanize, Formant, Mix, Output, Key, Scale, and Bypass.
 - Percentage-based parameters use rotary knobs rather than slider bars.
-- Advanced page: detection, tracking, transition, vibrato, vocal range, reference tuning, fine tuning, and detailed formant controls.
+- Advanced page: Detection Profile and Detection fine adjustment, tracking, transition, vibrato, vocal range, reference tuning, fine tuning, and detailed formant controls.
 - The Mode and Preset selectors are implemented independently; selecting a preset applies its starting values without changing Mode.
 - The 15 factory combinations update Strength, Speed and Humanize. User preset editing, modified-state tracking and persistent user preset storage are not implemented yet.
 
@@ -109,7 +109,7 @@ Committed:
 - MPC VST2 effect manifest and initial UI.
 - C++ effect entry point and parameter definitions.
 - Stereo-linked real-time vocal correction engine connected to the MPC callback, with separate L/R PSOLA rendering and a 2048-sample declared latency.
-- Independent YIN detector with range-aware decimation, note tracker, sample-driven analysis driver, timed feature alignment, correction-region protection, scale quantizer, correction smoother, Detection and Tracking controls, and Strength/Speed/Humanize correction-control stage.
+- Independent YIN detector with range-aware decimation, note tracker, sample-driven analysis driver, timed feature alignment, correction-region protection, scale quantizer, correction smoother, Detection profiles with a continuous fine-adjustment control, Tracking, and Strength/Speed/Humanize correction-control stage.
 - Experimental streaming PSOLA scheduler, history, grain generator, pending queue, overlap-add buffer, latency-aligned block pipeline and synthetic end-to-end analysis-to-audio path.
 - Independent Mode/Preset selectors and 15 factory preset combinations.
 - Synthetic unit tests and GitHub Actions for DSP tests, real-time wrapper, native/ARM builds and MPC Host Simulator.

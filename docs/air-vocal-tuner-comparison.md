@@ -22,7 +22,7 @@ Official manual: https://cdn.inmusicbrands.com/akai/214SMPCSTEMS/MPC%20Software%
 | Area | AIR Vocal Tuner reference | TUNE-X current status |
 |---|---|---|
 | Host | MPC standalone and MPC Desktop | MPC external-plugin target; SDK builds and desktop host simulation pass |
-| Detection | Five named detection behaviours | Continuous Detection control connected to YIN threshold and voiced-region confidence; named profiles still not implemented |
+| Detection | Five named detection behaviours | Five selectable profile starting points plus a continuous Detection fine-adjustment knob; profile names are references only, not claims about AIR internals |
 | Voice range | Five named ranges | Five matching choices exposed with provisional analysis windows: 60–180, 60–300, 80–500, 120–800 and 180–1200 Hz; these are not AIR's internal thresholds and need vocal validation |
 | Key / scale | Broad scale list including modes, pentatonic and triads | Chromatic, major/minor, harmonic/melodic minor, five church modes, major pentatonic, major/minor triads, root-only and custom 12-note masks implemented; verify in MPC UI |
 | Retune | 1–1000 ms | Speed is a percentage mapped to provisional mode-specific one-pole time constants, not an AIR-equivalent Retune Time. Musical: 220→8 ms; Melodic: 120→2 ms; Hard Tune: 45→0.5 ms from Speed 0→100. A one-pole reaches about 90% in 2.3 time constants |
@@ -97,6 +97,20 @@ Only after parity and quality gates, complete the additional TUNE-X controls:
 - Vibrato handling with an explicit preserve/reduce control.
 - Humanize behaviour validated on real expressive vocals.
 - Independent Tracking control with documented trade-offs.
+
+## TUNE-X Detection profile starting points
+
+The selector offers the same five labels shown in AIR's documented interface, but the values below are TUNE-X's own starting points for its existing YIN threshold and voiced-region confidence controls. They are **not reverse-engineered AIR settings** and do not imply algorithmic parity. The continuous Detection knob remains available for fine adjustment; moving it changes the profile selector to Custom.
+
+| Profile label | TUNE-X Detection starting point |
+|---|---:|
+| Unworried | 65% |
+| Default | 50% |
+| Selective | 35% |
+| Picky | 20% |
+| Blind | 85% |
+
+The profile values are deliberately provisional until they can be evaluated against recorded vocals. The percentage is not a direct probability or a universal measure of pitch confidence.
 
 ## Current Speed response curves
 

@@ -1,4 +1,5 @@
 #include "../src/dsp/VocalCorrectionAnalysisDriver.h"
+#include "../src/dsp/DetectionProfile.h"
 
 #include <cmath>
 #include <cstdio>
@@ -39,6 +40,16 @@ int main()
     float controlWet[32]{};
     tunex::VocalCorrectionAnalysisDriver driver;
     tunex::VocalCorrectionAnalysisDriver::Settings settings;
+    check(tunex::detectionPercentForProfile(0) == 65.0f &&
+              tunex::detectionPercentForProfile(1) == 50.0f &&
+              tunex::detectionPercentForProfile(2) == 35.0f &&
+              tunex::detectionPercentForProfile(3) == 20.0f &&
+              tunex::detectionPercentForProfile(4) == 85.0f,
+          "maps named detection profiles to documented TUNE-X starting points");
+    check(tunex::detectionPercentForProfile(-1) == 50.0f &&
+              tunex::detectionPercentForProfile(5) == 50.0f,
+          "falls back to Default for invalid detection profile indices");
+
     check(driver.configure(controlSamples, controlRatios, controlWet, 32,
                            settings),
           "configures fixed-memory block analysis driver");

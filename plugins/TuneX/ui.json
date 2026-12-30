@@ -23,6 +23,7 @@
       "controls": [
         { "param": "Transition", "widget": "knob" },
         { "param": "Vibrato", "widget": "knob" },
+        { "param": "Detection Profile", "widget": "knob", "overlay": "menu" },
         { "param": "Detection", "widget": "knob" },
         { "param": "Tracking", "widget": "knob" },
         { "param": "Vocal Range", "widget": "knob", "overlay": "menu" },
