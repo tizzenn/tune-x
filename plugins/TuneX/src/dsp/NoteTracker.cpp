@@ -73,7 +73,7 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
 
     // Vibrato and small pitch motion are smoothed in log-frequency space.
     // Jumps larger than 120 cents are treated as a possible note transition
-    // or octave error and require three agreeing analysis frames.
+    // or octave error and require two to four agreeing frames, depending on Tracking.
     if (std::fabs(centsFromCurrent) <= 120.0f)
     {
         const float trackingTimeMs = 6.0f +
