@@ -39,6 +39,39 @@ int main()
     check(highFeatures.highFrequencyRatio > 0.60f,
           "high-frequency signal produces high upper-band ratio");
 
+    // Broadband fricative-like noise should be distinguishable from a
+    // periodic vowel even when both occupy the same vocal input channel.
+    extractor.reset();
+    std::vector<float> fricative(1024);
+    std::uint32_t noiseState = 0x13579BDFu;
+    for (float& sample : fricative)
+    {
+        noiseState = noiseState * 1664525u + 1013904223u;
+        const float noise = static_cast<float>(
+            static_cast<std::int32_t>(noiseState >> 8)) / 8388608.0f;
+        sample = 0.28f * noise;
+    }
+    const auto fricativeFeatures = extractor.processHop(
+        fricative.data(), static_cast<int>(fricative.size()),
+        kSampleRate, settings);
+    check(fricativeFeatures.rms > 0.1f &&
+          fricativeFeatures.highFrequencyRatio > 0.45f,
+          "broadband fricative-like noise raises the upper-band protection feature");
+
+    extractor.reset();
+    std::vector<float> vowelThenFricative(1024);
+    for (int i = 0; i < 1024; ++i)
+    {
+        const float vowel = 0.28f * std::sin(2.0f * kPi * 220.0f *
+                                             i / kSampleRate);
+        vowelThenFricative[static_cast<std::size_t>(i)] = vowel;
+    }
+    const auto vowelFeatures = extractor.processHop(
+        vowelThenFricative.data(), static_cast<int>(vowelThenFricative.size()),
+        kSampleRate, settings);
+    check(vowelFeatures.highFrequencyRatio < 0.15f,
+          "periodic vowel retains a low upper-band protection feature");
+
     extractor.reset();
     std::vector<float> silence(256, 0.0f);
     extractor.processHop(silence.data(), static_cast<int>(silence.size()), kSampleRate, settings);
