@@ -77,6 +77,29 @@ int main()
             std::fabs(sample - 0.25f) < 1.0e-6f;
     check(envelopeBypassDry, "per-sample wet envelope respects global bypass");
 
+    // Switching bypass while fully wet must crossfade to dry without a discontinuity.
+    settings.smoothingMs = 5.0f;
+    settings.bypass = true;
+    std::vector<float> transitionDry(1200, 0.25f);
+    std::vector<float> transitionWet(1200, 0.75f);
+    std::vector<float> transitionOut(1200, 0.0f);
+    float fullWet[1200];
+    for (float& value : fullWet) value = 1.0f;
+    stage.reset(1.0f);
+    stage.processWithWetEnvelope(
+        transitionDry.data(), transitionWet.data(), transitionOut.data(),
+        static_cast<int>(transitionOut.size()), sampleRate, fullWet, settings);
+    float previous = 0.75f;
+    bool monotonicBypass = true;
+    for (float value : transitionOut)
+    {
+        monotonicBypass = monotonicBypass && value <= previous + 1.0e-6f &&
+                          value >= 0.25f - 1.0e-6f;
+        previous = value;
+    }
+    check(monotonicBypass && transitionOut.back() < 0.255f,
+          "bypass crossfades monotonically from wet to dry");
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
