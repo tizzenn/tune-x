@@ -122,7 +122,7 @@ The current code uses logarithmic interpolation between these endpoints as Speed
 | Melodic | 120 | 43.1 | 15.5 | 5.6 | 2 |
 | Hard Tune | 45 | 14.6 | 4.7 | 1.5 | 0.5 |
 
-For a one-pole smoother, approximately 90% of a step response is reached after 2.3 time constants. The actual vocal result also depends on analysis hop, note tracking, PSOLA scheduling and pitch-mark availability. These numbers must not be presented as AIR-compatible millisecond settings until the A/B protocol measures equivalent settling behaviour.
+For a one-pole smoother, approximately 90% of a step response is reached after 2.3 time constants. The one-pole implementation is now regression-tested to reach the expected ~90% response after 2.3 time constants across different simulated host block durations. The actual vocal result also depends on analysis hop, note tracking, PSOLA scheduling and pitch-mark availability. These numbers must not be presented as AIR-compatible millisecond settings until the A/B protocol measures equivalent settling behaviour.
 
 ## Current decision
 

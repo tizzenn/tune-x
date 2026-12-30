@@ -1,6 +1,7 @@
 #include "../src/dsp/CorrectionSmoother.h"
 
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 
 int main()
@@ -29,6 +30,38 @@ int main()
 
     check(smoother.process(250.0f, 10.0f, 0.0f) == 250.0f,
           "zero time constant applies the target immediately");
+
+    // A one-pole reaches 1-exp(-2.3) ~= 90% after 2.3 time constants.
+    // Different host block durations must produce the same elapsed-time response.
+    const auto responseAfter = [](const float* frameDurations, int count,
+                                  float totalMs, float tauMs)
+    {
+        tunex::CorrectionSmoother response;
+        response.reset();
+        float elapsed = 0.0f;
+        int index = 0;
+        while (elapsed < totalMs - 1.0e-5f)
+        {
+            const float duration = std::min(frameDurations[index % count],
+                                            totalMs - elapsed);
+            response.process(1000.0f, duration, tauMs);
+            elapsed += duration;
+            ++index;
+        }
+        return response.currentCents() / 1000.0f;
+    };
+    const float framesA[] = {5.0f};
+    const float framesB[] = {11.6f};
+    const float framesC[] = {3.0f, 17.0f, 7.5f, 12.0f};
+    const float elapsed = 2.3f * 42.0f;
+    const float expected90 = 1.0f - std::exp(-2.3f);
+    const float responseA = responseAfter(framesA, 1, elapsed, 42.0f);
+    const float responseB = responseAfter(framesB, 1, elapsed, 42.0f);
+    const float responseC = responseAfter(framesC, 4, elapsed, 42.0f);
+    check(std::fabs(responseA - expected90) < 0.001f &&
+              std::fabs(responseB - expected90) < 0.001f &&
+              std::fabs(responseC - expected90) < 0.001f,
+          "reaches the expected 90% response independent of block duration");
 
     smoother.reset(-35.0f);
     check(smoother.currentCents() == -35.0f,

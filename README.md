@@ -80,7 +80,7 @@ Synthetic tests cover:
 - Note tracking through isolated octave glitches, persistent octave transitions and silence.
 - Scheduler fill, hop timing, chronological wrap and reset.
 - Scale selection, key transposition, custom scales, reference tuning and correction direction.
-- Correction smoothing, Strength, Speed and mode response ordering.
+- Correction smoothing, elapsed-time response across different block durations, Strength, Speed and mode response ordering.
 - Timed absolute pitch-mark analysis plus streaming PSOLA scheduling, source history, grain extraction/lookahead, pending-event queue, overlap-add normalization and a block-level renderer coordinator.
 
 The gating workflow runs the DSP unit tests, the synthetic analysis-to-audio correction test, the stereo-linked real-time engine test, the official SDK native/ARM32/ARM64 builds and the desktop MPC host-simulator check. The host simulator verifies plugin loading, processing, state, parameter changes, in-place operation, silence handling and desktop callback timing; its CPU measurement is not representative of the MPC Live II. The older offline PSOLA prototype tests remain in the repository but are excluded from gating CI because they still have known pitch-accuracy failures. The new real-time wrapper shares pitch/region analysis across stereo channels, renders each channel independently, and declares 2048 samples of latency. Synthetic tests are not real-vocal or hardware validation.
