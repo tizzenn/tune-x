@@ -22,6 +22,7 @@ public:
     {
         float minFrequencyHz = 60.0f;
         float maxFrequencyHz = 1200.0f;
+        float detectionPercent = 50.0f;
         CorrectionFeatureExtractor::Settings features{};
         CorrectionRegionDetector::Settings region{};
         PitchCorrectionController::Settings pitch{};
