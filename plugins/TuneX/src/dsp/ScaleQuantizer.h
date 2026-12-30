@@ -10,6 +10,15 @@ enum class ScaleType
     Minor,
     HarmonicMinor,
     MelodicMinor,
+    Dorian,
+    Phrygian,
+    Lydian,
+    Mixolydian,
+    Locrian,
+    Pentatonic,
+    MajorTriad,
+    MinorTriad,
+    Root,
     Custom
 };
 
