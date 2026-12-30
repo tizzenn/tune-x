@@ -84,6 +84,14 @@ VibratoDetector::Result VibratoDetector::process(float residualCents,float frame
  }
  if(bestLag<minLag)
   bestLag=0;
+ // A strong half-lag peak means the apparent period may be a subharmonic
+ // (for example, 10 Hz reported as 5 Hz). Do not reject a genuine slower
+ // vibrato merely because it contains a faster secondary modulation.
+ if(bestLag>=4) {
+  const double halfLagCorrelation=correlations[bestLag/2];
+  if(halfLagCorrelation>0.65 && halfLagCorrelation>bestCorrelation+0.10)
+   bestLag=0;
+ }
  if(bestLag>0) {
   result.frequencyHz=1000.0f/(static_cast<float>(bestLag)*frameDurationMs);
   result.confidence=static_cast<float>(std::max(0.0,std::min(1.0,(bestCorrelation-0.35)/0.45)));
