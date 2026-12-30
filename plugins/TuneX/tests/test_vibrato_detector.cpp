@@ -16,6 +16,15 @@ int main() {
  }
  check(result.confidence>0.55f&&result.frequencyHz>=4.0f&&result.frequencyHz<=6.0f&&result.amplitudeCents>10.0f,"detects sustained 5 Hz, 18-cent vibrato");
  detector.reset();
+ for(int i=0;i<320;++i) {
+  const float time=static_cast<float>(i)*0.005f;
+  const float cents=18.0f*std::sin(2.0f*3.14159265358979323846f*5.0f*time)+
+                    4.0f*std::sin(2.0f*3.14159265358979323846f*15.0f*time);
+  result=detector.process(cents,5.0f);
+ }
+ check(result.confidence>0.55f&&result.frequencyHz>=4.0f&&result.frequencyHz<=6.0f,
+       "finds in-band vibrato despite a faster superimposed modulation");
+ detector.reset();
  for(int i=0;i<220;++i) {
   const float cents=12.0f*std::sin(2.0f*3.14159265358979323846f*3.5f*static_cast<float>(i)*0.010f);
   result=detector.process(cents,10.0f);

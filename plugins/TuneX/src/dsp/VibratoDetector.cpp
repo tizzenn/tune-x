@@ -71,7 +71,8 @@ VibratoDetector::Result VibratoDetector::process(float residualCents,float frame
  int bestLag=0;
  // Find the first strong autocorrelation peak, not the strongest peak.
  // Later peaks can be integer-period aliases (e.g. 10 Hz mistaken for 5 Hz).
- for(int lag=2;lag<maxLag;++lag) {
+ const int firstCandidateLag=std::max(2,minLag);
+ for(int lag=firstCandidateLag;lag<maxLag;++lag) {
   const double correlation=correlations[lag];
   if(correlation>0.55 &&
      correlation>=correlations[lag-1] &&

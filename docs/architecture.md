@@ -101,7 +101,7 @@ Speed controls the response time of the correction, independently from Strength:
 - Higher values: faster movement.
 - Hard Tune mode may enforce a very fast response, while still allowing the user to adjust it within safe bounds.
 
-Humanize now controls how much fast pitch movement around the stabilized F0 is retained: 0% corrects that residual as well as the note-center offset, while 100% preserves it rather than chasing vibrato. Its range and feel still require listening tests; it must not destabilize note tracking. Strength remains authoritative, so 0% Strength always produces unity pitch ratio.
+Humanize controls how much fast pitch movement around the stabilized F0 is retained. The separate Vibrato control uses a bounded periodicity detector on the residual pitch (currently targeting 3–9 Hz) and preserves the detected periodic component independently of Humanize. The detector is a provisional signal-processing heuristic, not phoneme or vibrato-intent recognition; its thresholds and musical feel require recorded-vocal validation. Strength remains authoritative, so 0% Strength always produces unity pitch ratio.
 
 ### Pitch shifter
 
@@ -186,7 +186,7 @@ Key and Scale are selection parameters, not percentage knobs.
 ## 6. Advanced controls
 
 - Transition: note-change behaviour and smoothing.
-- Vibrato: amount of vibrato retained.
+- Vibrato: amount of detected 3–9 Hz periodic pitch modulation retained; currently experimental and subject to recorded-vocal validation.
 - Detection: detector sensitivity / confidence threshold.
 - Tracking: temporal stability.
 - Vocal Range: expected low/high F0 bounds.

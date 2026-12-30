@@ -29,7 +29,7 @@ Official manual: https://cdn.inmusicbrands.com/akai/214SMPCSTEMS/MPC%20Software%
 | Reference | 420–460 Hz | Reference tuning uses AIR’s documented 420–460 Hz range, with 440 Hz default, and is supported in quantization |
 | Natural / robotic | Product claims discreet through robotic correction | Musical, Melodic and Hard Tune response paths exist, but audible differentiation needs real-voice testing |
 | Formants | No dedicated formant control listed in the Vocal Tuner parameter table | Dedicated formant processing is not implemented |
-| Vibrato | No dedicated vibrato control listed in the Vocal Tuner parameter table | User-facing Vibrato control is not yet connected |
+| Vibrato | No dedicated vibrato control listed in the Vocal Tuner parameter table | A periodic 3–9 Hz residual-pitch detector feeds an independent Vibrato preservation control; synthetic tests only, not validated on recorded voices |
 | Latency / CPU | Not specified in the cited MPC parameter table | TUNE-X declares 2048 samples; ARM32 real-time performance and measured end-to-end latency are unknown |
 
 Do not infer that a control absent from the published parameter table is impossible internally. The table records the exposed controls in the cited guide only.
@@ -94,7 +94,7 @@ Do not use a single synthetic sine or harmonic test as a quality verdict.
 ### Gate 4 — meaningful differentiation
 Only after parity and quality gates, complete the additional TUNE-X controls:
 - Formant preservation and a musically useful formant-shift stage.
-- Vibrato handling with an explicit preserve/reduce control.
+- Validate the implemented periodic vibrato detector and explicit preserve/reduce control on recorded voices; improve it if listening tests expose false detections.
 - Humanize behaviour validated on real expressive vocals.
 - Independent Tracking control with documented trade-offs.
 
