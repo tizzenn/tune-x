@@ -1,59 +1,93 @@
-# Formant processing design
+# TUNE-X — Formant-processing design
 
-## Status
-Design and validation plan only. No formant-preservation or formant-shift DSP is implemented by this document. The existing PSOLA grain generator retains source waveform shape rather than resampling each grain, which helps avoid classic pitch-shift/formant-shift coupling, but it is not a formant processor and does not guarantee invariant vocal resonances.
+**Status:** engineering specification; no formant processor is approved or implemented by this document.
 
-## Goals
-- Keep vocal resonances stable while pitch correction moves F0, including large upward and downward corrections.
-- Provide independent Formant preservation and Formant Shift controls.
-- Preserve consonants, breaths, transients, stereo image, and the declared 2048-sample latency.
-- Remain deterministic and bounded on MPC Live II ARM32.
-- Allocate memory in prepare/configure; no locks, I/O, heap allocation, or unbounded loops in the audio callback.
-- Fail safely to the unprocessed pitch-corrected signal if analysis is unreliable.
+## Goal
 
-## Proposed signal flow
-1. Tap the original linked-mono analysis signal before PSOLA and retain a short, sample-timestamped voiced frame.
-2. Tap the pitch-corrected mono signal after PSOLA, before final dry/wet mix.
-3. Estimate smooth spectral envelopes for both signals using a low-order LPC model (initial candidate: order 16 at 44.1/48 kHz, scaled conservatively for lower sample rates). Convert LPC coefficients to reflection coefficients and validate stability.
-4. Warp the source envelope's resonance frequencies by the Formant Shift ratio while retaining bandwidth/Q as a first approximation. Zero shift means the original envelope.
-5. Derive a bounded correction filter from corrected-output envelope to the desired source/shifted envelope. Keep the filter minimum-phase/stable; clamp per-band gain and total gain.
-6. Smooth the filter trajectory in reflection-coefficient or another stability-preserving representation, then apply it to the wet PSOLA path only.
-7. Blend the formant-corrected wet signal with the existing latency-aligned dry path. Consonant/transient protection remains authoritative.
+Keep vocal identity stable while the pitch shifter changes F0. Pitch correction and formant control are separate operations: changing synthesis-mark spacing must not be mistaken for formant preservation, and a neutral Formant setting must not introduce an audible spectral change.
 
-The initial LPC design is a hypothesis to prototype, not a commitment. Compare it against a cepstral-envelope implementation if LPC produces unstable estimates on breathy, noisy, or polyphonic material.
+The current TD-PSOLA renderer reuses source-rate waveform grains. This avoids the direct formant shift caused by simple resampling, but epoch selection, grain windows, overlap-add and changing periodicity can still alter the perceived spectral envelope. The existing synthetic harmonic-peak regression is only a coarse guard.
 
-## Timing and latency constraints
-- Reuse the engine's existing 2048-sample latency budget; do not silently add another lookahead delay.
-- Source and corrected analysis windows must refer to the same absolute source-time interval. Corrected samples are read at output time minus existing latency.
-- Do not publish a new filter until both matching analysis frames are complete.
-- Hold the last stable filter briefly through unvoiced gaps, then ramp correction toward neutral. Never extrapolate stale formant estimates indefinitely.
-- Ensure analysis never reads a buffer after it has been overwritten by output.
+## Proposed signal path
 
-## Stability and safety rules
-- Reject non-finite samples, low-energy frames, unvoiced frames, and frames with insufficient prediction gain.
-- Convert LPC to reflection coefficients and clamp each coefficient strictly inside the stable interval before reconstruction.
-- Bound Formant Shift range and per-band correction; neutral shift must be unity when preservation is disabled.
-- Limit filter coefficient changes per hop; interpolate only in a representation that cannot create unstable intermediate filters.
-- On invalid estimates, use the last valid stable filter briefly, then neutral; never inject NaNs or discontinuities.
-- Keep dry path bit-transparent apart from existing fixed latency and final mix/output gain.
+```text
+raw input
+  ├─ F0 / voicing / transient analysis
+  ├─ formant-envelope analysis (source-time, timestamped)
+  └─ dry delay ──────────────────────────────────────┐
+                                                     │
+PSOLA pitch correction ── neutral-envelope path ─────┤
+                                                     ├─ aligned mix → output
+optional formant shift ──────────────────────────────┘
+```
 
-## CPU and memory budget
-- Fixed frame and hop sizes; no dynamic FFT plans or allocation in process().
-- Initial prototype should use low LPC order and a small fixed number of frames per update.
-- Benchmark native, ARM32, and ARM64. Desktop host-simulator CPU is diagnostic only, not evidence of MPC hardware headroom.
-- Measure worst-case work with stereo, maximum supported block size, sustained low notes, rapid note changes, and maximum Formant Shift.
-- If the prototype cannot meet MPC budget, reduce update rate/order or use a coarser envelope representation rather than weakening realtime safety.
+The envelope analyzer must observe the original input, not the pitch-shifted output. Its frame timestamps must be expressed in absolute input-sample time and aligned to the same source-time controls as the pitch ratio and wet-protection envelope.
 
-## Required regression suite
-1. Synthetic voiced source with known F0 and three known resonances: correction up and down must keep resonance peaks within a defined tolerance.
-2. Neutral Formant Shift must match preservation mode; positive and negative shifts must move tracked resonances monotonically in the expected direction.
-3. Verify F0 correction and formant shift are independent: changing Formant Shift must not alter measured F0.
-4. Test low/high voice ranges, 60 Hz and 1.2 kHz limits, 8/44.1/48 kHz sample rates, and supported block sizes.
-5. Reject silence, unvoiced noise, fricatives, transients, NaNs, infinities, and pathological LPC inputs without unstable output.
-6. Check filter stability over parameter automation and note transitions; no clicks, runaway gain, NaNs, or clipping.
-7. Check dry/wet alignment and exact 2048-sample latency after the new stage.
-8. Compare real recorded vocals (sustained vowels, rap, breathy phrases, creaky voice, vibrato, consonant-heavy phrases) against AIR Vocal Tuner using level-matched blind listening.
-9. Benchmark on actual MPC Live II hardware before claiming readiness.
+## Envelope estimation candidate
 
-## Release gate
-CI, synthetic resonance tests, and host simulation are necessary but insufficient. Do not mark Formant or Formant Shift implemented, claim AIR parity, or publish a release until real vocal listening and MPC Live II performance tests pass.
+Start with a fixed-order LPC spectral-envelope estimator, not a full formant shifter:
+
+1. Accept a bounded, preallocated, mono voiced frame and its absolute center timestamp.
+2. Reject invalid sample rates, non-finite samples, low-energy frames, and frames without sufficient periodic/voiced confidence.
+3. Apply DC removal, a conservative pre-emphasis stage and a Hamming window. Keep all coefficients and work arrays fixed-size.
+4. Compute autocorrelation and solve the LPC system with Levinson–Durbin recursion. Bound reflection coefficients and reject unstable or ill-conditioned solutions rather than emitting arbitrary peaks.
+5. Evaluate the LPC spectral envelope on a fixed frequency grid. Detect broad resonances with bandwidth and frequency limits appropriate to vocal formants; do not label every harmonic peak as a formant.
+6. Return confidence, timestamp, and a bounded set of resonance candidates. Smooth accepted estimates in source time; do not let unvoiced frames overwrite the last valid voiced estimate.
+7. Reset or decay stale estimates across silence, unvoiced consonants and discontinuities.
+
+LPC order, pre-emphasis, window length, frequency grid, bandwidth limits and confidence thresholds remain tunable engineering parameters. Initial values must be chosen by tests, not presented as universal vocal-analysis constants.
+
+## Formant-shift stage (not yet authorized for production)
+
+Only after the estimator is validated should a separate formant-warp stage be prototyped. Candidate design:
+
+- Represent the envelope as a smooth log-magnitude curve, not a list of independent narrow peaks.
+- Apply a bounded frequency-axis warp around a neutral center, with interpolation that preserves DC/Nyquist boundaries and avoids spectral holes.
+- Keep excitation / pitch-period structure separate from the envelope where the chosen shifter permits it.
+- Define neutral as an exact identity path; bypassing formant processing must not alter phase, level, latency or sample timing.
+- Smooth parameter changes in the log-frequency domain and limit warp slope to prevent unstable peaks.
+- Keep the stage after pitch generation only if measurements show that this is the correct place for the selected algorithm. A source-envelope estimate may need to be mapped from source time to synthesis time.
+- Formant Shift and the main Formant amount must have documented, non-overlapping meanings. Do not silently reinterpret either control.
+
+This design is deliberately algorithm-agnostic at the renderer boundary. LPC envelope estimation can be evaluated independently before deciding whether LPC synthesis, spectral-envelope warping, or another method is appropriate for the ARM32 budget.
+
+## Real-time and MPC constraints
+
+- No heap allocation, locks, logging, file I/O or unbounded searches in the audio callback.
+- All frame, coefficient, spectrum and smoothing storage is fixed at prepare/configure time.
+- Bound LPC order, spectral bins, resonance candidates and iterations.
+- Invalid or low-confidence analysis must leave the existing pitch path safe and must not inject unstable coefficients.
+- Preserve the existing fixed 2048-sample end-to-end alignment unless a measured algorithmic change is explicitly approved; any added lookahead must be accounted for in both dry and wet paths.
+- Measure worst-case ARM32 CPU and memory. Desktop simulator timing is not a substitute.
+
+## Validation gates
+
+### Analyzer unit tests
+
+- Synthetic AR resonators with known center frequencies and bandwidths.
+- Multiple F0 values and harmonic phases so the estimator is not rewarded for fitting one harmonic grid.
+- Noisy, breathy, low-energy and unvoiced frames.
+- Two close resonances, broad resonances and missing/weak harmonics.
+- Invalid values, silence, DC offset, clipping and discontinuous timestamps.
+- Stability under small frame-to-frame changes and bounded release after voicing stops.
+
+### End-to-end tests
+
+- Pitch shifts up and down over sustained vowels while measuring envelope movement independently of F0.
+- Fast note transitions, vibrato, glides, breaths, plosives and fricatives.
+- Neutral formant setting compared sample-aligned against the unwarped pitch-shifter output.
+- Non-neutral shift checked for monotonic, bounded movement without spectral holes, ringing or sudden jumps.
+- Dry/wet level and latency remain unchanged when formant processing is neutral or bypassed.
+
+### Listening and hardware gates
+
+Use recorded, consented voices across registers, phonation types and syllable speeds. Blind, level-matched comparisons are mandatory. Synthetic AR tests only establish numerical behaviour; they do not prove that the result sounds natural or preserves a person's vocal identity.
+
+No claim of professional formant preservation, AIR parity or MPC Live II readiness until recorded-vocal listening, ARM32 worst-case timing and actual MPC hardware tests pass.
+
+## Current known status
+
+- A synthetic harmonic-rich 210 Hz to 220 Hz regression estimates three broad spectral peaks. Its F2 estimate moves close to the current tolerance.
+- That test samples harmonic amplitudes; it is not LPC and does not estimate a continuous spectral envelope.
+- There is currently no formant-envelope tracker or independent formant-shift stage in the production callback.
+- This document defines the next measurable step; it does not claim that step is implemented.
