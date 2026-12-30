@@ -121,7 +121,6 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
             candidateElapsedMs_ >= requiredTransitionMs)
         {
             currentHz_ = candidateHz_;
-            confidence_ = confidence;
             candidateHz_ = 0.0f;
             candidateFrames_ = 0;
             candidateElapsedMs_ = 0.0f;

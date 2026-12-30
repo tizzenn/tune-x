@@ -145,6 +145,18 @@ int main()
               confidenceRise.confidence < 1.0f,
           "confidence follows a time-smoothed response instead of jumping per frame");
 
+    tunex::NoteTracker transitionConfidenceTracker;
+    transitionConfidenceTracker.process(220.0f, 0.50f, true, 5.0f);
+    transitionConfidenceTracker.process(440.0f, 1.00f, true, 5.0f);
+    transitionConfidenceTracker.process(440.0f, 1.00f, true, 5.0f);
+    transitionConfidenceTracker.process(440.0f, 1.00f, true, 5.0f);
+    const auto transitionConfidence = transitionConfidenceTracker.process(
+        440.0f, 1.00f, true, 5.0f);
+    check(transitionConfidence.changed &&
+              transitionConfidence.confidence > 0.50f &&
+              transitionConfidence.confidence < 1.0f,
+          "confirmed note transitions retain elapsed-time confidence smoothing");
+
     tunex::NoteTracker fiveMsTracker;
     tunex::NoteTracker tenMsTracker;
     fiveMsTracker.process(220.0f, 0.20f, true, 5.0f);
