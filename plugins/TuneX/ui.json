@@ -8,7 +8,6 @@
         { "param": "Strength", "widget": "knob" },
         { "param": "Speed", "widget": "knob" },
         { "param": "Humanize", "widget": "knob" },
-        { "param": "Formant", "widget": "knob" },
         { "param": "Mix", "widget": "knob" },
         { "param": "Output", "widget": "knob" },
         { "param": "Key", "widget": "knob", "overlay": "menu" },
@@ -29,7 +28,6 @@
         { "param": "Vocal Range", "widget": "knob", "overlay": "menu" },
         { "param": "Reference", "widget": "knob" },
         { "param": "Fine Tune", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Formant Shift", "widget": "knob", "polarity": "bipolar" }
       ]
     }
   ]
