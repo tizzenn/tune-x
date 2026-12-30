@@ -98,6 +98,11 @@ int main()
             second = second || std::fabs(frequency - 1300.0f) < 350.0f;
             third = third || std::fabs(frequency - 2700.0f) < 550.0f;
         }
+        std::printf("LPC %.0fHz valid=%d count=%d:", sampleRate,
+                    detected.valid, detected.formantCount);
+        for (int i = 0; i < detected.formantCount; ++i)
+            std::printf(" %.0f", detected.formants[i].frequencyHz);
+        std::printf("\\n");
         char label[128]{};
         std::snprintf(label, sizeof(label),
                       "tracks synthetic resonance bands at %.0f Hz", sampleRate);
