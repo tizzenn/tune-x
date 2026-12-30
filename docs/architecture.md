@@ -134,6 +134,8 @@ Evaluate:
 
 ### Formant processing
 
+The staged engineering specification is in [`docs/formant-processing-design.md`](formant-processing-design.md). It defines an independently testable fixed-memory LPC envelope analyzer as the next step, followed only later by a bounded envelope-warp prototype. Neither stage is currently implemented in the production callback; synthetic harmonic-peak checks are not proof of formant preservation.
+
 Pitch and formant control must be treated separately. The neutral setting should preserve the original vocal timbre. The UI's Formant control will have a clearly marked neutral position; the mapping and range will be finalized after the chosen pitch-shifter is evaluated.
 
 ## 3. Modes
