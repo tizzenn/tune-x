@@ -1,6 +1,7 @@
 #include "PsolaPendingGrainQueue.h"
 
 #include <cmath>
+#include <algorithm>
 #include <limits>
 
 namespace tunex
@@ -98,16 +99,17 @@ bool PsolaPendingGrainQueue::enqueue(const Event* events, int eventCount)
 std::uint64_t PsolaPendingGrainQueue::requiredLastSourceSample(
     const Event& event) const
 {
-    const double halfWidth = std::ceil(
+    const double synthesisPeriod =
         static_cast<double>(event.sourcePeriodSamples) /
-        static_cast<double>(event.pitchRatio));
-    const double radius = halfWidth *
-                          static_cast<double>(event.pitchRatio);
-    const double last = static_cast<double>(event.sourceCenter) + radius;
-    if (last >= static_cast<double>(
-                    std::numeric_limits<std::uint64_t>::max()))
+        static_cast<double>(event.pitchRatio);
+    const double halfWidth = std::ceil(std::max(
+        0.5 * static_cast<double>(event.sourcePeriodSamples),
+        synthesisPeriod));
+    if (halfWidth >= static_cast<double>(
+                         std::numeric_limits<std::uint64_t>::max() -
+                         event.sourceCenter))
         return std::numeric_limits<std::uint64_t>::max();
-    return static_cast<std::uint64_t>(std::ceil(last));
+    return event.sourceCenter + static_cast<std::uint64_t>(halfWidth);
 }
 
 bool PsolaPendingGrainQueue::peek(Event& event) const
