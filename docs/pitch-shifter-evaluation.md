@@ -6,9 +6,9 @@
 
 Prototype time-domain pitch-synchronous overlap-add (TD-PSOLA) before attempting a phase vocoder or a dual-delay-line shifter.
 
-The first target is a monophonic lead vocal. TD-PSOLA is a reasonable first candidate because it can change the spacing of vocal excitation periods while reusing short, pitch-synchronous waveform segments. This often retains the spectral envelope and therefore the perceived formant structure better than resampling the complete signal.
+The first target is a monophonic lead vocal. TD-PSOLA is a reasonable first candidate because it can change the spacing of vocal excitation periods while reusing short, pitch-synchronous waveform segments. The current grain generator copies source samples at their original sample rate; it changes pitch through synthesis-mark spacing rather than resampling each grain. This avoids the direct formant shift caused by ordinary resampling.
 
-This is a testable engineering choice, not a claim that TD-PSOLA will automatically preserve formants or sound transparent. Its quality depends heavily on reliable pitch marks, voiced/unvoiced handling, transient handling and overlap-add normalization.
+This is a testable engineering choice, not a claim that the current implementation preserves formants or sounds transparent. Repeated-grain selection, pitch-mark error, windowing and overlap-add can still alter the spectral envelope. Formant stability must be measured over actual pitch movement and then judged with recorded-vocal listening tests.
 
 ## Why not the other candidates first?
 
@@ -142,7 +142,7 @@ A new active-correction timbre check measures the second- and third-harmonic bal
 
 ## Known gaps and release gates
 
-- Formant preservation under real pitch movement is not yet demonstrated. The current grain extraction uses bandlimited interpolation and a pitch-synchronous window; this alone does not guarantee formant stability.
+- Formant preservation under real pitch movement is not yet demonstrated. The current grain generator copies source-rate samples into pitch-synchronous windows and changes synthesis-mark spacing; it does not yet estimate, track or warp a vocal spectral envelope. Harmonic-balance checks on synthetic periodic signals are only an early regression guard, not a formant test.
 - Real speech has not yet been validated. Consonants, breaths, plosives, creaky voice, octave errors, overlapping voices and rapid transitions still need recorded-vocal tests.
 - The 0.5-cent unity bypass is a transparent-signal safeguard, not a substitute for a high-quality shifter.
 - Worst-case CPU time, memory use over long sessions and ARM32 headroom still need measurement on representative hardware.
