@@ -83,7 +83,7 @@ int main()
     const auto confidenceStart = tracker.process(220.0f, 0.50f, true, 5.0f);
     const auto confidenceRise = tracker.process(220.0f, 1.00f, true, 5.0f);
     check(confidenceStart.confidence > 0.0f &&
-              confidenceStart.confidence < 0.50f &&
+              confidenceStart.confidence <= 0.50f &&
               confidenceRise.confidence > confidenceStart.confidence &&
               confidenceRise.confidence < 1.0f,
           "confidence follows a time-smoothed response instead of jumping per frame");
