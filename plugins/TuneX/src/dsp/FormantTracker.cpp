@@ -107,9 +107,13 @@ FormantTracker::Result FormantTracker::process(
         {
             const auto& value = frame.formants[best];
             used[best] = true;
-            track.frequencyHz += alpha * (value.frequencyHz - track.frequencyHz);
-            track.bandwidthHz += alpha * (value.bandwidthHz - track.bandwidthHz);
-            track.confidence += alpha * (value.confidence - track.confidence);
+            const float trackElapsedMs = static_cast<float>(
+                static_cast<double>(trackAge) * 1000.0 / sampleRate_);
+            const float trackAlpha = trackElapsedMs > 0.0f
+                ? 1.0f - std::exp(-trackElapsedMs / kSmoothingMs) : 0.0f;
+            track.frequencyHz += trackAlpha * (value.frequencyHz - track.frequencyHz);
+            track.bandwidthHz += trackAlpha * (value.bandwidthHz - track.bandwidthHz);
+            track.confidence += trackAlpha * (value.confidence - track.confidence);
             track.lastSeenSample = frame.centerSample;
         }
         else

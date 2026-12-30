@@ -150,6 +150,21 @@ int main()
           duplicateState.formants[0].frequencyHz > 700.0f,
           "resumes timestamp-based smoothing on the next distinct frame");
 
+    tunex::FormantTracker returningTrack;
+    returningTrack.configure(48000.0f);
+    auto returningState = returningTrack.process(
+        frame(0, 700.0f, 1300.0f, 2700.0f));
+    tunex::FormantEnvelopeAnalyzer::Result missingFrame;
+    missingFrame.centerSample = 480;
+    returningState = returningTrack.process(missingFrame);
+    missingFrame.centerSample = 960;
+    returningState = returningTrack.process(missingFrame);
+    returningState = returningTrack.process(
+        frame(1440, 820.0f, 1550.0f, 3100.0f));
+    check(returningState.formantCount == 3 &&
+          returningState.formants[0].frequencyHz > 760.0f,
+          "uses time since each track's last observation after a dropout");
+
     tunex::FormantTracker tracker;
     check(tracker.configure(48000.0f), "accepts the analyzer's validated sample-rate ceiling");
     auto current = tracker.process(frame(0, 700.0f, 1300.0f, 2700.0f));
