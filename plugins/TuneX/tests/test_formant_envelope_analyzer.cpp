@@ -10,12 +10,17 @@ namespace
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kDefaultRate = 16000.0f;
 
-std::vector<float> makeVowel(float sampleRate = kDefaultRate, int sampleCount = 2048,\n                             const float* customFrequencies = nullptr)\n{
+std::vector<float> makeVowel(float sampleRate = kDefaultRate,
+                             int sampleCount = 2048,
+                             const float* customFrequencies = nullptr)
+{
     std::vector<float> output(static_cast<std::size_t>(sampleCount));
     std::uint32_t state = 0x2468ACE1u;
     float y1[3]{};
     float y2[3]{};
-    const float defaultFrequencies[3] = {700.0f, 1300.0f, 2700.0f};\n    const float* frequencies = customFrequencies != nullptr\n        ? customFrequencies : defaultFrequencies;
+    const float defaultFrequencies[3] = {700.0f, 1300.0f, 2700.0f};
+    const float* frequencies = customFrequencies != nullptr
+        ? customFrequencies : defaultFrequencies;
     const float baseRadii[3] = {0.94f, 0.94f, 0.92f};
 
     for (int i = 0; i < sampleCount; ++i)
