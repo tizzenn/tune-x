@@ -6,7 +6,8 @@ namespace { constexpr float Pi=3.14159265358979323846f, MinRms=1.0e-4f; }
 FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(const float* samples,int n,float rate,float voiced,std::uint64_t center) const noexcept {
  Result out; out.centerSample=center;
  if(!samples||n<256||n>MaxFrameSize||!std::isfinite(rate)||rate<8000||rate>96000||!std::isfinite(voiced)||voiced<0||voiced>1||voiced<0.35f) return out;
- const int orderCount=std::max(16,std::min(LpcOrder,static_cast<int>(std::lround(16.0f*rate/16000.0f))));
+ const int requestedOrder=static_cast<int>(std::ceil(16.0f*rate/16000.0f));
+ const int orderCount=std::max(16,std::min(LpcOrder,((requestedOrder+7)/8)*8));
  const float preEmphasis=std::pow(0.97f,16000.0f/rate);
  float frame[MaxFrameSize]{},r[LpcOrder+1]{},a[LpcOrder+1]{},prev[LpcOrder+1]{};
  double energy=0; float prior=0.0f;
