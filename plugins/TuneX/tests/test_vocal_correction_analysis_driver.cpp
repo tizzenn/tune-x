@@ -1,5 +1,6 @@
 #include "../src/dsp/VocalCorrectionAnalysisDriver.h"
 #include "../src/dsp/DetectionProfile.h"
+#include "../src/dsp/VocalRange.h"
 
 #include <cmath>
 #include <cstdio>
@@ -54,6 +55,21 @@ int main()
               std::fabs(tunex::minPitchConfidenceForDetectionPercent(0) - 0.72f) < 1.0e-6f &&
               std::fabs(tunex::minPitchConfidenceForDetectionPercent(100) - 0.54f) < 1.0e-6f,
           "maps Detection consistently to YIN threshold and voiced-region confidence");
+
+    const auto veryLow = tunex::vocalRangeForIndex(0);
+    const auto low = tunex::vocalRangeForIndex(1);
+    const auto mid = tunex::vocalRangeForIndex(2);
+    const auto midHigh = tunex::vocalRangeForIndex(3);
+    const auto veryHigh = tunex::vocalRangeForIndex(4);
+    check(veryLow.minFrequencyHz == 60.0f && veryLow.maxFrequencyHz == 180.0f &&
+              low.minFrequencyHz == 60.0f && low.maxFrequencyHz == 300.0f &&
+              mid.minFrequencyHz == 80.0f && mid.maxFrequencyHz == 500.0f &&
+              midHigh.minFrequencyHz == 120.0f && midHigh.maxFrequencyHz == 800.0f &&
+              veryHigh.minFrequencyHz == 180.0f && veryHigh.maxFrequencyHz == 1200.0f,
+          "maps all five vocal range choices to their documented TUNE-X analysis windows");
+    check(tunex::vocalRangeForIndex(-1).minFrequencyHz == mid.minFrequencyHz &&
+              tunex::vocalRangeForIndex(5).maxFrequencyHz == mid.maxFrequencyHz,
+          "falls back to Mid for invalid vocal range indices");
 
     check(driver.configure(controlSamples, controlRatios, controlWet, 32,
                            settings),

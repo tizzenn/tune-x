@@ -6,6 +6,7 @@
 #include "dsp/CorrectionPresetBank.h"
 #include "dsp/RealtimeVocalCorrectionEngine.h"
 #include "dsp/DetectionProfile.h"
+#include "dsp/VocalRange.h"
 
 #include <atomic>
 #include <cmath>
@@ -86,7 +87,7 @@ public:
         addParam(floatParam("tracking", "Tracking", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(choiceParam("vocalrange", "Vocal Range",
             {"Very Low", "Low", "Mid", "Mid High", "Very High"}, 2));
-        addParam(floatParam("reference", "Reference", 400.0f, 480.0f, 440.0f, "Hz", 1));
+        addParam(floatParam("reference", "Reference", 420.0f, 460.0f, 440.0f, "Hz", 1));
         addParam(floatParam("finetune", "Fine Tune", -100.0f, 100.0f, 0.0f, "cents", 0));
         addParam(floatParam("formantshift", "Formant Shift", -12.0f, 12.0f, 0.0f, "st", 1));
 
@@ -184,14 +185,9 @@ public:
         if (!inR) inR = inL;
 
         tunex::VocalCorrectionAnalysisDriver::Settings analysis;
-        switch (getInt(kVocalRange))
-        {
-            case 0: analysis.minFrequencyHz = 60.0f; analysis.maxFrequencyHz = 180.0f; break;  // Very Low
-            case 1: analysis.minFrequencyHz = 60.0f; analysis.maxFrequencyHz = 300.0f; break;  // Low
-            case 2: analysis.minFrequencyHz = 80.0f; analysis.maxFrequencyHz = 500.0f; break;  // Mid
-            case 3: analysis.minFrequencyHz = 120.0f; analysis.maxFrequencyHz = 800.0f; break; // Mid High
-            default: analysis.minFrequencyHz = 180.0f; analysis.maxFrequencyHz = 1200.0f; break; // Very High
-        }
+        const auto vocalRange = tunex::vocalRangeForIndex(getInt(kVocalRange));
+        analysis.minFrequencyHz = vocalRange.minFrequencyHz;
+        analysis.maxFrequencyHz = vocalRange.maxFrequencyHz;
 
         analysis.pitch.keyRoot = getInt(kKey);
         analysis.pitch.scale = static_cast<tunex::ScaleType>(getInt(kScale));

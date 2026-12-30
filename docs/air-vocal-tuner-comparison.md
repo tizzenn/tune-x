@@ -26,7 +26,7 @@ Official manual: https://cdn.inmusicbrands.com/akai/214SMPCSTEMS/MPC%20Software%
 | Voice range | Five named ranges | Five matching choices exposed with provisional analysis windows: 60–180, 60–300, 80–500, 120–800 and 180–1200 Hz; these are not AIR's internal thresholds and need vocal validation |
 | Key / scale | Broad scale list including modes, pentatonic and triads | Chromatic, major/minor, harmonic/melodic minor, five church modes, major pentatonic, major/minor triads, root-only and custom 12-note masks implemented; verify in MPC UI |
 | Retune | 1–1000 ms | Speed is a percentage mapped to provisional mode-specific one-pole time constants, not an AIR-equivalent Retune Time. Musical: 220→8 ms; Melodic: 120→2 ms; Hard Tune: 45→0.5 ms from Speed 0→100. A one-pole reaches about 90% in 2.3 time constants |
-| Reference | 420–460 Hz | Reference tuning is supported in quantization |
+| Reference | 420–460 Hz | Reference tuning uses AIR’s documented 420–460 Hz range, with 440 Hz default, and is supported in quantization |
 | Natural / robotic | Product claims discreet through robotic correction | Musical, Melodic and Hard Tune response paths exist, but audible differentiation needs real-voice testing |
 | Formants | No dedicated formant control listed in the Vocal Tuner parameter table | Dedicated formant processing is not implemented |
 | Vibrato | No dedicated vibrato control listed in the Vocal Tuner parameter table | User-facing Vibrato control is not yet connected |
