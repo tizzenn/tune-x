@@ -27,6 +27,28 @@ int main()
         if (!ok) ++failures;
     };
 
+    const auto transitionResponse = [](float sampleRate, int hopSamples)
+    {
+        tunex::FormantTracker local;
+        if (!local.configure(sampleRate))
+            return -1.0f;
+        auto state = local.process(frame(0, 700.0f, 1300.0f, 2700.0f));
+        const int totalSamples = static_cast<int>(sampleRate * 0.040f);
+        for (int position = hopSamples; position <= totalSamples;
+             position += hopSamples)
+            state = local.process(frame(static_cast<std::uint64_t>(position),
+                                         820.0f, 1550.0f, 3100.0f));
+        return state.formantCount > 0 ? state.formants[0].frequencyHz : -1.0f;
+    };
+
+    const float response5ms = transitionResponse(48000.0f, 240);
+    const float response10ms = transitionResponse(48000.0f, 480);
+    const float response8k = transitionResponse(8000.0f, 40);
+    check(response5ms > 775.0f && response5ms < 790.0f &&
+          std::fabs(response5ms - response10ms) < 0.1f &&
+          std::fabs(response5ms - response8k) < 0.1f,
+          "uses elapsed source time so smoothing is stable across hop sizes and sample rates");
+
     tunex::FormantTracker tracker;
     check(tracker.configure(48000.0f), "accepts the analyzer's validated sample-rate ceiling");
     auto current = tracker.process(frame(0, 700.0f, 1300.0f, 2700.0f));
@@ -44,23 +66,30 @@ int main()
           std::fabs(current.formants[1].frequencyHz - 1300.0f) < 35.0f,
           "smooths frame-to-frame resonance jitter without losing tracks");
 
-    current = tracker.process(frame(21u * 480u, 820.0f, 1550.0f, 3100.0f));
+    auto reordered = frame(21u * 480u, 2700.0f, 750.0f, 1400.0f);
+    current = tracker.process(reordered);
+    check(current.formantCount == 3 &&
+          current.formants[0].frequencyHz < current.formants[1].frequencyHz &&
+          current.formants[1].frequencyHz < current.formants[2].frequencyHz,
+          "associates candidates independently of input ordering and returns sorted tracks");
+
+    current = tracker.process(frame(22u * 480u, 820.0f, 1550.0f, 3100.0f));
     check(current.formantCount == 3 &&
           current.formants[0].frequencyHz > 700.0f &&
           current.formants[1].frequencyHz > 1300.0f,
           "follows a distinct vowel transition without abrupt track reassignment");
 
     tunex::FormantEnvelopeAnalyzer::Result dropout;
-    dropout.centerSample = 22u * 480u;
+    dropout.centerSample = 23u * 480u;
     current = tracker.process(dropout);
     check(current.formantCount == 3,
           "holds tracks briefly through a single analysis dropout");
-    dropout.centerSample = 30u * 480u;
+    dropout.centerSample = 31u * 480u;
     current = tracker.process(dropout);
     check(current.formantCount == 0,
           "releases stale tracks after the bounded 80 ms gap");
 
-    current = tracker.process(frame(31u * 480u, 820.0f, 1550.0f, 3100.0f));
+    current = tracker.process(frame(32u * 480u, 820.0f, 1550.0f, 3100.0f));
     check(current.formantCount == 3,
           "reacquires resonance tracks after a long source-time discontinuity");
     current = tracker.process(frame(100u, 820.0f, 1550.0f, 3100.0f));
@@ -68,13 +97,20 @@ int main()
           std::fabs(current.formants[0].frequencyHz - 820.0f) < 1.0f,
           "resets temporal state when source timestamps move backwards");
 
-    auto malformed = frame(31u * 480u, 700.0f, 1300.0f, 2700.0f);
+    auto malformed = frame(33u * 480u, 700.0f, 1300.0f, 2700.0f);
     malformed.formants[0].frequencyHz = 7000.0f;
     malformed.formants[1].confidence = 1.5f;
     malformed.formants[2].bandwidthHz = -10.0f;
     current = tracker.process(malformed);
     check(current.formantCount == 0,
           "rejects out-of-band and malformed resonance candidates");
+
+    tunex::FormantTracker invalidFrameTracker;
+    invalidFrameTracker.configure(48000.0f);
+    auto invalidFrame = frame(0, 700.0f, 1300.0f, 2700.0f);
+    invalidFrame.valid = false;
+    check(invalidFrameTracker.process(invalidFrame).formantCount == 0,
+          "does not initialize tracks from candidates marked invalid");
 
     check(!tracker.configure(96000.0f),
           "rejects rates outside the currently validated analyzer range");
