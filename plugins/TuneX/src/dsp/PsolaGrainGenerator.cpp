@@ -32,17 +32,22 @@ PsolaGrainGenerator::Result PsolaGrainGenerator::generate(
         return result;
 
     const float synthesisPeriod = sourcePeriodSamples / pitchRatio;
-    if (!std::isfinite(synthesisPeriod) || synthesisPeriod < 2.0f ||
-        synthesisPeriod > static_cast<float>((capacity - 1) / 2))
+    if (!std::isfinite(synthesisPeriod) || synthesisPeriod < 2.0f)
         return result;
 
-    const int halfWidth = static_cast<int>(std::ceil(synthesisPeriod));
+    // Keep source grains at their original sample rate. Resampling each
+    // grain by pitchRatio shifts the spectral envelope/formants along with
+    // the fundamental. Pitch is changed by the spacing of synthesis marks,
+    // not by time-scaling the waveform inside a grain.
+    const float grainHalfWidth = std::max(sourcePeriodSamples, synthesisPeriod);
+    if (grainHalfWidth > static_cast<float>((capacity - 1) / 2))
+        return result;
+    const int halfWidth = static_cast<int>(std::ceil(grainHalfWidth));
     const int sampleCount = 2 * halfWidth + 1;
     if (sampleCount > capacity)
         return result;
 
-    const double sourceRadius =
-        static_cast<double>(halfWidth) * static_cast<double>(pitchRatio);
+    const double sourceRadius = static_cast<double>(halfWidth);
     const double firstSource = static_cast<double>(sourceCenter) - sourceRadius;
     const double lastSource = static_cast<double>(sourceCenter) + sourceRadius;
 
@@ -53,13 +58,19 @@ PsolaGrainGenerator::Result PsolaGrainGenerator::generate(
     for (int i = 0; i < sampleCount; ++i)
     {
         const int offset = i - halfWidth;
-        const double sourcePosition = static_cast<double>(sourceCenter) +
-            static_cast<double>(offset) * static_cast<double>(pitchRatio);
         float sample = 0.0f;
-        const float antiAliasCutoff = pitchRatio > 1.0f
-            ? 1.0f / pitchRatio : 1.0f;
-        if (!history.sampleBandlimited(sourcePosition, antiAliasCutoff, sample))
+        if (offset < 0)
+        {
+            const std::uint64_t distance = static_cast<std::uint64_t>(-offset);
+            if (sourceCenter < distance ||
+                !history.sampleAt(sourceCenter - distance, sample))
+                return Result{};
+        }
+        else if (!history.sampleAt(sourceCenter +
+                                   static_cast<std::uint64_t>(offset), sample))
+        {
             return Result{};
+        }
 
         const float normalizedOffset =
             static_cast<float>(offset) / synthesisPeriod;
