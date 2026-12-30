@@ -81,7 +81,7 @@ public:
         addParam(floatParam("detection", "Detection", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(floatParam("tracking", "Tracking", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(choiceParam("vocalrange", "Vocal Range",
-            {"Low", "Mid", "High", "Full"}, 3));
+            {"Very Low", "Low", "Mid", "Mid High", "Very High"}, 2));
         addParam(floatParam("reference", "Reference", 400.0f, 480.0f, 440.0f, "Hz", 1));
         addParam(floatParam("finetune", "Fine Tune", -100.0f, 100.0f, 0.0f, "cents", 0));
         addParam(floatParam("formantshift", "Formant Shift", -12.0f, 12.0f, 0.0f, "st", 1));
@@ -156,10 +156,11 @@ public:
         tunex::VocalCorrectionAnalysisDriver::Settings analysis;
         switch (getInt(kVocalRange))
         {
-            case 0: analysis.minFrequencyHz = 60.0f; analysis.maxFrequencyHz = 300.0f; break;
-            case 1: analysis.minFrequencyHz = 80.0f; analysis.maxFrequencyHz = 500.0f; break;
-            case 2: analysis.minFrequencyHz = 120.0f; analysis.maxFrequencyHz = 1200.0f; break;
-            default: analysis.minFrequencyHz = 60.0f; analysis.maxFrequencyHz = 1200.0f; break;
+            case 0: analysis.minFrequencyHz = 60.0f; analysis.maxFrequencyHz = 180.0f; break;  // Very Low
+            case 1: analysis.minFrequencyHz = 60.0f; analysis.maxFrequencyHz = 300.0f; break;  // Low
+            case 2: analysis.minFrequencyHz = 80.0f; analysis.maxFrequencyHz = 500.0f; break;  // Mid
+            case 3: analysis.minFrequencyHz = 120.0f; analysis.maxFrequencyHz = 800.0f; break; // Mid High
+            default: analysis.minFrequencyHz = 180.0f; analysis.maxFrequencyHz = 1200.0f; break; // Very High
         }
 
         analysis.pitch.keyRoot = getInt(kKey);
