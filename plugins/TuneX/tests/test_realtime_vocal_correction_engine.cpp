@@ -136,6 +136,58 @@ int main()
                       outputRight[static_cast<std::size_t>(i)]) < 1.0e-5f;
     check(stereoLinked, "applies one linked pitch decision consistently to L/R");
 
+
+    // Verify the actual bypass impulse delay, not only the metadata value.
+    tunex::RealtimeVocalCorrectionEngine latencyEngine;
+    const bool latencyPrepared = latencyEngine.prepare(kRate, blockSize);
+    check(latencyPrepared, "prepares a fresh engine for the latency impulse test");
+    if (latencyPrepared)
+    {
+        tunex::CorrectionMixStage::Settings bypassMix = mix;
+        bypassMix.bypass = true;
+        constexpr int impulseAt = 64;
+        constexpr int latencyTestSamples = 4096;
+        std::vector<float> latencyOutput(
+            static_cast<std::size_t>(latencyTestSamples), 0.0f);
+        bool latencyProcessed = true;
+        for (int first = 0; first < latencyTestSamples; first += blockSize)
+        {
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const int absolute = first + i;
+                inputLeft[i] = absolute == impulseAt ? 0.75f : 0.0f;
+                inputRight[i] = inputLeft[i];
+            }
+            if (!latencyEngine.process(inputLeft, inputRight, blockSize,
+                                       analysis, bypassMix,
+                                       blockOutLeft, blockOutRight))
+            {
+                latencyProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                latencyOutput[static_cast<std::size_t>(first + i)] =
+                    blockOutLeft[i];
+        }
+        check(latencyProcessed, "processes the bypass impulse stream");
+        int peakIndex = -1;
+        float peakMagnitude = 0.0f;
+        for (int i = 0; i < latencyTestSamples; ++i)
+        {
+            const float magnitude = std::fabs(
+                latencyOutput[static_cast<std::size_t>(i)]);
+            if (magnitude > peakMagnitude)
+            {
+                peakMagnitude = magnitude;
+                peakIndex = i;
+            }
+        }
+        check(peakIndex == impulseAt +
+                  tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
+              std::fabs(peakMagnitude - 0.75f) < 1.0e-5f,
+              "aligns the actual bypass impulse to exactly 2048 samples");
+    }
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
