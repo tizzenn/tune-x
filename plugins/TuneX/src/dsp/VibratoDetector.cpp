@@ -2,6 +2,32 @@
 #include <algorithm>
 #include <cmath>
 namespace tunex {
+namespace
+{
+double normalizedCorrelation(const float* history,
+                             int writeIndex,
+                             int count,
+                             int lag,
+                             double mean)
+{
+    double cross = 0.0;
+    double leftEnergy = 0.0;
+    double rightEnergy = 0.0;
+    const int pairs = count - lag;
+    for (int i = 0; i < pairs; ++i)
+    {
+        const int leftIndex = (writeIndex - count + i + 192) % 192;
+        const int rightIndex = (leftIndex + lag) % 192;
+        const double left = history[leftIndex] - mean;
+        const double right = history[rightIndex] - mean;
+        cross += left * right;
+        leftEnergy += left * left;
+        rightEnergy += right * right;
+    }
+    const double denominator = std::sqrt(leftEnergy * rightEnergy);
+    return denominator > 1.0e-12 ? cross / denominator : -1.0;
+}
+}
 void VibratoDetector::reset() {
  for(float& sample:history_) sample=0.0f;
  writeIndex_=0; count_=0; baselineCents_=0.0f; baselineReady_=false;
@@ -39,19 +65,21 @@ VibratoDetector::Result VibratoDetector::process(float residualCents,float frame
  const int maxLag=std::min(count_/2,static_cast<int>(std::floor(1000.0f/(3.0f*frameDurationMs))));
  double bestCorrelation=-1.0; int bestLag=0;
  for(int lag=minLag;lag<=maxLag;++lag) {
-  double cross=0.0,leftEnergy=0.0,rightEnergy=0.0;
-  const int pairs=count_-lag;
-  for(int i=0;i<pairs;++i) {
-   const int leftIndex=(writeIndex_-count_+i+HistorySize)%HistorySize;
-   const int rightIndex=(leftIndex+lag)%HistorySize;
-   const double left=history_[leftIndex]-mean;
-   const double right=history_[rightIndex]-mean;
-   cross+=left*right; leftEnergy+=left*left; rightEnergy+=right*right;
+  const double correlation=normalizedCorrelation(
+      history_,writeIndex_,count_,lag,mean);
+  bool shorterPeriodAlias=false;
+  for(int divisor=2;divisor<=4;++divisor) {
+   const int shorterLag=lag/divisor;
+   if(shorterLag>=2 &&
+      normalizedCorrelation(history_,writeIndex_,count_,shorterLag,mean)>0.75) {
+    shorterPeriodAlias=true;
+    break;
+   }
   }
-  const double denominator=std::sqrt(leftEnergy*rightEnergy);
-  if(denominator<=1.0e-12) continue;
-  const double correlation=cross/denominator;
-  if(correlation>bestCorrelation) { bestCorrelation=correlation; bestLag=lag; }
+  if(!shorterPeriodAlias && correlation>bestCorrelation) {
+   bestCorrelation=correlation;
+   bestLag=lag;
+  }
  }
  if(bestLag>0) {
   result.frequencyHz=1000.0f/(static_cast<float>(bestLag)*frameDurationMs);

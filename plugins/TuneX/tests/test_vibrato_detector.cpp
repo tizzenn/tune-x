@@ -22,6 +22,12 @@ int main() {
  }
  check(result.confidence>0.55f&&result.frequencyHz>=3.0f&&result.frequencyHz<=4.0f,"detects lower-rate vibrato with a 10 ms analysis frame");
  detector.reset();
+ for(int i=0;i<260;++i) {
+  const float cents=16.0f*std::sin(2.0f*3.14159265358979323846f*10.0f*static_cast<float>(i)*0.005f);
+  result=detector.process(cents,5.0f);
+ }
+ check(result.confidence<0.35f,"rejects 10 Hz modulation rather than its 5 Hz subharmonic");
+ detector.reset();
  for(int i=0;i<260;++i) result=detector.process(0.12f*static_cast<float>(i),5.0f);
  check(result.confidence<0.35f,"does not classify a slow pitch glide as vibrato");
  detector.reset();
