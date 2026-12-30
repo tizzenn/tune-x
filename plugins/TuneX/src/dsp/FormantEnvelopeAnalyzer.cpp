@@ -17,7 +17,8 @@ constexpr float kMinimumPredictionError = 1.0e-12f;
 
 FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     const float* samples, int sampleCount, float sampleRate,
-    float voicedConfidence, std::uint64_t centerSample) const noexcept
+    float voicedConfidence, std::uint64_t centerSample,
+    int lpcOrderOverride) const noexcept
 {
     Result result;
     result.centerSample = centerSample;
@@ -26,7 +27,11 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
         !std::isfinite(sampleRate) || sampleRate < 8000.0f ||
         sampleRate > 48000.0f || !std::isfinite(voicedConfidence) ||
         voicedConfidence < 0.0f || voicedConfidence > 1.0f ||
-        voicedConfidence < 0.35f)
+        voicedConfidence < 0.35f || lpcOrderOverride < 0 ||
+        lpcOrderOverride == 1 || lpcOrderOverride == 2 ||
+        lpcOrderOverride == 3 || lpcOrderOverride == 4 ||
+        lpcOrderOverride == 5 || lpcOrderOverride == 6 ||
+        lpcOrderOverride == 7 || lpcOrderOverride > LpcOrder)
         return result;
 
     double inputEnergy = 0.0;
@@ -43,8 +48,9 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     if (!std::isfinite(result.rms) || result.rms < kMinimumRms)
         return result;
 
-    const int requestedOrder = static_cast<int>(
-        std::ceil(16.0f * sampleRate / 16000.0f));
+    const int requestedOrder = lpcOrderOverride > 0
+        ? lpcOrderOverride
+        : static_cast<int>(std::ceil(16.0f * sampleRate / 16000.0f));
     const int orderCount = std::max(
         16, std::min(LpcOrder, requestedOrder));
     const float preEmphasis = std::pow(0.97f, 16000.0f / sampleRate);
