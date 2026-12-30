@@ -17,9 +17,9 @@ int main()
     float controlWet[4]{};
     tunex::PitchRatioTimeline timeline;
     check(timeline.configure(controlSamples, controlRatios, controlWet, 4) &&
-              timeline.push(100, 1.0f, 0.0f) &&
-              timeline.push(200, 1.0f, 1.0f) &&
-              timeline.push(300, 1.0f, 0.0f),
+              timeline.push(100, 1.1f, 0.0f) &&
+              timeline.push(200, 1.1f, 1.0f) &&
+              timeline.push(300, 1.1f, 0.0f),
           "configures wet permission history for absolute output samples");
 
     float wetScratch[128]{};
@@ -59,6 +59,22 @@ int main()
               wetScratch[49] == 0.0f && wetScratch[51] > 0.0f &&
               std::fabs(output[0] - dry[0]) < 1.0e-5f,
           "missing timeline coverage fails safely to dry");
+
+    // Unity ratio must be transparent even when the region detector
+    // permits wet processing: the PSOLA renderer must not reshape a voice
+    // that requires no pitch movement.
+    std::uint64_t unitySamples[2]{100, 200};
+    float unityRatios[2]{1.0f, 1.0f};
+    float unityWet[2]{1.0f, 1.0f};
+    tunex::PitchRatioTimeline unityTimeline;
+    check(unityTimeline.configure(unitySamples, unityRatios, unityWet, 2),
+          "configures unity-ratio control history");
+    coordinator.reset();
+    complete = coordinator.process(unityTimeline, 120, dry, corrected,
+                                   output, 32, 48000.0f, settings);
+    check(complete && wetScratch[0] == 0.0f &&
+              std::fabs(output[0] - dry[0]) < 1.0e-5f,
+          "routes unity pitch ratio transparently around PSOLA");
 
     settings.bypass = true;
     complete = coordinator.process(timeline, 150, dry, corrected,
