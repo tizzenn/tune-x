@@ -1,6 +1,7 @@
 #include "../src/dsp/FormantTracker.h"
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 namespace
 {
@@ -15,6 +16,41 @@ tunex::FormantEnvelopeAnalyzer::Result frame(
     for (int i = 0; i < 3; ++i)
         result.formants[i] = {frequencies[i], 120.0f, 8.0f, confidence};
     return result;
+}
+}
+
+std::vector<float> makeChangingVowelStream(int sampleCount, int transitionSample)
+{
+    constexpr float sampleRate = 16000.0f;
+    constexpr float pi = 3.14159265358979323846f;
+    const float firstFrequencies[3] = {700.0f, 1300.0f, 2700.0f};
+    const float secondFrequencies[3] = {500.0f, 1700.0f, 3200.0f};
+    const float radii[3] = {0.94f, 0.94f, 0.92f};
+    float y1[3]{};
+    float y2[3]{};
+    std::uint32_t random = 0x13579BDFu;
+    std::vector<float> output(static_cast<std::size_t>(sampleCount));
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        random = random * 1664525u + 1013904223u;
+        float value = static_cast<float>((random >> 8) & 0x00FFFFFFu) /
+                      8388607.5f - 1.0f;
+        value *= 0.12f;
+        const float* frequencies = i < transitionSample
+            ? firstFrequencies : secondFrequencies;
+        for (int formant = 0; formant < 3; ++formant)
+        {
+            const float angle = 2.0f * pi * frequencies[formant] / sampleRate;
+            const float a1 = 2.0f * radii[formant] * std::cos(angle);
+            const float a2 = -radii[formant] * radii[formant];
+            const float filtered = value + a1 * y1[formant] + a2 * y2[formant];
+            y2[formant] = y1[formant];
+            y1[formant] = filtered;
+            value = filtered;
+        }
+        output[static_cast<std::size_t>(i)] = value;
+    }
+    return output;
 }
 }
 
@@ -48,6 +84,33 @@ int main()
           std::fabs(response5ms - response10ms) < 0.1f &&
           std::fabs(response5ms - response8k) < 0.1f,
           "uses elapsed source time so smoothing is stable across hop sizes and sample rates");
+
+    // Exercise the real LPC analyzer and tracker together on overlapping
+    // windows from a continuous synthetic vowel-to-vowel signal.
+    tunex::FormantEnvelopeAnalyzer analyzer;
+    tunex::FormantTracker integratedTracker;
+    integratedTracker.configure(16000.0f);
+    const auto changingSignal = makeChangingVowelStream(16384, 8192);
+    constexpr int analysisFrameSize = 2048;
+    constexpr int analysisHop = 320;
+    int firstIntegratedCount = 0;
+    int lastIntegratedCount = 0;
+    tunex::FormantTracker::Result integratedResult;
+    for (int start = 0; start + analysisFrameSize <=
+                        static_cast<int>(changingSignal.size());
+         start += analysisHop)
+    {
+        const auto analysis = analyzer.process(
+            changingSignal.data() + start, analysisFrameSize, 16000.0f,
+            0.95f, static_cast<std::uint64_t>(start + analysisFrameSize / 2));
+        integratedResult = integratedTracker.process(analysis);
+        if (start == 0)
+            firstIntegratedCount = integratedResult.formantCount;
+        if (start >= 12000)
+            lastIntegratedCount = integratedResult.formantCount;
+    }
+    check(firstIntegratedCount >= 2 && lastIntegratedCount >= 2,
+          "keeps LPC resonance tracks through overlapping windows and a vowel transition");
 
     tunex::FormantTracker tracker;
     check(tracker.configure(48000.0f), "accepts the analyzer's validated sample-rate ceiling");
