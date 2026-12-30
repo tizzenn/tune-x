@@ -32,17 +32,23 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
          (lpcOrderOverride < 8 || lpcOrderOverride > LpcOrder)))
         return result;
 
-    double inputEnergy = 0.0;
     double inputSum = 0.0;
     for (int i = 0; i < sampleCount; ++i)
     {
         if (!std::isfinite(samples[i]))
             return result;
-        inputEnergy += static_cast<double>(samples[i]) * samples[i];
         inputSum += samples[i];
     }
+    const float dcOffset = static_cast<float>(
+        inputSum / static_cast<double>(sampleCount));
+    double centeredEnergy = 0.0;
+    for (int i = 0; i < sampleCount; ++i)
+    {
+        const double centered = static_cast<double>(samples[i]) - dcOffset;
+        centeredEnergy += centered * centered;
+    }
     result.rms = static_cast<float>(
-        std::sqrt(inputEnergy / static_cast<double>(sampleCount)));
+        std::sqrt(centeredEnergy / static_cast<double>(sampleCount)));
     if (!std::isfinite(result.rms) || result.rms < kMinimumRms)
         return result;
 
@@ -59,8 +65,6 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     float coefficients[LpcOrder + 1]{};
     float previousCoefficients[LpcOrder + 1]{};
 
-    const float dcOffset = static_cast<float>(inputSum /
-                                               static_cast<double>(sampleCount));
     float previousInput = 0.0f;
     for (int i = 0; i < sampleCount; ++i)
     {
@@ -120,15 +124,22 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
     {
         const float frequency = binHz * static_cast<float>(bin);
         const float omega = 2.0f * kPi * frequency / sampleRate;
+        const double stepCos = std::cos(omega);
+        const double stepSin = std::sin(omega);
+        double basisCos = stepCos;
+        double basisSin = stepSin;
         double real = 1.0;
         double imaginary = 0.0;
 
+        // Walk e^(-j*k*omega) by complex recurrence. This avoids evaluating
+        // sin/cos once per LPC coefficient (roughly 48x fewer trig calls).
         for (int coefficient = 1; coefficient <= orderCount; ++coefficient)
         {
-            real += static_cast<double>(coefficients[coefficient]) *
-                    std::cos(omega * coefficient);
-            imaginary -= static_cast<double>(coefficients[coefficient]) *
-                         std::sin(omega * coefficient);
+            real += static_cast<double>(coefficients[coefficient]) * basisCos;
+            imaginary -= static_cast<double>(coefficients[coefficient]) * basisSin;
+            const double nextCos = basisCos * stepCos - basisSin * stepSin;
+            basisSin = basisSin * stepCos + basisCos * stepSin;
+            basisCos = nextCos;
         }
 
         const double magnitudeSquared = real * real + imaginary * imaginary;
