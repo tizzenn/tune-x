@@ -81,8 +81,9 @@ FormantEnvelopeAnalyzer::Result FormantEnvelopeAnalyzer::process(
         static_cast<float>(analysisSampleCount) / 2048.0f;
     const int requestedOrder = static_cast<int>(std::ceil(
         16.0f * analysisRate / 16000.0f * frameDurationScale));
-    const int orderCount = std::max(
-        16, std::min(LpcOrder, ((requestedOrder + 7) / 8) * 8));
+    const int orderCount = sampleRate > 64000.0f
+        ? 16
+        : std::max(16, std::min(LpcOrder, ((requestedOrder + 7) / 8) * 8));
     const float preEmphasis = std::pow(0.97f, 16000.0f / analysisRate);
 
     float frame[MaxFrameSize]{};
