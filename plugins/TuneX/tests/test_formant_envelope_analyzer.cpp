@@ -48,7 +48,8 @@ int main()
     int failures = 0;
     const auto check = [&failures](bool condition, const char* label)
     {
-        std::printf("%s %s\n", condition ? "PASS" : "FAIL", label);
+        std::printf("%s %s
+", condition ? "PASS" : "FAIL", label);
         if (!condition)
             ++failures;
     };
@@ -84,7 +85,9 @@ int main()
     const float sampleRates[] = {8000.0f, 44100.0f, 48000.0f, 88200.0f, 96000.0f};
     for (const float sampleRate : sampleRates)
     {
-        const int frameSamples = static_cast<int>(std::lround(\n            sampleRate * (2048.0f / 48000.0f)));\n        const auto multiRateVowel = makeVowel(sampleRate, frameSamples);
+        const int frameSamples = static_cast<int>(std::lround(
+            sampleRate * (2048.0f / 48000.0f)));
+        const auto multiRateVowel = makeVowel(sampleRate, frameSamples);
         const auto detected = analyzer.process(
             multiRateVowel.data(), static_cast<int>(multiRateVowel.size()),
             sampleRate, 0.95f, 16384);
@@ -138,6 +141,8 @@ int main()
     const auto shortFrame = analyzer.process(vowel.data(), 128, kDefaultRate, 0.9f, 12000);
     check(!shortFrame.valid, "rejects frames shorter than the analysis minimum");
 
-    std::printf("\n%d failure(s)\n", failures);
+    std::printf("
+%d failure(s)
+", failures);
     return failures == 0 ? 0 : 1;
 }
