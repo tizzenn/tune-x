@@ -105,7 +105,7 @@ int main()
 
     {
         std::vector<float> noisyVoice(2048);
-        std::uint32_t noiseState = 0x13579BDFu;
+        unsigned int noiseState = 0x13579BDFu;
         for (int i = 0; i < static_cast<int>(noisyVoice.size()); ++i)
         {
             noiseState = noiseState * 1664525u + 1013904223u;
