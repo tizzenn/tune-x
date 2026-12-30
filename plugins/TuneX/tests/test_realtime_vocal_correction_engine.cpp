@@ -64,6 +64,37 @@ float estimateAmplitude(const float* samples, int count, float sampleRate,
 }
 }
 
+float estimateFormantPeak(const float* samples, int count, float sampleRate,
+                          float fundamentalHz, float minHz, float maxHz)
+{
+    float amplitudes[64]{};
+    int harmonics[64]{};
+    int used = 0;
+    const int first = std::max(1, static_cast<int>(std::ceil(minHz / fundamentalHz)));
+    const int last = std::min(63, static_cast<int>(std::floor(maxHz / fundamentalHz)));
+    for (int harmonic = first; harmonic <= last && used < 64; ++harmonic)
+    {
+        harmonics[used] = harmonic;
+        amplitudes[used] = estimateAmplitude(
+            samples, count, sampleRate, fundamentalHz * harmonic);
+        ++used;
+    }
+    if (used < 3) return 0.0f;
+    int peak = 0;
+    for (int i = 1; i < used; ++i)
+        if (amplitudes[i] > amplitudes[peak]) peak = i;
+    if (peak == 0 || peak == used - 1) return fundamentalHz * harmonics[peak];
+    const float left = std::log(std::max(1.0e-8f, amplitudes[peak - 1]));
+    const float center = std::log(std::max(1.0e-8f, amplitudes[peak]));
+    const float right = std::log(std::max(1.0e-8f, amplitudes[peak + 1]));
+    const float denominator = left - 2.0f * center + right;
+    float offset = std::fabs(denominator) > 1.0e-6f
+        ? 0.5f * (left - right) / denominator : 0.0f;
+    offset = std::max(-0.5f, std::min(0.5f, offset));
+    return fundamentalHz *
+        (static_cast<float>(harmonics[peak]) + offset);
+}
+
 int main()
 {
     int failures = 0;
@@ -230,6 +261,96 @@ int main()
             check(secondRatio > 0.15f && secondRatio < 0.47f &&
                   thirdRatio > 0.07f && thirdRatio < 0.24f,
                   "preserves second and third harmonics during downward correction");
+        }
+    }
+
+
+    // Synthetic voiced source with three fixed spectral-envelope peaks.
+    // The test estimates each peak from neighbouring harmonic amplitudes
+    // before and after pitch correction; it is a regression guard, not a
+    // substitute for LPC analysis or real-vocal listening.
+    tunex::RealtimeVocalCorrectionEngine formantEngine;
+    const bool formantPrepared = formantEngine.prepare(kRate, blockSize);
+    check(formantPrepared, "prepares an engine for synthetic formant-envelope testing");
+    if (formantPrepared)
+    {
+        constexpr float sourceFundamental = 210.0f;
+        constexpr int formantSamples = 16384;
+        std::vector<float> formantInput(formantSamples, 0.0f);
+        std::vector<float> formantOutput(formantSamples, 0.0f);
+        bool formantProcessed = true;
+        for (int first = 0; first < formantSamples; first += blockSize)
+        {
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const int absolute = first + i;
+                const float phase = 2.0f * kPi * sourceFundamental *
+                    static_cast<float>(absolute) / kRate;
+                float sample = 0.0f;
+                for (int harmonic = 1; harmonic <= 16; ++harmonic)
+                {
+                    const float frequency = sourceFundamental * harmonic;
+                    const float f1 = std::exp(-0.5f *
+                        std::pow((frequency - 700.0f) / 145.0f, 2.0f));
+                    const float f2 = std::exp(-0.5f *
+                        std::pow((frequency - 1200.0f) / 185.0f, 2.0f));
+                    const float f3 = std::exp(-0.5f *
+                        std::pow((frequency - 2600.0f) / 270.0f, 2.0f));
+                    const float envelope = 0.025f + f1 + 0.85f * f2 + 0.65f * f3;
+                    sample += envelope * std::sin(
+                        static_cast<float>(harmonic) * phase +
+                        0.13f * static_cast<float>(harmonic));
+                }
+                inputLeft[i] = sample;
+                inputRight[i] = sample;
+                formantInput[static_cast<std::size_t>(absolute)] = sample;
+            }
+            if (!formantEngine.process(inputLeft, inputRight, blockSize,
+                                       analysis, mix, blockOutLeft, blockOutRight))
+            {
+                formantProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                formantOutput[static_cast<std::size_t>(first + i)] = blockOutLeft[i];
+        }
+        check(formantProcessed, "processes a fixed-formant synthetic voiced signal");
+        if (formantProcessed)
+        {
+            constexpr int compareStart = 8192;
+            constexpr int compareLength = 4096;
+            constexpr int latency =
+                tunex::RealtimeVocalCorrectionEngine::LatencySamples;
+            const float sourceF1 = estimateFormantPeak(
+                formantInput.data() + compareStart - latency, compareLength,
+                kRate, sourceFundamental, 500.0f, 900.0f);
+            const float sourceF2 = estimateFormantPeak(
+                formantInput.data() + compareStart - latency, compareLength,
+                kRate, sourceFundamental, 900.0f, 1600.0f);
+            const float sourceF3 = estimateFormantPeak(
+                formantInput.data() + compareStart - latency, compareLength,
+                kRate, sourceFundamental, 2000.0f, 3400.0f);
+            const float outputPitch = estimatePeak(
+                formantOutput.data() + compareStart, compareLength,
+                kRate, 195.0f, 235.0f);
+            const float outputF1 = estimateFormantPeak(
+                formantOutput.data() + compareStart, compareLength,
+                kRate, outputPitch, 500.0f, 900.0f);
+            const float outputF2 = estimateFormantPeak(
+                formantOutput.data() + compareStart, compareLength,
+                kRate, outputPitch, 900.0f, 1600.0f);
+            const float outputF3 = estimateFormantPeak(
+                formantOutput.data() + compareStart, compareLength,
+                kRate, outputPitch, 2000.0f, 3400.0f);
+            std::printf("synthetic formant peaks source/output: %.1f/%.1f, %.1f/%.1f, %.1f/%.1f Hz; F0 %.1f Hz\\n",
+                        sourceF1, outputF1, sourceF2, outputF2,
+                        sourceF3, outputF3, outputPitch);
+            check(outputPitch > 216.0f && outputPitch < 224.0f,
+                  "corrects the synthetic formant source to A");
+            check(std::fabs(outputF1 - sourceF1) < 70.0f &&
+                  std::fabs(outputF2 - sourceF2) < 90.0f &&
+                  std::fabs(outputF3 - sourceF3) < 150.0f,
+                  "keeps synthetic spectral-envelope peaks near their original frequencies");
         }
     }
 
