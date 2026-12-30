@@ -466,6 +466,28 @@ int main()
                       "preserves resonance estimates under gain scaling at %.0f Hz",
                       sampleRate);
         check(gainStable, label);
+
+        auto dcShifted = multiRateVowel;
+        for (float& sample : dcShifted)
+            sample += 0.125f;
+        const auto dcShiftedDetection = analyzer.process(
+            dcShifted.data(), static_cast<int>(dcShifted.size()),
+            sampleRate, 0.95f, 16386);
+        bool dcInvariant = dcShiftedDetection.valid &&
+                           dcShiftedDetection.formantCount == detected.formantCount &&
+                           std::fabs(dcShiftedDetection.rms - detected.rms) < 1.0e-5f;
+        for (int i = 0; dcInvariant && i < detected.formantCount; ++i)
+        {
+            dcInvariant =
+                std::fabs(dcShiftedDetection.formants[i].frequencyHz -
+                          detected.formants[i].frequencyHz) < 2.0f &&
+                std::fabs(dcShiftedDetection.formants[i].confidence -
+                          detected.formants[i].confidence) < 0.02f;
+        }
+        std::snprintf(label, sizeof(label),
+                      "preserves resonance estimates and AC RMS under DC offset at %.0f Hz",
+                      sampleRate);
+        check(dcInvariant, label);
     }
 
     const auto badLowRate = analyzer.process(vowel.data(), static_cast<int>(vowel.size()),
