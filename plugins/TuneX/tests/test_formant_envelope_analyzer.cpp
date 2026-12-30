@@ -29,8 +29,9 @@ std::vector<float> makeVowel(float sampleRate = kDefaultRate)
         for (int formant = 0; formant < 3; ++formant)
         {
             const float angle = 2.0f * kPi * frequencies[formant] / sampleRate;
-            const float a1 = 2.0f * radii[formant] * std::cos(angle);
-            const float a2 = -radii[formant] * radii[formant];
+            const float radius = std::pow(radii[formant], kDefaultRate / sampleRate);
+            const float a1 = 2.0f * radius * std::cos(angle);
+            const float a2 = -radius * radius;
             const float filtered = value + a1 * y1[formant] + a2 * y2[formant];
             y2[formant] = y1[formant];
             y1[formant] = filtered;
@@ -98,11 +99,6 @@ int main()
             second = second || std::fabs(frequency - 1300.0f) < 350.0f;
             third = third || std::fabs(frequency - 2700.0f) < 550.0f;
         }
-        std::printf("LPC %.0fHz valid=%d count=%d:", sampleRate,
-                    detected.valid, detected.formantCount);
-        for (int i = 0; i < detected.formantCount; ++i)
-            std::printf(" %.0f", detected.formants[i].frequencyHz);
-        std::printf("\\n");
         char label[128]{};
         std::snprintf(label, sizeof(label),
                       "tracks synthetic resonance bands at %.0f Hz", sampleRate);
