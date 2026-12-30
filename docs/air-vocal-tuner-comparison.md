@@ -73,7 +73,7 @@ Do not use a single synthetic sine or harmonic test as a quality verdict.
 ## TUNE-X engineering gates against AIR
 
 ### Gate 1 — parity of essential controls
-- Expose equivalent voice-range choices and complete the useful scale set (including Dorian, Phrygian, Lydian, Mixolydian, Locrian, pentatonic, major/minor triads and root-only).
+- Verify the expanded scale choices in the MPC host UI and validate their musical behaviour with recorded vocals.
 - Define and document how Detection settings relate to AIR's five behaviours. Prefer named profiles over a vague percentage if that proves clearer in use.
 - Calibrate Speed against measured retune times; publish the response curve rather than claiming direct equivalence.
 - Keep Key, Scale and Reference independent of preset selection.
