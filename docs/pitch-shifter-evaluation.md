@@ -118,6 +118,14 @@ The ARM32 budget is the deciding constraint. Native desktop timing is not eviden
 - Whether a hybrid PSOLA / dry-transient path is needed.
 - Measured CPU and latency on the MPC Live II.
 
+## Detection and tracking controls
+
+The main-page Detection control now adjusts the YIN periodicity threshold and the minimum confidence required before opening the corrected region. Lower settings are more conservative; higher settings accept less strongly periodic frames, so the control must be tuned against breathy and noisy vocals.
+
+The advanced Tracking control adjusts how quickly the note tracker follows pitch motion and how many agreeing analysis frames are required before accepting a large note jump. Lower settings respond faster; higher settings reject isolated octave errors more strongly but can delay genuine large note transitions. These controls affect analysis decisions only; they do not change the selected scale or target note.
+
+Both controls are bounded to 0–100 and use fixed state. The settings are still provisional and require real-voice evaluation before release.
+
 ## Current implementation status
 
 The following path is now connected to the plugin's real-time processing callback:
