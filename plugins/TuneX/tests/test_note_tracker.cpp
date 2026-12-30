@@ -88,6 +88,33 @@ int main()
               std::fabs(fiveMsAcceptedAt - tenMsAcceptedAt) <= 5.0f,
           "large note transition confirmation is time-based across frame sizes");
 
+    tunex::NoteTracker glideLoose;
+    tunex::NoteTracker glideStable;
+    glideLoose.process(220.0f, 0.98f, true, 5.0f, 0.0f);
+    glideStable.process(220.0f, 0.98f, true, 5.0f, 100.0f);
+    float previousGlideLoose = 220.0f;
+    float previousGlideStable = 220.0f;
+    float glideLooseFinal = 220.0f;
+    float glideStableFinal = 220.0f;
+    bool glideMonotonic = true;
+    for (int i = 1; i <= 20; ++i)
+    {
+        const float cents = 193.0f * static_cast<float>(i) / 20.0f;
+        const float inputHz = 220.0f * std::exp2(cents / 1200.0f);
+        const auto loose = glideLoose.process(inputHz, 0.98f, true, 5.0f, 0.0f);
+        const auto stable = glideStable.process(inputHz, 0.98f, true, 5.0f, 100.0f);
+        glideMonotonic = glideMonotonic &&
+            loose.frequencyHz >= previousGlideLoose &&
+            stable.frequencyHz >= previousGlideStable;
+        previousGlideLoose = loose.frequencyHz;
+        previousGlideStable = stable.frequencyHz;
+        glideLooseFinal = loose.frequencyHz;
+        glideStableFinal = stable.frequencyHz;
+    }
+    check(glideMonotonic && near(glideLooseFinal, 220.0f * std::exp2(193.0f / 1200.0f), 20.0f) &&
+              near(glideStableFinal, 220.0f * std::exp2(193.0f / 1200.0f), 60.0f),
+          "Tracking smooths deliberate pitch glides without mistaking them for octave jumps");
+
     tunex::NoteTracker looseTracker;
     tunex::NoteTracker stableTracker;
     looseTracker.process(220.0f, 0.98f, true, 5.0f, 0.0f);
