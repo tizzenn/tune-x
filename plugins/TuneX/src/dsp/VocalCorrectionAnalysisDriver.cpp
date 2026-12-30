@@ -173,7 +173,8 @@ VocalCorrectionAnalysisDriver::processBlock(
 
         const auto pitch = yin_.estimate(
             analysisWindow_, scheduler_.windowSize(), sampleRate,
-            settings.minFrequencyHz, settings.maxFrequencyHz);
+            settings.minFrequencyHz, settings.maxFrequencyHz,
+            0.08f + 0.0017f * settings.detectionPercent);
 
         CorrectionFeatureExtractor::Features before;
         CorrectionFeatureExtractor::Features after;
@@ -184,11 +185,16 @@ VocalCorrectionAnalysisDriver::processBlock(
             continue;
         }
 
+        auto regionSettings = settings.region;
+        regionSettings.minPitchConfidence =
+            0.72f - 0.0018f * settings.detectionPercent;
+        auto pitchSettings = settings.pitch;
+        pitchSettings.trackingPercent = settings.pitch.trackingPercent;
         const auto frame = pipeline_.process(
             analysisWindow_, scheduler_.windowSize(), sampleRate,
             pitch, timing, before, after,
             1000.0f * static_cast<float>(scheduler_.hopSize()) / sampleRate,
-            settings.region, settings.pitch,
+            regionSettings, pitchSettings,
             markScratch_, MaxOutputMarks);
 
         ++output.analysisFrames;
