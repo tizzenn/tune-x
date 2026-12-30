@@ -230,22 +230,26 @@ int main()
     }
 
 
-    tunex::FormantEnvelopeAnalyzer noiseAnalyzer;
-    tunex::FormantTracker noiseTracker;
-    noiseTracker.configure(16000.0f);
-    const auto noise = makeWhiteNoise(4096);
-    const auto noiseAnalysis = noiseAnalyzer.process(
-        noise.data(), static_cast<int>(noise.size()), 16000.0f,
-        0.95f, 60000);
-    const auto noiseTracks = noiseTracker.process(noiseAnalysis);
-    std::printf("FORMANT_NOISE_DIAGNOSTIC analyzer=%d tracker=%d candidates:",
-                noiseAnalysis.formantCount, noiseTracks.formantCount);
-    for (int i = 0; i < noiseAnalysis.formantCount; ++i)
-        std::printf(" %.1fHz/%.3f", noiseAnalysis.formants[i].frequencyHz,
-                    noiseAnalysis.formants[i].confidence);
-    std::printf("\n");
-    check(noiseTracks.formantCount <= 1,
-          "does not turn broadband noise into multiple stable formant tracks");
+    const float noiseSampleRates[3] = {8000.0f, 16000.0f, 48000.0f};
+    for (const float noiseRate : noiseSampleRates)
+    {
+        tunex::FormantEnvelopeAnalyzer noiseAnalyzer;
+        tunex::FormantTracker noiseTracker;
+        noiseTracker.configure(noiseRate);
+        const auto noise = makeWhiteNoise(4096);
+        const auto noiseAnalysis = noiseAnalyzer.process(
+            noise.data(), static_cast<int>(noise.size()), noiseRate,
+            0.95f, 60000);
+        const auto noiseTracks = noiseTracker.process(noiseAnalysis);
+        std::printf("FORMANT_NOISE_DIAGNOSTIC rate=%.0f analyzer=%d tracker=%d candidates:",
+                    noiseRate, noiseAnalysis.formantCount, noiseTracks.formantCount);
+        for (int i = 0; i < noiseAnalysis.formantCount; ++i)
+            std::printf(" %.1fHz/%.3f", noiseAnalysis.formants[i].frequencyHz,
+                        noiseAnalysis.formants[i].confidence);
+        std::printf("\\n");
+        check(noiseTracks.formantCount <= 1,
+              "does not turn broadband noise into multiple tracks across sample rates");
+    }
 
     tunex::FormantTracker duplicateTimestampTracker;
     duplicateTimestampTracker.configure(48000.0f);
