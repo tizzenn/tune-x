@@ -142,7 +142,7 @@ int main()
                 aware.correctionCents * aware.correctionCents;
         }
     }
-    std::printf("Vibrato correction energy: plain=%.3f preserved=%.3f ratio=%.3f\\n",
+    std::printf("Vibrato correction energy: plain=%.3f preserved=%.3f ratio=%.3f\n",
                 plainCorrectionEnergy, vibratoPreservedCorrectionEnergy,
                 vibratoPreservedCorrectionEnergy / plainCorrectionEnergy);
     check(vibratoPreservedCorrectionEnergy < plainCorrectionEnergy * 0.98,
