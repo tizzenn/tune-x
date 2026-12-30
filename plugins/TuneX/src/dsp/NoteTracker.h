@@ -30,6 +30,7 @@ private:
     float confidence_ = 0.0f;
     float candidateHz_ = 0.0f;
     int candidateFrames_ = 0;
+    float candidateElapsedMs_ = 0.0f;
     float unvoicedMs_ = 0.0f;
 };
 

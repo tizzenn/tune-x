@@ -38,12 +38,15 @@ int main()
 
     tracker.process(440.0f, 0.98f, true, 5.0f);
     tracker.process(440.0f, 0.98f, true, 5.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f);
     auto confirmed = tracker.process(440.0f, 0.98f, true, 5.0f);
     check(confirmed.voiced && near(confirmed.frequencyHz, 440.0f, 2.0f),
           "persistent octave transition accepted");
 
     tracker.reset();
     tracker.process(220.0f, 0.98f, true, 5.0f, 0.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f, 0.0f);
     tracker.process(440.0f, 0.98f, true, 5.0f, 0.0f);
     auto fastTransition = tracker.process(440.0f, 0.98f, true, 5.0f, 0.0f);
     check(fastTransition.changed && near(fastTransition.frequencyHz, 440.0f, 2.0f),
@@ -54,9 +57,36 @@ int main()
     tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
     tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
     tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
+    tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
     auto slowTransition = tracker.process(440.0f, 0.98f, true, 5.0f, 100.0f);
     check(slowTransition.changed && near(slowTransition.frequencyHz, 440.0f, 2.0f),
           "high tracking requires more agreement for large note changes");
+
+    tunex::NoteTracker fiveMsTransition;
+    tunex::NoteTracker tenMsTransition;
+    fiveMsTransition.process(220.0f, 0.98f, true, 5.0f, 50.0f);
+    tenMsTransition.process(220.0f, 0.98f, true, 10.0f, 50.0f);
+    float fiveMsAcceptedAt = 0.0f;
+    float tenMsAcceptedAt = 0.0f;
+    for (int i = 1; i <= 10; ++i)
+    {
+        const auto result = fiveMsTransition.process(
+            440.0f, 0.98f, true, 5.0f, 50.0f);
+        if (result.changed && fiveMsAcceptedAt == 0.0f)
+            fiveMsAcceptedAt = static_cast<float>(i) * 5.0f;
+    }
+    for (int i = 1; i <= 10; ++i)
+    {
+        const auto result = tenMsTransition.process(
+            440.0f, 0.98f, true, 10.0f, 50.0f);
+        if (result.changed && tenMsAcceptedAt == 0.0f)
+            tenMsAcceptedAt = static_cast<float>(i) * 10.0f;
+    }
+    check(fiveMsAcceptedAt > 0.0f && tenMsAcceptedAt > 0.0f &&
+              std::fabs(fiveMsAcceptedAt - tenMsAcceptedAt) <= 5.0f,
+          "large note transition confirmation is time-based across frame sizes");
 
     tunex::NoteTracker looseTracker;
     tunex::NoteTracker stableTracker;

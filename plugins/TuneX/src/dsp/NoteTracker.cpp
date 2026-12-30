@@ -12,6 +12,7 @@ void NoteTracker::reset()
     confidence_ = 0.0f;
     candidateHz_ = 0.0f;
     candidateFrames_ = 0;
+    candidateElapsedMs_ = 0.0f;
     unvoicedMs_ = 0.0f;
 }
 
@@ -39,6 +40,7 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
     {
         unvoicedMs_ += frameDurationMs;
         candidateFrames_ = 0;
+        candidateElapsedMs_ = 0.0f;
         candidateHz_ = 0.0f;
 
         // Bridge short unvoiced gaps such as consonants, but release after
@@ -86,6 +88,7 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
         const float targetLog = std::log(frequencyHz);
         currentHz_ = std::exp(currentLog + alpha * (targetLog - currentLog));
         candidateFrames_ = 0;
+        candidateElapsedMs_ = 0.0f;
         candidateHz_ = 0.0f;
     }
     else
@@ -100,6 +103,7 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
         if (agreesWithCandidate)
         {
             ++candidateFrames_;
+            candidateElapsedMs_ += frameDurationMs;
             const float alpha = 0.5f;
             candidateHz_ = std::exp(std::log(candidateHz_) * (1.0f - alpha) +
                                     std::log(frequencyHz) * alpha);
@@ -108,16 +112,19 @@ NoteTracker::Result NoteTracker::process(float frequencyHz,
         {
             candidateHz_ = frequencyHz;
             candidateFrames_ = 1;
+            candidateElapsedMs_ = 0.0f;
         }
 
-        const int requiredFrames = 2 + static_cast<int>(
-            std::lround(2.0f * trackingPercent / 100.0f));
-        if (candidateFrames_ >= requiredFrames)
+        const float requiredTransitionMs =
+            10.0f + 0.20f * trackingPercent;
+        if (candidateFrames_ >= 2 &&
+            candidateElapsedMs_ >= requiredTransitionMs)
         {
             currentHz_ = candidateHz_;
             confidence_ = confidence;
             candidateHz_ = 0.0f;
             candidateFrames_ = 0;
+            candidateElapsedMs_ = 0.0f;
             result.changed = true;
         }
     }
