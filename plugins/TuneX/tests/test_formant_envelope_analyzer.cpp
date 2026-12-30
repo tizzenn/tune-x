@@ -121,6 +121,25 @@ int main()
     check(nearF1 && nearF2 && nearF3,
           "resonance candidates remain near the three synthetic vocal peaks");
 
+    auto dcOffsetVowel = vowel;
+    for (float& sample : dcOffsetVowel)
+        sample += 0.25f;
+    const auto dcOffsetResult = analyzer.process(
+        dcOffsetVowel.data(), static_cast<int>(dcOffsetVowel.size()),
+        kDefaultRate, 0.95f, 9000);
+    bool dcF1 = false;
+    bool dcF2 = false;
+    bool dcF3 = false;
+    for (int i = 0; i < dcOffsetResult.formantCount; ++i)
+    {
+        const float frequency = dcOffsetResult.formants[i].frequencyHz;
+        dcF1 = dcF1 || std::fabs(frequency - 700.0f) < 220.0f;
+        dcF2 = dcF2 || std::fabs(frequency - 1300.0f) < 300.0f;
+        dcF3 = dcF3 || std::fabs(frequency - 2700.0f) < 500.0f;
+    }
+    check(dcOffsetResult.valid && dcF1 && dcF2 && dcF3,
+          "rejects DC offset influence on synthetic resonance candidates");
+
     const float alternateFrequencies[3] = {500.0f, 1700.0f, 3200.0f};
     const auto alternateVowel = makeVowel(
         kDefaultRate, 2048, alternateFrequencies);
