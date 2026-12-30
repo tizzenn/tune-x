@@ -10,7 +10,7 @@
 - Unity ratio is transparent while keeping the delay history warm.
 - Delay range is currently fixed at 12–40 ms; reported baseline latency is the minimum delay.
 - Linear interpolation is used between delay-buffer samples.
-- The class is experimental and is not connected to the MPC callback.
+- This is a diagnostic prototype only; the production candidate is the streaming PSOLA path. Do not use this class as evidence of vocal-correction quality.
 
 ## Known limitations
 
@@ -22,3 +22,8 @@ Before integration it needs objective tests beyond zero-crossing frequency (spec
 ## Test status
 
 The standalone test in `plugins/TuneX/tests/test_streaming_pitch_shifter.cpp` is retained as a diagnostic experiment, but it is intentionally not a blocking CI test. Its current octave-up and unity-frequency assertions are not met reliably by this dual-delay design. The production correction path is the streaming PSOLA pipeline, which has its own end-to-end pitch test. The prototype must not be used as evidence that TUNE-X's production pitch correction is ready.
+
+
+## Relationship to TUNE-X's current correction engine
+
+The dual-delay class remains an isolated experiment and is not the active pitch-correction path. The current experimental path is streaming TD-PSOLA, connected through `RealtimeVocalCorrectionEngine`. PSOLA changes the spacing of synthesis marks while retaining the source waveform inside each grain; resampling the grain itself would shift the spectral envelope and undermine formant preservation. See `pitch-shifter-evaluation.md` for current tests and release gates.
