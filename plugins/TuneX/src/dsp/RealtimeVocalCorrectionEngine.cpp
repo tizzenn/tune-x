@@ -61,7 +61,7 @@ bool RealtimeVocalCorrectionEngine::Channel::configure(
         controlScratch.data(), ratioScratch.data(), markWetScratch.data(),
         static_cast<int>(controlScratch.size()),
         dryDelay.data(), static_cast<int>(dryDelay.size()),
-        kDryDelayCapacity, dryScratch.data(), correctedScratch.data(),
+        LatencySamples, dryScratch.data(), correctedScratch.data(),
         wetEnvelopeScratch.data(), maxBlockSize);
 }
 
