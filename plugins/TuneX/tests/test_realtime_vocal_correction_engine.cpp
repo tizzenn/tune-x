@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <vector>
 
 namespace
@@ -833,6 +834,64 @@ int main()
                       tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
               std::fabs(*switchPeak - 0.4375f) < 1.0e-5f,
               "keeps dry latency and impulse amplitude continuous across analysis recovery");
+    }
+
+    // Non-finite host samples are sanitized before either the analysis or
+    // the independent emergency dry path sees them. The delayed impulse must
+    // retain its exact sample position and amplitude after those bad samples.
+    tunex::RealtimeVocalCorrectionEngine nonFiniteEngine;
+    const bool nonFinitePrepared = nonFiniteEngine.prepare(kRate, blockSize);
+    check(nonFinitePrepared, "prepares an engine for non-finite input recovery");
+    if (nonFinitePrepared)
+    {
+        auto nonFiniteMix = mix;
+        nonFiniteMix.bypass = true;
+        constexpr int nonFiniteImpulseAt = 47;
+        constexpr int nonFiniteSamples =
+            tunex::RealtimeVocalCorrectionEngine::LatencySamples + blockSize * 2;
+        std::vector<float> nonFiniteOutput(
+            static_cast<std::size_t>(nonFiniteSamples), 0.0f);
+        bool nonFiniteProcessed = true;
+        for (int first = 0; first < nonFiniteSamples; first += blockSize)
+        {
+            float inL[blockSize]{};
+            float inR[blockSize]{};
+            float outL[blockSize]{};
+            float outR[blockSize]{};
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const int absolute = first + i;
+                inL[i] = absolute == 5
+                    ? std::numeric_limits<float>::quiet_NaN()
+                    : absolute == 11
+                        ? std::numeric_limits<float>::infinity()
+                        : absolute == nonFiniteImpulseAt ? 0.3125f : 0.0f;
+                inR[i] = inL[i];
+            }
+            if (!nonFiniteEngine.process(inL, inR, blockSize, analysis,
+                                         nonFiniteMix, outL, outR))
+            {
+                nonFiniteProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                nonFiniteOutput[static_cast<std::size_t>(first + i)] = outL[i];
+        }
+        check(nonFiniteProcessed,
+              "continues processing after NaN and infinity input samples");
+        bool nonFiniteOutputClean = true;
+        for (float sample : nonFiniteOutput)
+            nonFiniteOutputClean = nonFiniteOutputClean && std::isfinite(sample);
+        check(nonFiniteOutputClean,
+              "keeps the delayed output finite after non-finite input samples");
+        const auto nonFinitePeak = std::max_element(
+            nonFiniteOutput.begin(), nonFiniteOutput.end(),
+            [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        check(static_cast<int>(nonFinitePeak - nonFiniteOutput.begin()) ==
+                  nonFiniteImpulseAt +
+                      tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
+              std::fabs(*nonFinitePeak - 0.3125f) < 1.0e-5f,
+              "preserves exact delayed-dry timing and amplitude after input sanitization");
     }
 
     std::printf("\n%d failure(s)\n", failures);
