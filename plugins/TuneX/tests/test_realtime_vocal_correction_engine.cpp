@@ -969,6 +969,8 @@ int main()
             0.75f * std::numeric_limits<float>::max();
         std::vector<float> gainGuardOutput(
             static_cast<std::size_t>(gainGuardSamples), 0.0f);
+        std::vector<float> gainGuardOutputRight(
+            static_cast<std::size_t>(gainGuardSamples), 0.0f);
         bool gainGuardProcessed = true;
         for (int first = 0; first < gainGuardSamples; first += blockSize)
         {
@@ -989,23 +991,36 @@ int main()
                 break;
             }
             for (int i = 0; i < blockSize; ++i)
+            {
                 gainGuardOutput[static_cast<std::size_t>(first + i)] = outL[i];
+                gainGuardOutputRight[static_cast<std::size_t>(first + i)] = outR[i];
+            }
         }
         check(gainGuardProcessed,
               "contains extreme finite-output overflow without stopping the stream");
         bool gainGuardFinite = true;
-        for (float sample : gainGuardOutput)
-            gainGuardFinite = gainGuardFinite && std::isfinite(sample);
+        for (std::size_t i = 0; i < gainGuardOutput.size(); ++i)
+            gainGuardFinite = gainGuardFinite &&
+                std::isfinite(gainGuardOutput[i]) &&
+                std::isfinite(gainGuardOutputRight[i]);
         check(gainGuardFinite,
               "never emits NaN or infinity after an extreme gain-stage overflow");
         const auto gainGuardPeak = std::max_element(
             gainGuardOutput.begin(), gainGuardOutput.end(),
             [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        const auto gainGuardPeakRight = std::max_element(
+            gainGuardOutputRight.begin(), gainGuardOutputRight.end(),
+            [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        const auto expectedGainGuardPeak =
+            gainGuardImpulseAt +
+            tunex::RealtimeVocalCorrectionEngine::LatencySamples;
         check(static_cast<int>(gainGuardPeak - gainGuardOutput.begin()) ==
-                  gainGuardImpulseAt +
-                      tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
-              *gainGuardPeak == gainGuardValue,
-              "falls back to the exact latency-aligned dry impulse after overflow");
+                  expectedGainGuardPeak &&
+              static_cast<int>(gainGuardPeakRight - gainGuardOutputRight.begin()) ==
+                  expectedGainGuardPeak &&
+              *gainGuardPeak == gainGuardValue &&
+              *gainGuardPeakRight == gainGuardValue,
+              "both channels fall back to the exact latency-aligned dry impulse");
     }
 
 
