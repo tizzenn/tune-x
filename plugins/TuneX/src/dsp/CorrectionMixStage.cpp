@@ -56,7 +56,9 @@ void CorrectionMixStage::process(const float* dry, const float* corrected,
     for (int i = 0; i < sampleCount; ++i)
     {
         wetAmount_ += coefficient * (mix - wetAmount_);
-        output[i] = gain * (dry[i] + wetAmount_ * (corrected[i] - dry[i]));
+        const float dryAmount = 1.0f - wetAmount_;
+        output[i] = gain * (dryAmount * dry[i] +
+                            wetAmount_ * corrected[i]);
     }
     wetAmount_ = clamp01(wetAmount_);
 }
@@ -92,7 +94,9 @@ void CorrectionMixStage::processWithWetEnvelope(
     {
         const float target = userMix * clamp01(regionWet[i]);
         wetAmount_ += coefficient * (target - wetAmount_);
-        output[i] = gain * (dry[i] + wetAmount_ * (corrected[i] - dry[i]));
+        const float dryAmount = 1.0f - wetAmount_;
+        output[i] = gain * (dryAmount * dry[i] +
+                            wetAmount_ * corrected[i]);
     }
     wetAmount_ = clamp01(wetAmount_);
 }
