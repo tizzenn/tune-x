@@ -1252,6 +1252,52 @@ int main()
               "post-reset audio retains exact 2048-sample latency and amplitude");
     }
 
+
+    // Exercise the documented maximum callback size. This catches accidental
+    // dependence on the smaller block sizes used by the long-stream test.
+    tunex::RealtimeVocalCorrectionEngine maximumBlockEngine;
+    constexpr int maximumBlockSize = 8192;
+    const bool maximumBlockPrepared =
+        maximumBlockEngine.prepare(48000.0f, maximumBlockSize);
+    check(maximumBlockPrepared,
+          "prepares the engine at its maximum supported callback size");
+    if (maximumBlockPrepared)
+    {
+        auto maximumBlockMix = mix;
+        maximumBlockMix.bypass = true;
+        std::vector<float> maximumInputLeft(maximumBlockSize, 0.0f);
+        std::vector<float> maximumInputRight(maximumBlockSize, 0.0f);
+        std::vector<float> maximumOutputLeft(maximumBlockSize, 0.0f);
+        std::vector<float> maximumOutputRight(maximumBlockSize, 0.0f);
+        constexpr int maximumImpulseAt = 123;
+        maximumInputLeft[maximumImpulseAt] = 0.375f;
+        maximumInputRight[maximumImpulseAt] = -0.25f;
+        const bool maximumProcessed = maximumBlockEngine.process(
+            maximumInputLeft.data(), maximumInputRight.data(),
+            maximumBlockSize, analysis, maximumBlockMix,
+            maximumOutputLeft.data(), maximumOutputRight.data());
+        check(maximumProcessed,
+              "processes one full 8192-sample callback without buffer overflow");
+        bool maximumFinite = true;
+        for (int i = 0; i < maximumBlockSize; ++i)
+            maximumFinite = maximumFinite &&
+                std::isfinite(maximumOutputLeft[static_cast<std::size_t>(i)]) &&
+                std::isfinite(maximumOutputRight[static_cast<std::size_t>(i)]);
+        check(maximumFinite,
+              "keeps both channels finite at the maximum callback size");
+        const int maximumExpectedAt = maximumImpulseAt +
+            tunex::RealtimeVocalCorrectionEngine::LatencySamples;
+        check(maximumOutputLeft[static_cast<std::size_t>(maximumExpectedAt)] ==
+                  0.375f &&
+              maximumOutputRight[static_cast<std::size_t>(maximumExpectedAt)] ==
+                  -0.25f,
+              "preserves exact stereo impulse amplitude and 2048-sample latency at maximum block size");
+    }
+
+    tunex::RealtimeVocalCorrectionEngine oversizedBlockEngine;
+    check(!oversizedBlockEngine.prepare(48000.0f, maximumBlockSize + 1),
+          "rejects callback sizes above the documented 8192-sample maximum");
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
