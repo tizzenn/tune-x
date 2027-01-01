@@ -138,6 +138,7 @@ bool RealtimeVocalCorrectionEngine::reset()
     emergencyDryLeftDelay_.reset();
     emergencyDryRightDelay_.reset();
     nextInputSample_ = 0;
+    emergencyMode_ = false;
     return true;
 }
 
@@ -181,6 +182,30 @@ bool RealtimeVocalCorrectionEngine::process(
     emergencyDryRightDelay_.process(
         inputRightScratch_.data(), emergencyDryRightScratch_.data(), sampleCount);
 
+    // Stay on the independent delayed-dry path after an internal reset failure.
+    if (emergencyMode_)
+    {
+        for (int i = 0; i < sampleCount; ++i)
+        {
+            outputLeft[i] = emergencyDryLeftScratch_[static_cast<std::size_t>(i)];
+            outputRight[i] = emergencyDryRightScratch_[static_cast<std::size_t>(i)];
+        }
+        nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
+        return true;
+    }
+
+    const auto publishEmergencyDry = [&]() -> bool
+    {
+        for (int i = 0; i < sampleCount; ++i)
+        {
+            outputLeft[i] = emergencyDryLeftScratch_[static_cast<std::size_t>(i)];
+            outputRight[i] = emergencyDryRightScratch_[static_cast<std::size_t>(i)];
+        }
+        nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
+        emergencyMode_ = true;
+        return true;
+    };
+
     // Avoid losing a centred vocal when stereo channels are polarity-inverted.
     const double strongerChannel = std::max(leftEnergy, rightEnergy);
     if (monoEnergy < strongerChannel * 0.25)
@@ -207,7 +232,7 @@ bool RealtimeVocalCorrectionEngine::process(
         if (!analysis_.reset(nextInputSample_) ||
             !left_.pipeline.resetRendererAt(nextInputSample_) ||
             !right_.pipeline.resetRendererAt(nextInputSample_))
-            return false;
+            return publishEmergencyDry();
         analysis = analysis_.processBlock(
             monoScratch_.data(), sampleCount, nextInputSample_, sampleRate_,
             analysisSettings, marks_.data(), static_cast<int>(marks_.size()));
@@ -221,7 +246,7 @@ bool RealtimeVocalCorrectionEngine::process(
             if (!analysis_.reset(nextInputSample_) ||
                 !left_.pipeline.resetRendererAt(nextInputSample_) ||
                 !right_.pipeline.resetRendererAt(nextInputSample_))
-                return false;
+                return publishEmergencyDry();
 
             const auto leftDry = left_.pipeline.processBlock(
                 analysis_.timeline(), inputLeftScratch_.data(), sampleCount,
@@ -265,7 +290,11 @@ bool RealtimeVocalCorrectionEngine::process(
                         nextInputSample_ + static_cast<std::uint64_t>(sampleCount)) ||
                     !right_.pipeline.resetRendererAt(
                         nextInputSample_ + static_cast<std::uint64_t>(sampleCount)))
-                    return false;
+                {
+                    nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
+                    emergencyMode_ = true;
+                    return true;
+                }
             }
             nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
             return true;
@@ -315,7 +344,7 @@ bool RealtimeVocalCorrectionEngine::process(
         if (!analysis_.reset(nextInputSample_) ||
             !left_.pipeline.resetRendererAt(nextInputSample_) ||
             !right_.pipeline.resetRendererAt(nextInputSample_))
-            return false;
+            emergencyMode_ = true;
         return true;
     }
 
