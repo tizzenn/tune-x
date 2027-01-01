@@ -64,7 +64,14 @@ PitchMarkGenerator::Result PitchMarkGenerator::generate(
         return result;
 
     const int roundedPeriod = static_cast<int>(std::lround(period));
-    const int anchorSearchEnd = std::min(frameCount - 1, roundedPeriod);
+    const int templateRadius = std::max(
+        2, std::min(24, static_cast<int>(std::floor(period * 0.16f))));
+
+    // Anchor on the positive crest only, so that overlapping windows keep the
+    // same waveform phase. Search one full period that starts far enough from
+    // the window edge for the correlation template to fit.
+    const int anchorSearchEnd = std::min(frameCount - templateRadius - 1,
+                                         templateRadius + roundedPeriod - 1);
     int anchor = -1;
     float peak = 0.0f;
 
@@ -72,10 +79,9 @@ PitchMarkGenerator::Result PitchMarkGenerator::generate(
     {
         if (!std::isfinite(input[i]))
             return result;
-        const float magnitude = std::fabs(input[i]);
-        if (magnitude > peak)
+        if (i >= templateRadius && input[i] > peak)
         {
-            peak = magnitude;
+            peak = input[i];
             anchor = i;
         }
     }
@@ -83,14 +89,8 @@ PitchMarkGenerator::Result PitchMarkGenerator::generate(
     if (anchor < 0 || peak <= 1.0e-6f)
         return result;
 
-    const int templateRadius = std::max(
-        2, std::min(24, static_cast<int>(std::floor(period * 0.16f))));
     const int searchRadius = std::max(
         1, static_cast<int>(std::floor(period * 0.20f)));
-
-    if (anchor - templateRadius < 0 ||
-        anchor + templateRadius >= frameCount)
-        return result;
 
     marks[result.markCount++] = anchor;
     int previousMark = anchor;
