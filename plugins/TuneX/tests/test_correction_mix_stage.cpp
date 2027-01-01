@@ -111,6 +111,22 @@ int main()
               std::isfinite(extremeOut[1]) && extremeOut[1] == -extreme,
           "full wet mix selects extreme finite corrected samples without intermediate overflow");
 
+    const float sameSignWet[2] = {extreme, extreme};
+    stage.reset(0.5f);
+    stage.processWithWetEnvelope(extremeDry, sameSignWet, extremeOut, 2,
+                                  sampleRate, halfWet, settings);
+    check(std::isfinite(extremeOut[0]) && extremeOut[0] == extreme &&
+              std::isfinite(extremeOut[1]) && extremeOut[1] == extreme,
+          "midpoint wet mix preserves same-sign maximum finite samples");
+
+    const float sameSignNegativeDry[2] = {-extreme, -extreme};
+    stage.reset(0.5f);
+    stage.processWithWetEnvelope(sameSignNegativeDry, extremeWet,
+                                  extremeOut, 2, sampleRate, halfWet, settings);
+    check(std::isfinite(extremeOut[0]) && extremeOut[0] == -extreme &&
+              std::isfinite(extremeOut[1]) && extremeOut[1] == -extreme,
+          "midpoint wet mix preserves same-sign negative maximum finite samples");
+
     // Switching bypass while fully wet must crossfade to dry without a discontinuity.
     settings.smoothingMs = 5.0f;
     settings.bypass = true;
