@@ -951,6 +951,64 @@ int main()
     }
 
 
+    // Extreme but finite input combined with the maximum supported
+    // output gain can overflow the wet mix stage. The engine must contain
+    // that failure and return the independently delayed, unscaled dry signal.
+    tunex::RealtimeVocalCorrectionEngine gainGuardEngine;
+    const bool gainGuardPrepared = gainGuardEngine.prepare(kRate, blockSize);
+    check(gainGuardPrepared, "prepares an engine for non-finite render containment");
+    if (gainGuardPrepared)
+    {
+        auto gainGuardMix = mix;
+        gainGuardMix.bypass = true;
+        gainGuardMix.outputGain = 4.0f;
+        constexpr int gainGuardImpulseAt = 29;
+        constexpr int gainGuardSamples =
+            tunex::RealtimeVocalCorrectionEngine::LatencySamples + blockSize * 2;
+        const float gainGuardValue =
+            0.75f * std::numeric_limits<float>::max();
+        std::vector<float> gainGuardOutput(
+            static_cast<std::size_t>(gainGuardSamples), 0.0f);
+        bool gainGuardProcessed = true;
+        for (int first = 0; first < gainGuardSamples; first += blockSize)
+        {
+            float inL[blockSize]{};
+            float inR[blockSize]{};
+            float outL[blockSize]{};
+            float outR[blockSize]{};
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const int absolute = first + i;
+                inL[i] = absolute == gainGuardImpulseAt ? gainGuardValue : 0.0f;
+                inR[i] = inL[i];
+            }
+            if (!gainGuardEngine.process(inL, inR, blockSize, analysis,
+                                         gainGuardMix, outL, outR))
+            {
+                gainGuardProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                gainGuardOutput[static_cast<std::size_t>(first + i)] = outL[i];
+        }
+        check(gainGuardProcessed,
+              "contains extreme finite-output overflow without stopping the stream");
+        bool gainGuardFinite = true;
+        for (float sample : gainGuardOutput)
+            gainGuardFinite = gainGuardFinite && std::isfinite(sample);
+        check(gainGuardFinite,
+              "never emits NaN or infinity after an extreme gain-stage overflow");
+        const auto gainGuardPeak = std::max_element(
+            gainGuardOutput.begin(), gainGuardOutput.end(),
+            [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        check(static_cast<int>(gainGuardPeak - gainGuardOutput.begin()) ==
+                  gainGuardImpulseAt +
+                      tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
+              *gainGuardPeak == gainGuardValue,
+              "falls back to the exact latency-aligned dry impulse after overflow");
+    }
+
+
     // Long-running stream stress: vary legal host callback sizes while the
     // voice moves through several notes and brief unvoiced gaps. This guards
     // absolute sample accounting, fixed-buffer bounds and finite output over
