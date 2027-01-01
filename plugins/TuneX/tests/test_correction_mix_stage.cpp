@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <vector>
 
 int main()
@@ -76,6 +77,32 @@ int main()
         envelopeBypassDry = envelopeBypassDry &&
             std::fabs(sample - 0.25f) < 1.0e-6f;
     check(envelopeBypassDry, "per-sample wet envelope respects global bypass");
+
+    // Opposite-sign finite extremes must not overflow in the interpolation
+    // when the wet amount is zero or between the two endpoints.
+    const float extreme = std::numeric_limits<float>::max();
+    float extremeDry[2] = {extreme, extreme};
+    float extremeWet[2] = {-extreme, -extreme};
+    float extremeOut[2]{};
+    settings.bypass = false;
+    settings.userMix = 0.0f;
+    settings.outputGain = 1.0f;
+    settings.smoothingMs = 0.0f;
+    stage.reset(0.0f);
+    stage.process(extremeDry, extremeWet, extremeOut, 2,
+                  sampleRate, 1.0f, settings);
+    check(std::isfinite(extremeOut[0]) && extremeOut[0] == extreme &&
+              std::isfinite(extremeOut[1]) && extremeOut[1] == extreme,
+          "zero wet mix preserves extreme finite dry samples without intermediate overflow");
+
+    settings.userMix = 1.0f;
+    stage.reset(0.5f);
+    const float halfWet[2] = {0.5f, 0.5f};
+    stage.processWithWetEnvelope(extremeDry, extremeWet, extremeOut, 2,
+                                  sampleRate, halfWet, settings);
+    check(std::isfinite(extremeOut[0]) && extremeOut[0] == 0.0f &&
+              std::isfinite(extremeOut[1]) && extremeOut[1] == 0.0f,
+          "per-sample half mix safely interpolates opposite-sign finite extremes");
 
     // Switching bypass while fully wet must crossfade to dry without a discontinuity.
     settings.smoothingMs = 5.0f;
