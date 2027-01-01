@@ -104,6 +104,13 @@ int main()
               std::isfinite(extremeOut[1]) && extremeOut[1] == 0.0f,
           "per-sample half mix safely interpolates opposite-sign finite extremes");
 
+    stage.reset(1.0f);
+    stage.process(extremeDry, extremeWet, extremeOut, 2,
+                  sampleRate, 1.0f, settings);
+    check(std::isfinite(extremeOut[0]) && extremeOut[0] == -extreme &&
+              std::isfinite(extremeOut[1]) && extremeOut[1] == -extreme,
+          "full wet mix selects extreme finite corrected samples without intermediate overflow");
+
     // Switching bypass while fully wet must crossfade to dry without a discontinuity.
     settings.smoothingMs = 5.0f;
     settings.bypass = true;
