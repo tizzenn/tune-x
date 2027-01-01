@@ -231,13 +231,41 @@ bool RealtimeVocalCorrectionEngine::process(
                 analysis_.timeline(), inputRightScratch_.data(), sampleCount,
                 nextInputSample_, nullptr, 0, sampleRate_, mixSettings,
                 right_.output.data());
-            if (!leftDry.valid || !rightDry.valid)
-                return false;
-
-            for (int i = 0; i < sampleCount; ++i)
+            bool dryOutputFinite = leftDry.valid && rightDry.valid;
+            if (dryOutputFinite)
             {
-                outputLeft[i] = left_.output[static_cast<std::size_t>(i)];
-                outputRight[i] = right_.output[static_cast<std::size_t>(i)];
+                for (int i = 0; i < sampleCount; ++i)
+                {
+                    dryOutputFinite =
+                        dryOutputFinite &&
+                        std::isfinite(left_.output[static_cast<std::size_t>(i)]) &&
+                        std::isfinite(right_.output[static_cast<std::size_t>(i)]);
+                }
+            }
+
+            if (dryOutputFinite)
+            {
+                for (int i = 0; i < sampleCount; ++i)
+                {
+                    outputLeft[i] = left_.output[static_cast<std::size_t>(i)];
+                    outputRight[i] = right_.output[static_cast<std::size_t>(i)];
+                }
+            }
+            else
+            {
+                // The analysis-failure dry retry is still a render path:
+                // extreme output gain or a damaged mix state must not leak
+                // non-finite samples through this recovery branch either.
+                for (int i = 0; i < sampleCount; ++i)
+                {
+                    outputLeft[i] = emergencyDryLeftScratch_[static_cast<std::size_t>(i)];
+                    outputRight[i] = emergencyDryRightScratch_[static_cast<std::size_t>(i)];
+                }
+                if (!left_.pipeline.resetRendererAt(
+                        nextInputSample_ + static_cast<std::uint64_t>(sampleCount)) ||
+                    !right_.pipeline.resetRendererAt(
+                        nextInputSample_ + static_cast<std::uint64_t>(sampleCount)))
+                    return false;
             }
             nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
             return true;
