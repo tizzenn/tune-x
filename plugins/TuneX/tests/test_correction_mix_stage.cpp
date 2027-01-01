@@ -118,6 +118,25 @@ int main()
               std::isfinite(extremeOut[1]) && extremeOut[1] == 0.0f,
           "block-level half mix safely interpolates opposite-sign finite extremes");
 
+    bool fullMixSweepFinite = true;
+    bool fullMixSweepBounded = true;
+    float sweepDry[1] = {extreme};
+    float sweepWet[1] = {-extreme};
+    float sweepOut[1] = {};
+    for (int percent = 0; percent <= 100; ++percent)
+    {
+        settings.userMix = static_cast<float>(percent) * 0.01f;
+        stage.reset(0.0f);
+        stage.process(sweepDry, sweepWet, sweepOut, 1,
+                      sampleRate, 1.0f, settings);
+        fullMixSweepFinite = fullMixSweepFinite &&
+            std::isfinite(sweepOut[0]);
+        fullMixSweepBounded = fullMixSweepBounded &&
+            sweepOut[0] <= extreme && sweepOut[0] >= -extreme;
+    }
+    check(fullMixSweepFinite && fullMixSweepBounded,
+          "all 101 block-level Mix positions keep opposite-sign float extrema finite and bounded");
+
     const float sameSignWet[2] = {extreme, extreme};
     stage.reset(0.5f);
     stage.processWithWetEnvelope(extremeDry, sameSignWet, extremeOut, 2,
