@@ -1024,6 +1024,69 @@ int main()
     }
 
 
+    // Force the analysis-recovery dry retry with invalid detection
+    // settings, while extreme output gain makes its normal mix stage overflow.
+    // The emergency dry safety line must cover this alternate branch too.
+    tunex::RealtimeVocalCorrectionEngine recoveryGuardEngine;
+    const bool recoveryGuardPrepared = recoveryGuardEngine.prepare(kRate, blockSize);
+    check(recoveryGuardPrepared,
+          "prepares an engine for analysis-recovery output containment");
+    if (recoveryGuardPrepared)
+    {
+        auto invalidAnalysis = analysis;
+        invalidAnalysis.detectionPercent = 101.0f;
+        auto recoveryMix = mix;
+        recoveryMix.outputGain = 4.0f;
+        constexpr int recoveryImpulseAt = 13;
+        constexpr int recoverySamples =
+            tunex::RealtimeVocalCorrectionEngine::LatencySamples + blockSize * 2;
+        const float recoveryValue = 0.75f * std::numeric_limits<float>::max();
+        std::vector<float> recoveryLeft(static_cast<std::size_t>(recoverySamples), 0.0f);
+        std::vector<float> recoveryRight(static_cast<std::size_t>(recoverySamples), 0.0f);
+        bool recoveryProcessed = true;
+        for (int first = 0; first < recoverySamples; first += blockSize)
+        {
+            float inL[blockSize]{};
+            float inR[blockSize]{};
+            float outL[blockSize]{};
+            float outR[blockSize]{};
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const int absolute = first + i;
+                inL[i] = absolute == recoveryImpulseAt ? recoveryValue : 0.0f;
+                inR[i] = inL[i];
+            }
+            if (!recoveryGuardEngine.process(inL, inR, blockSize,
+                                             invalidAnalysis, recoveryMix,
+                                             outL, outR))
+            {
+                recoveryProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+            {
+                recoveryLeft[static_cast<std::size_t>(first + i)] = outL[i];
+                recoveryRight[static_cast<std::size_t>(first + i)] = outR[i];
+            }
+        }
+        check(recoveryProcessed,
+              "analysis-recovery path keeps processing after invalid analysis settings");
+        bool recoveryFinite = true;
+        for (std::size_t i = 0; i < recoveryLeft.size(); ++i)
+            recoveryFinite = recoveryFinite &&
+                std::isfinite(recoveryLeft[i]) && std::isfinite(recoveryRight[i]);
+        check(recoveryFinite,
+              "analysis-recovery path never emits non-finite stereo samples");
+        const int expectedRecoveryPeak =
+            recoveryImpulseAt + tunex::RealtimeVocalCorrectionEngine::LatencySamples;
+        check(recoveryLeft[static_cast<std::size_t>(expectedRecoveryPeak)] ==
+                  recoveryValue &&
+              recoveryRight[static_cast<std::size_t>(expectedRecoveryPeak)] ==
+                  recoveryValue,
+              "analysis-recovery overflow falls back to exact delayed dry audio");
+    }
+
+
     // Long-running stream stress: vary legal host callback sizes while the
     // voice moves through several notes and brief unvoiced gaps. This guards
     // absolute sample accounting, fixed-buffer bounds and finite output over
