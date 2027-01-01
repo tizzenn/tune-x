@@ -67,6 +67,7 @@ private:
     int maxBlockSize_ = 0;
     std::uint64_t nextInputSample_ = 0;
     bool ready_ = false;
+    bool emergencyMode_ = false;
 
     VocalCorrectionAnalysisDriver analysis_;
     std::vector<std::uint64_t> controlSamples_;
