@@ -1030,6 +1030,92 @@ int main()
               "keeps absolute sample accounting exact across variable callback sizes");
     }
 
+
+    // A transport reset must flush delayed dry audio and restart the absolute
+    // sample clock. An impulse queued before reset must never leak into the
+    // new transport, while a post-reset impulse must retain exact latency.
+    tunex::RealtimeVocalCorrectionEngine resetEngine;
+    const bool resetPrepared = resetEngine.prepare(kRate, blockSize);
+    check(resetPrepared, "prepares an engine for transport-reset isolation");
+    if (resetPrepared)
+    {
+        auto resetMix = mix;
+        resetMix.bypass = true;
+        float inL[blockSize]{};
+        float inR[blockSize]{};
+        float outL[blockSize]{};
+        float outR[blockSize]{};
+
+        inL[17] = 0.6875f;
+        inR[17] = 0.6875f;
+        bool preResetProcessed = resetEngine.process(
+            inL, inR, blockSize, analysis, resetMix, outL, outR);
+        for (int i = 0; i < blockSize; ++i)
+            inL[i] = inR[i] = 0.0f;
+        for (int block = 1; block < 4 && preResetProcessed; ++block)
+            preResetProcessed = resetEngine.process(
+                inL, inR, blockSize, analysis, resetMix, outL, outR);
+        check(preResetProcessed && resetEngine.nextInputSample() ==
+                  static_cast<std::uint64_t>(blockSize * 4),
+              "queues pre-reset audio on the old transport timeline");
+
+        const bool resetOk = resetEngine.reset();
+        check(resetOk && resetEngine.nextInputSample() == 0,
+              "resets the engine sample clock and all delayed paths");
+
+        bool staleAudioAbsent = resetOk;
+        for (int block = 0; block < 10 && staleAudioAbsent; ++block)
+        {
+            if (!resetEngine.process(inL, inR, blockSize, analysis,
+                                     resetMix, outL, outR))
+            {
+                staleAudioAbsent = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                staleAudioAbsent = staleAudioAbsent &&
+                    std::fabs(outL[i]) < 1.0e-7f &&
+                    std::fabs(outR[i]) < 1.0e-7f;
+        }
+        check(staleAudioAbsent,
+              "pre-reset delayed audio never leaks into the restarted transport");
+
+        constexpr int postResetImpulseAt = 31;
+        constexpr int postResetBlocks = 9;
+        std::vector<float> postResetOutput(
+            static_cast<std::size_t>(postResetBlocks * blockSize), 0.0f);
+        bool postResetProcessed = true;
+        for (int block = 0; block < postResetBlocks; ++block)
+        {
+            for (int i = 0; i < blockSize; ++i)
+            {
+                const int absolute = block * blockSize + i;
+                inL[i] = absolute == postResetImpulseAt ? 0.3125f : 0.0f;
+                inR[i] = inL[i];
+            }
+            if (!resetEngine.process(inL, inR, blockSize, analysis,
+                                     resetMix, outL, outR))
+            {
+                postResetProcessed = false;
+                break;
+            }
+            for (int i = 0; i < blockSize; ++i)
+                postResetOutput[static_cast<std::size_t>(
+                    block * blockSize + i)] = outL[i];
+        }
+        check(postResetProcessed,
+              "continues processing normally after transport reset");
+        const auto postResetPeak = std::max_element(
+            postResetOutput.begin(), postResetOutput.end(),
+            [](float a, float b) { return std::fabs(a) < std::fabs(b); });
+        check(postResetProcessed &&
+                  static_cast<int>(postResetPeak - postResetOutput.begin()) ==
+                      postResetImpulseAt +
+                          tunex::RealtimeVocalCorrectionEngine::LatencySamples &&
+                  std::fabs(*postResetPeak - 0.3125f) < 1.0e-5f,
+              "post-reset audio retains exact 2048-sample latency and amplitude");
+    }
+
     std::printf("\n%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }
