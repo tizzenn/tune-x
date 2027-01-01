@@ -111,6 +111,13 @@ int main()
               std::isfinite(extremeOut[1]) && extremeOut[1] == -extreme,
           "full wet mix selects extreme finite corrected samples without intermediate overflow");
 
+    stage.reset(0.0f);
+    stage.process(extremeDry, extremeWet, extremeOut, 2,
+                  sampleRate, 0.5f, settings);
+    check(std::isfinite(extremeOut[0]) && extremeOut[0] == 0.0f &&
+              std::isfinite(extremeOut[1]) && extremeOut[1] == 0.0f,
+          "block-level half mix safely interpolates opposite-sign finite extremes");
+
     const float sameSignWet[2] = {extreme, extreme};
     stage.reset(0.5f);
     stage.processWithWetEnvelope(extremeDry, sameSignWet, extremeOut, 2,
