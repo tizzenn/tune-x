@@ -260,7 +260,23 @@ bool RealtimeVocalCorrectionEngine::process(
         nextInputSample_, marks_.data(), markCount, sampleRate_,
         mixSettings, right_.output.data());
 
-    if (!leftResult.valid || !rightResult.valid)
+    bool renderedOutputFinite = leftResult.valid && rightResult.valid;
+    if (renderedOutputFinite)
+    {
+        for (int i = 0; i < sampleCount; ++i)
+        {
+            renderedOutputFinite =
+                renderedOutputFinite &&
+                std::isfinite(left_.output[static_cast<std::size_t>(i)]) &&
+                std::isfinite(right_.output[static_cast<std::size_t>(i)]);
+        }
+    }
+
+    // A finite input can still produce a non-finite wet result after extreme
+    // gain or an unexpected renderer intermediate. Never pass NaN/Inf to the
+    // host: use the independently advancing, latency-matched dry path and
+    // restart wet state at the next block boundary.
+    if (!renderedOutputFinite)
     {
         for (int i = 0; i < sampleCount; ++i)
         {
@@ -268,9 +284,10 @@ bool RealtimeVocalCorrectionEngine::process(
             outputRight[i] = emergencyDryRightScratch_[static_cast<std::size_t>(i)];
         }
         nextInputSample_ += static_cast<std::uint64_t>(sampleCount);
-        analysis_.reset(nextInputSample_);
-        left_.pipeline.resetRendererAt(nextInputSample_);
-        right_.pipeline.resetRendererAt(nextInputSample_);
+        if (!analysis_.reset(nextInputSample_) ||
+            !left_.pipeline.resetRendererAt(nextInputSample_) ||
+            !right_.pipeline.resetRendererAt(nextInputSample_))
+            return false;
         return true;
     }
 
